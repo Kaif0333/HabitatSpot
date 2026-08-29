@@ -129,7 +129,7 @@ function Card({ entry, decision, note, onDecision, onNote }: {
   const stageBg = entry.stage === "contrast" ? "bg-[#2a2622] dark:bg-[#0e0d0c]" : entry.stage === "surface" ? "bg-hs-surface" : "bg-hs-ground";
   const span = entry.size === "xl" || entry.size === "l" ? "md:col-span-2" : "";
   return (
-    <article className={`rounded-[var(--hs-radius-card)] border border-hs-line bg-hs-surface overflow-hidden ${span}`}>
+    <article id={entry.id} className={`rounded-[var(--hs-radius-card)] border border-hs-line bg-hs-surface overflow-hidden ${span}`}>
       <div className={`relative ${heights[entry.size ?? "m"]} ${stageBg} border-b border-hs-line grid place-items-center p-6 overflow-hidden`}>
         <entry.Component demo />
       </div>

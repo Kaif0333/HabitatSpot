@@ -39,6 +39,19 @@ for (const [vpName, vp] of Object.entries(viewports)) {
       await page.waitForTimeout(1500);
       const file = join(out, `gallery-${vpName}-${theme}-${mode}.png`);
       await page.screenshot({ path: file, fullPage: true });
+      // Per-card shots (desktop, light+dark, stay mode only) for close review.
+      if (vpName === "desktop" && mode === "stay") {
+        const cardsDir = join(out, `cards-${theme}`);
+        mkdirSync(cardsDir, { recursive: true });
+        const cards = await page.$$("article[id]");
+        for (const card of cards) {
+          const id = await card.getAttribute("id");
+          await card.scrollIntoViewIfNeeded();
+          await page.waitForTimeout(250);
+          await card.screenshot({ path: join(cardsDir, `${id}.png`) });
+        }
+        console.log(`  ${cards.length} card shots -> ${cardsDir}`);
+      }
       console.log(`${file} ${errors.length ? "ERRORS: " + errors.join(" | ").slice(0, 400) : "ok"}`);
       await ctx.close();
     }

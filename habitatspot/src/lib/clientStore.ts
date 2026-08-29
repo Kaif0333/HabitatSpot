@@ -34,6 +34,29 @@ export function applyTheme(t: "light" | "dark") {
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 
+// ---- mode (data-mode on <html>) --------------------------------------------
+// The boot script sets data-mode before paint; React reads it through this
+// store so the first client render matches the server ("stay") and then
+// updates after hydration without a mismatch.
+const MODE_EVENT = "hs:mode";
+function modeSnapshot(): string {
+  return document.documentElement.dataset.mode ?? "stay";
+}
+function subscribeMode(cb: () => void) {
+  window.addEventListener(MODE_EVENT, cb);
+  return () => window.removeEventListener(MODE_EVENT, cb);
+}
+export function useModeStore() {
+  return useSyncExternalStore(subscribeMode, modeSnapshot, () => "stay");
+}
+export function applyMode(m: string) {
+  document.documentElement.dataset.mode = m;
+  try {
+    localStorage.setItem("hs:mode", m);
+  } catch {}
+  window.dispatchEvent(new Event(MODE_EVENT));
+}
+
 // ---- reduced motion --------------------------------------------------------
 function rmSnapshot() {
   return matchMedia("(prefers-reduced-motion: reduce)").matches;
