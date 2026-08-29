@@ -20,7 +20,11 @@ const BULGE = 6 / 9; // how long the sides stay vertical before curving in
 const NEAR_TIP = 2.6 / 9;
 const TIP_X = 2.4 / 9;
 
-const WINDOW_DIR = new THREE.Vector3(0, -0.29, Math.sqrt(1 - 0.29 * 0.29)).normalize();
+const WINDOW_DIR = new THREE.Vector3(
+  0,
+  -0.29,
+  Math.sqrt(1 - 0.29 * 0.29),
+).normalize();
 const WINDOW_R = 0.22;
 const DENT_ANGLE = 0.29; // radians on the unit sphere, slightly wider than the disc
 const DENT_DEPTH = 0.085;
@@ -110,15 +114,106 @@ type Pose = {
   breath: number; // seconds per breath
   sway: number; // sway amplitude (radians)
   swaySpeed: number;
+  squash: number; // 0..1: a 2% wide-and-short squash (oops)
+  dots: number; // 0..1: the thinking dots are shown
 };
 
 const POSES: Record<SpotExpression, Pose> = {
-  idle: { eyeScale: 1, eyeOpen: 1, lidY: 0, lidOn: 0, lookX: 0, lookY: 0, roll: 0, pitch: 0, yaw: 0, breath: 4, sway: 0.018, swaySpeed: 0.55 },
-  happy: { eyeScale: 1.05, eyeOpen: 1, lidY: -0.072, lidOn: 1, lookX: 0, lookY: 0, roll: 0, pitch: -0.04, yaw: 0, breath: 3.6, sway: 0.02, swaySpeed: 0.7 },
-  sleepy: { eyeScale: 1, eyeOpen: 0.6, lidY: 0.078, lidOn: 1, lookX: 0, lookY: -0.05, roll: 0.09, pitch: 0.06, yaw: 0, breath: 6.5, sway: 0.012, swaySpeed: 0.35 },
-  oops: { eyeScale: 1.28, eyeOpen: 1, lidY: 0, lidOn: 0, lookX: 0, lookY: 0.04, roll: -0.24, pitch: -0.06, yaw: 0.1, breath: 3.2, sway: 0.01, swaySpeed: 0.9 },
-  thinking: { eyeScale: 1, eyeOpen: 1, lidY: 0, lidOn: 0, lookX: 0.2, lookY: 0.16, roll: -0.07, pitch: -0.05, yaw: -0.08, breath: 4.5, sway: 0.03, swaySpeed: 0.3 },
+  idle: {
+    eyeScale: 1,
+    eyeOpen: 1,
+    lidY: 0,
+    lidOn: 0,
+    lookX: 0,
+    lookY: 0,
+    roll: 0,
+    pitch: 0,
+    yaw: 0,
+    breath: 4,
+    sway: 0.018,
+    swaySpeed: 0.55,
+    squash: 0,
+    dots: 0,
+  },
+  happy: {
+    eyeScale: 1.05,
+    eyeOpen: 1,
+    lidY: -0.072,
+    lidOn: 1,
+    lookX: 0,
+    lookY: 0,
+    roll: 0,
+    pitch: -0.04,
+    yaw: 0,
+    breath: 3.6,
+    sway: 0.02,
+    swaySpeed: 0.7,
+    squash: 0,
+    dots: 0,
+  },
+  sleepy: {
+    eyeScale: 1,
+    eyeOpen: 0.6,
+    lidY: 0.078,
+    lidOn: 1,
+    lookX: 0,
+    lookY: -0.05,
+    roll: 0.09,
+    pitch: 0.06,
+    yaw: 0,
+    breath: 6.5,
+    sway: 0.012,
+    swaySpeed: 0.35,
+    squash: 0,
+    dots: 0,
+  },
+  // oops: round, slightly bigger eyes, an 8° tilt that settles softly, a 2% squash
+  oops: {
+    eyeScale: 1.3,
+    eyeOpen: 1,
+    lidY: 0,
+    lidOn: 0,
+    lookX: 0,
+    lookY: 0.02,
+    roll: -0.15,
+    pitch: -0.06,
+    yaw: 0.05,
+    breath: 3.4,
+    sway: 0.008,
+    swaySpeed: 0.8,
+    squash: 1,
+    dots: 0,
+  },
+  // thinking: eyes drift up-right, a 6° tilt the other way, three thought dots above-right
+  thinking: {
+    eyeScale: 1,
+    eyeOpen: 1,
+    lidY: 0,
+    lidOn: 0,
+    lookX: 0.16,
+    lookY: 0.2,
+    roll: 0.105,
+    pitch: -0.05,
+    yaw: -0.06,
+    breath: 4.5,
+    sway: 0.02,
+    swaySpeed: 0.3,
+    squash: 0,
+    dots: 1,
+  },
 };
+
+/* thinking dots: a trail above-right of the head, small → medium → large (rig space, before the thinking shrink) */
+const THINK_DOTS: {
+  pos: [number, number, number];
+  r: number;
+  delay: number;
+}[] = [
+  { pos: [0.7, 0.98, 0.3], r: 0.07, delay: 0 },
+  { pos: [0.94, 1.2, 0.25], r: 0.105, delay: 0.14 },
+  { pos: [1.22, 1.46, 0.2], r: 0.15, delay: 0.28 },
+];
+const THINK_SHRINK = 0.86; // the whole figure scales down (anchored at its tip) while thinking so the dots keep clear of the box edge
 
 /* ---------- materials ---------- */
 function ClayMaterial({ tokens }: { tokens: SpotTokens }) {
@@ -153,6 +248,8 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
   const eyes = useRef<(THREE.Mesh | null)[]>([null, null]);
   const lids = useRef<(THREE.Mesh | null)[]>([null, null]);
   const shadow = useRef<THREE.Mesh>(null);
+  const stage = useRef<THREE.Group>(null);
+  const dots = useRef<(THREE.Mesh | null)[]>([null, null, null]);
 
   const geometry = useMemo(() => buildBody(), []);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -160,10 +257,23 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
   const shadowTex = useMemo(() => makeShadowTexture(tokens.ink), [tokens.ink]);
   useEffect(() => () => shadowTex.dispose(), [shadowTex]);
 
-  const eyeQuats = useMemo(() => EYE_DIRS.map((d) => new THREE.Quaternion().setFromUnitVectors(Z_AXIS, d)), []);
-  const windowQuat = useMemo(() => new THREE.Quaternion().setFromUnitVectors(Z_AXIS, WINDOW_DIR), []);
-  const windowPos = useMemo(() => WINDOW_DIR.clone().multiplyScalar(1 - DENT_DEPTH + 0.012), []);
-  const windowLightPos = useMemo(() => WINDOW_DIR.clone().multiplyScalar(1.12), []);
+  const eyeQuats = useMemo(
+    () =>
+      EYE_DIRS.map((d) => new THREE.Quaternion().setFromUnitVectors(Z_AXIS, d)),
+    [],
+  );
+  const windowQuat = useMemo(
+    () => new THREE.Quaternion().setFromUnitVectors(Z_AXIS, WINDOW_DIR),
+    [],
+  );
+  const windowPos = useMemo(
+    () => WINDOW_DIR.clone().multiplyScalar(1 - DENT_DEPTH + 0.012),
+    [],
+  );
+  const windowLightPos = useMemo(
+    () => WINDOW_DIR.clone().multiplyScalar(1.12),
+    [],
+  );
 
   // All animation state lives here; nothing in React state.
   const anim = useRef({
@@ -178,7 +288,7 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
     bounceY: 0,
     bounceV: 0,
     rollV: 0,
-    rollKick: 0,
+    dotsSince: -1, // time the thinking dots started appearing
   });
 
   // Expression changes: set target + a little physical impulse.
@@ -188,8 +298,9 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
     a.expr = expression;
     if (still) return;
     if (expression === "happy") a.bounceV = 2.6;
-    if (expression === "oops") a.rollV = -3.2;
+    if (expression === "oops") a.rollV = -0.9; // a small nudge so the tilt overshoots by a hair and settles
     if (expression === "sleepy") a.nextBlink = a.t + 0.3;
+    if (expression === "thinking") a.dotsSince = a.t;
   }, [expression, still]);
 
   // Pointer follow (whole window, measured from the mascot's own centre).
@@ -204,7 +315,10 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
       const r = host.getBoundingClientRect();
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
-      const reach = Math.max(260, Math.min(window.innerWidth, window.innerHeight) * 0.45);
+      const reach = Math.max(
+        260,
+        Math.min(window.innerWidth, window.innerHeight) * 0.45,
+      );
       anim.current.pointerTarget.set(
         THREE.MathUtils.clamp((e.clientX - cx) / reach, -1, 1),
         THREE.MathUtils.clamp((cy - e.clientY) / reach, -1, 1),
@@ -238,13 +352,15 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
     p.breath += (target.breath - p.breath) * k;
     p.sway += (target.sway - p.sway) * k;
     p.swaySpeed += (target.swaySpeed - p.swaySpeed) * k;
+    p.squash += (target.squash - p.squash) * k;
+    p.dots += (target.dots - p.dots) * k;
     a.pointer.lerp(a.pointerTarget, k);
 
     // roll uses a small spring so "oops" snaps and settles
     if (still) {
       p.roll = target.roll;
     } else {
-      const acc = -140 * (p.roll - target.roll) - 12 * a.rollV;
+      const acc = -120 * (p.roll - target.roll) - 16 * a.rollV;
       a.rollV += acc * dt;
       p.roll += a.rollV * dt;
     }
@@ -259,7 +375,9 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
     }
 
     // breathing + sway
-    const breathe = still ? 0.015 : 0.015 + 0.015 * Math.sin((a.t / p.breath) * Math.PI * 2);
+    const breathe = still
+      ? 0.015
+      : 0.015 + 0.015 * Math.sin((a.t / p.breath) * Math.PI * 2);
     const sway = still ? 0 : Math.sin(a.t * p.swaySpeed * Math.PI * 2) * p.sway;
 
     // blink
@@ -273,7 +391,10 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
         const ph = (a.t - a.blinkStart) / a.blinkDur;
         if (ph >= 1) {
           a.blinkStart = -1;
-          const gap = a.expr === "sleepy" ? 2.2 + Math.random() * 2 : 3 + Math.random() * 3;
+          const gap =
+            a.expr === "sleepy"
+              ? 2.2 + Math.random() * 2
+              : 3 + Math.random() * 3;
           a.nextBlink = a.t + gap;
         } else {
           blink = Math.sin(ph * Math.PI);
@@ -283,17 +404,60 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
 
     const b = body.current;
     if (b) {
-      b.rotation.set(p.pitch - a.pointer.y * 0.14, p.yaw + a.pointer.x * 0.22, p.roll + sway);
+      b.rotation.set(
+        p.pitch - a.pointer.y * 0.14,
+        p.yaw + a.pointer.x * 0.22,
+        p.roll + sway,
+      );
       b.position.y = a.bounceY * 0.22;
     }
     const bg = breathGroup.current;
     if (bg) {
       const s = 1 + breathe;
-      bg.scale.set(s, s, s);
+      bg.scale.set(
+        s * (1 + 0.02 * p.squash),
+        s * (1 - 0.02 * p.squash),
+        s * (1 + 0.01 * p.squash),
+      );
+    }
+    const st = stage.current;
+    if (st) {
+      const s = 1 - (1 - THINK_SHRINK) * p.dots;
+      st.scale.set(s, s, s);
+      st.position.y = TIP_Y * (1 - s); // keep the tip on the ground while the figure shrinks
+    }
+    // thinking dots: pop in one after another, then bob gently out of step with each other
+    for (let i = 0; i < THINK_DOTS.length; i++) {
+      const d = dots.current[i];
+      if (!d) continue;
+      const def = THINK_DOTS[i];
+      let s: number;
+      if (still) {
+        s = p.dots > 0.5 ? 1 : 0;
+      } else if (a.expr === "thinking" && a.dotsSince >= 0) {
+        const ph = Math.min(
+          1,
+          Math.max(0, (a.t - a.dotsSince - def.delay) / 0.42),
+        );
+        const ease = 1 - Math.pow(1 - ph, 3);
+        s = ease * (1 + 0.12 * Math.sin(ph * Math.PI)); // a hair of overshoot
+      } else {
+        s = p.dots; // fading out: shrink together
+      }
+      d.visible = s > 0.001;
+      d.scale.setScalar(Math.max(0.0001, s));
+      const bob = still
+        ? 0
+        : Math.sin(a.t * 1.6 + i * 0.9) * 0.028 * (i + 1) * 0.5;
+      d.position.set(def.pos[0], def.pos[1] + bob, def.pos[2]);
     }
     const er = eyeRig.current;
     if (er) {
-      er.rotation.set(-a.pointer.y * 0.12 - p.lookY, a.pointer.x * 0.18 + p.lookX, 0);
+      er.rotation.set(
+        -a.pointer.y * 0.12 - p.lookY,
+        a.pointer.x * 0.18 + p.lookX,
+        0,
+      );
     }
     const open = Math.max(0.06, p.eyeOpen * (1 - 0.94 * blink));
     for (let i = 0; i < 2; i++) {
@@ -310,7 +474,9 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
     if (sh) {
       const ss = (1 + breathe * 0.6) * (1 - Math.max(0, a.bounceY) * 0.35);
       sh.scale.set(ss, ss, 1);
-      (sh.material as THREE.MeshBasicMaterial).opacity = tokens.isDark ? 0.55 : 0.8;
+      (sh.material as THREE.MeshBasicMaterial).opacity = tokens.isDark
+        ? 0.55
+        : 0.8;
     }
   });
 
@@ -320,64 +486,123 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
   return (
     <group position={[0, 0.28, 0]}>
       {/* soft top light, a fill from the front, a cool rim from lower-left */}
-      <hemisphereLight args={[tokens.isDark ? tokens.line : "#ffffff", tokens.ground, tokens.isDark ? 0.55 : 0.9]} />
-      <directionalLight position={[1.1, 4, 3]} intensity={lightKey} color="#fff7ee" />
-      <directionalLight position={[-1.5, 0.8, 4]} intensity={0.45} color="#ffffff" />
-      <directionalLight position={[-3, -2, -1.4]} intensity={lightRim} color="#cfd9e6" />
+      <hemisphereLight
+        args={[
+          tokens.isDark ? tokens.line : "#ffffff",
+          tokens.ground,
+          tokens.isDark ? 0.55 : 0.9,
+        ]}
+      />
+      <directionalLight
+        position={[1.1, 4, 3]}
+        intensity={lightKey}
+        color="#fff7ee"
+      />
+      <directionalLight
+        position={[-1.5, 0.8, 4]}
+        intensity={0.45}
+        color="#ffffff"
+      />
+      <directionalLight
+        position={[-3, -2, -1.4]}
+        intensity={lightRim}
+        color="#cfd9e6"
+      />
 
-      <group ref={body}>
-        <group ref={breathGroup}>
-          <mesh geometry={geometry} castShadow={false} receiveShadow={false}>
-            <ClayMaterial tokens={tokens} />
-          </mesh>
+      <group ref={stage}>
+        <group ref={body}>
+          <group ref={breathGroup}>
+            <mesh geometry={geometry} castShadow={false} receiveShadow={false}>
+              <ClayMaterial tokens={tokens} />
+            </mesh>
 
-          {/* the window: a softly lit disc at the floor of the dent + a whisper of spill onto the lip */}
-          <mesh position={windowPos} quaternion={windowQuat}>
-            <circleGeometry args={[WINDOW_R, 48]} />
-            <meshStandardMaterial
+            {/* the window: a softly lit disc at the floor of the dent + a whisper of spill onto the lip */}
+            <mesh position={windowPos} quaternion={windowQuat}>
+              <circleGeometry args={[WINDOW_R, 48]} />
+              <meshStandardMaterial
+                color={tokens.accent2}
+                emissive={tokens.accent2}
+                emissiveIntensity={tokens.isDark ? 0.45 : 0.28}
+                roughness={0.55}
+                metalness={0}
+              />
+            </mesh>
+            <pointLight
+              position={windowLightPos}
               color={tokens.accent2}
-              emissive={tokens.accent2}
-              emissiveIntensity={tokens.isDark ? 0.45 : 0.28}
-              roughness={0.55}
-              metalness={0}
+              intensity={tokens.isDark ? 0.35 : 0.18}
+              distance={0.75}
+              decay={2}
             />
-          </mesh>
-          <pointLight position={windowLightPos} color={tokens.accent2} intensity={tokens.isDark ? 0.35 : 0.18} distance={0.75} decay={2} />
 
-          {/* eyes ride on a rig so they slide across the surface together */}
-          <group ref={eyeRig}>
-            {EYE_DIRS.map((d, i) => (
-              <group key={i} position={d.clone().multiplyScalar(0.982)} quaternion={eyeQuats[i]}>
-                <mesh
-                  ref={(m) => {
-                    eyes.current[i] = m;
-                  }}
+            {/* eyes ride on a rig so they slide across the surface together */}
+            <group ref={eyeRig}>
+              {EYE_DIRS.map((d, i) => (
+                <group
+                  key={i}
+                  position={d.clone().multiplyScalar(0.982)}
+                  quaternion={eyeQuats[i]}
                 >
-                  <sphereGeometry args={[EYE_R, 40, 28]} />
-                  <meshStandardMaterial color={tokens.charcoal} roughness={0.55} metalness={0} />
-                </mesh>
-                {/* body-coloured lid that carves a crescent (happy) or a half-close (sleepy) */}
-                <mesh
-                  ref={(m) => {
-                    lids.current[i] = m;
-                  }}
-                  position={[0, 0, 0.026]}
-                  scale={[0, 0, 0]}
-                >
-                  <sphereGeometry args={[EYE_R * 1.12, 40, 28]} />
-                  <ClayMaterial tokens={tokens} />
-                </mesh>
-              </group>
-            ))}
+                  <mesh
+                    ref={(m) => {
+                      eyes.current[i] = m;
+                    }}
+                  >
+                    <sphereGeometry args={[EYE_R, 40, 28]} />
+                    <meshStandardMaterial
+                      color={tokens.charcoal}
+                      roughness={0.55}
+                      metalness={0}
+                    />
+                  </mesh>
+                  {/* body-coloured lid that carves a crescent (happy) or a half-close (sleepy) */}
+                  <mesh
+                    ref={(m) => {
+                      lids.current[i] = m;
+                    }}
+                    position={[0, 0, 0.026]}
+                    scale={[0, 0, 0]}
+                  >
+                    <sphereGeometry args={[EYE_R * 1.12, 40, 28]} />
+                    <ClayMaterial tokens={tokens} />
+                  </mesh>
+                </group>
+              ))}
+            </group>
           </group>
         </group>
-      </group>
 
-      {/* contact shadow */}
-      <mesh ref={shadow} position={[0, TIP_Y - 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[2.3, 1.15]} />
-        <meshBasicMaterial map={shadowTex} transparent depthWrite={false} toneMapped={false} />
-      </mesh>
+        {/* thinking dots: three clay beads, not attached to the head so they never tilt with it */}
+        {THINK_DOTS.map((d, i) => (
+          <mesh
+            key={i}
+            ref={(m) => {
+              dots.current[i] = m;
+            }}
+            position={d.pos}
+            scale={[0.0001, 0.0001, 0.0001]}
+            visible={false}
+          >
+            <sphereGeometry args={[d.r, 32, 24]} />
+            <ClayMaterial tokens={tokens} />
+          </mesh>
+        ))}
+
+        {/* contact shadow */}
+        <mesh
+          ref={shadow}
+          position={[0, TIP_Y - 0.06, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
+          <planeGeometry args={[2.3, 1.15]} />
+          <meshBasicMaterial
+            map={shadowTex}
+            transparent
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
+      </group>
     </group>
   );
 }
@@ -394,7 +619,14 @@ export type SpotCanvasProps = {
   hostRef: RefObject<HTMLDivElement | null>;
 };
 
-export default function SpotCanvas({ expression, size, follow, still, active, hostRef }: SpotCanvasProps) {
+export default function SpotCanvas({
+  expression,
+  size,
+  follow,
+  still,
+  active,
+  hostRef,
+}: SpotCanvasProps) {
   const tokens = useSpotTokens();
   const frameloop = still ? "demand" : active ? "always" : "never";
   return (
@@ -404,10 +636,21 @@ export default function SpotCanvas({ expression, size, follow, still, active, ho
       flat
       gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
       camera={{ fov: 30, position: [0, 0.1, 7.4], near: 0.5, far: 20 }}
-      style={{ width: size, height: size, display: "block", background: "transparent" }}
+      style={{
+        width: size,
+        height: size,
+        display: "block",
+        background: "transparent",
+      }}
       resize={{ scroll: false }}
     >
-      <SpotRig expression={expression} follow={follow} still={still} tokens={tokens} hostRef={hostRef} />
+      <SpotRig
+        expression={expression}
+        follow={follow}
+        still={still}
+        tokens={tokens}
+        hostRef={hostRef}
+      />
     </Canvas>
   );
 }

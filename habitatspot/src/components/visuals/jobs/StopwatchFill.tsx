@@ -13,9 +13,14 @@ import { useMode } from "@/components/mode/ModeProvider";
  * fills clockwise while the hand sweeps once from 12 back to 12 over 2.4 s, the number
  * counts 60 -> 0 as real text, and the whole watch settles with a 2 % scale-up.
  * Reduced motion shows the finished state.
+ *
+ * The hand is drawn around (0,0) inside a group translated to the dial centre, so the
+ * rotation pivot is the SVG origin of that group — no bounding-box maths, no drift on replay.
  */
 
 const SWEEP_SECONDS = 2.4;
+const CX = 256;
+const CY = 284;
 const TRACK_R = 148;
 const TRACK_LEN = 2 * Math.PI * TRACK_R;
 
@@ -25,7 +30,9 @@ export function StopwatchFill({ demo = true, className = "" }: { demo?: boolean;
   const { reducedMotion } = useMode();
   const root = useRef<HTMLDivElement>(null);
   const numberRef = useRef<HTMLSpanElement>(null);
+  const tlRef = useRef<gsap.core.Timeline | null>(null);
   const [run, setRun] = useState(0);
+  const [running, setRunning] = useState(false);
   const uid = useId().replace(/:/g, "");
 
   useGSAP(
@@ -36,21 +43,33 @@ export function StopwatchFill({ demo = true, className = "" }: { demo?: boolean;
       const num = numberRef.current;
       if (!track || !hand || !watch || !num) return;
 
+      // Always start from a clean slate: kill any sweep still in flight and clear
+      // the transforms it left behind before building the next one.
+      tlRef.current?.kill();
+      tlRef.current = null;
       gsap.set(track, { strokeDasharray: TRACK_LEN });
+      gsap.set(hand, { clearProps: "transform" });
+      gsap.set(watch, { clearProps: "transform" });
 
       if (reducedMotion) {
         gsap.set(track, { strokeDashoffset: 0 });
-        gsap.set(hand, { rotation: 0, transformOrigin: "50% 50%" });
-        gsap.set(watch, { scale: 1.02, transformOrigin: "50% 50%" });
+        gsap.set(watch, { scale: 1.02, svgOrigin: `${CX} ${CY}` });
         num.textContent = "0";
+        setRunning(false);
         return;
       }
 
       const counter = { v: 60 };
       num.textContent = "60";
-      const tl = gsap.timeline({ defaults: { duration: SWEEP_SECONDS, ease: "power1.inOut" } });
+      setRunning(true);
+      const tl = gsap.timeline({
+        defaults: { duration: SWEEP_SECONDS, ease: "power1.inOut" },
+        onComplete: () => setRunning(false),
+      });
       tl.fromTo(track, { strokeDashoffset: TRACK_LEN }, { strokeDashoffset: 0 }, 0)
-        .fromTo(hand, { rotation: 0, transformOrigin: "50% 50%" }, { rotation: 360 }, 0)
+        // The hand group's local origin is the dial centre (parent is translated there),
+        // so rotating around "0 0" of that group keeps the pivot glued to the dial centre.
+        .fromTo(hand, { rotation: 0, svgOrigin: "0 0" }, { rotation: 360, svgOrigin: "0 0" }, 0)
         .to(
           counter,
           {
@@ -63,10 +82,16 @@ export function StopwatchFill({ demo = true, className = "" }: { demo?: boolean;
         )
         .fromTo(
           watch,
-          { scale: 1, transformOrigin: "50% 50%" },
-          { scale: 1.02, duration: 0.55, ease: "back.out(2.2)" },
+          { scale: 1, svgOrigin: `${CX} ${CY}` },
+          { scale: 1.02, svgOrigin: `${CX} ${CY}`, duration: 0.55, ease: "back.out(2.2)" },
           SWEEP_SECONDS - 0.08,
         );
+      tlRef.current = tl;
+
+      return () => {
+        tl.kill();
+        if (tlRef.current === tl) tlRef.current = null;
+      };
     },
     { scope: root, dependencies: [run, reducedMotion] },
   );
@@ -94,31 +119,32 @@ export function StopwatchFill({ demo = true, className = "" }: { demo?: boolean;
 
             {/* body */}
             <g filter={`url(#${uid}-shadow)`}>
-              <circle cx="256" cy="284" r="204" fill="var(--hs-accent)" />
+              <circle cx={CX} cy={CY} r="204" fill="var(--hs-accent)" />
             </g>
-            <circle cx="256" cy="284" r="176" fill="var(--hs-surface)" />
-            <circle cx="256" cy="284" r="176" fill={`url(#${uid}-sheen)`} />
+            <circle cx={CX} cy={CY} r="176" fill="var(--hs-surface)" />
+            <circle cx={CX} cy={CY} r="176" fill={`url(#${uid}-sheen)`} />
 
             {/* empty track + secondary-accent fill */}
-            <circle cx="256" cy="284" r={TRACK_R} fill="none" stroke="var(--hs-line)" strokeWidth="14" />
+            <circle cx={CX} cy={CY} r={TRACK_R} fill="none" stroke="var(--hs-line)" strokeWidth="14" />
             <circle
               data-hs-track
-              cx="256"
-              cy="284"
+              cx={CX}
+              cy={CY}
               r={TRACK_R}
               fill="none"
               stroke="var(--hs-accent-2)"
               strokeWidth="14"
               strokeLinecap="round"
-              transform="rotate(-90 256 284)"
+              transform={`rotate(-90 ${CX} ${CY})`}
             />
 
-            {/* single long hand */}
-            <g data-hs-hand style={{ transformBox: "fill-box" }}>
-              <circle cx="256" cy="284" r="130" fill="none" stroke="none" />
-              <rect x="249" y="160" width="14" height="140" rx="7" fill="var(--hs-accent)" />
-              <circle cx="256" cy="284" r="16" fill="var(--hs-accent)" />
-              <circle cx="256" cy="284" r="6" fill="var(--hs-surface)" />
+            {/* single long hand — pivot group sits at the dial centre, hand drawn around (0,0) */}
+            <g transform={`translate(${CX} ${CY})`}>
+              <g data-hs-hand>
+                <rect x="-7" y="-124" width="14" height="140" rx="7" fill="var(--hs-accent)" />
+                <circle cx="0" cy="0" r="16" fill="var(--hs-accent)" />
+                <circle cx="0" cy="0" r="6" fill="var(--hs-surface)" />
+              </g>
             </g>
           </g>
         </svg>
@@ -135,13 +161,15 @@ export function StopwatchFill({ demo = true, className = "" }: { demo?: boolean;
       {demo && (
         <motion.button
           type="button"
+          disabled={running}
+          aria-disabled={running}
           onClick={() => setRun((n) => n + 1)}
-          whileHover={reducedMotion ? undefined : { y: -1 }}
-          whileTap={reducedMotion ? undefined : { scale: 0.96 }}
+          whileHover={reducedMotion || running ? undefined : { y: -1 }}
+          whileTap={reducedMotion || running ? undefined : { scale: 0.96 }}
           transition={spring}
-          className="rounded-full border border-hs-line bg-hs-surface px-4 py-1.5 text-sm font-medium text-hs-ink-2 outline-none hover:text-hs-ink focus-visible:ring-2 focus-visible:ring-hs-accent-2"
+          className="rounded-full border border-hs-line bg-hs-surface px-4 py-1.5 text-sm font-medium text-hs-ink-2 outline-none hover:text-hs-ink focus-visible:ring-2 focus-visible:ring-hs-accent-2 disabled:cursor-default disabled:opacity-50 disabled:hover:text-hs-ink-2"
         >
-          Replay
+          {running ? "Playing…" : "Replay"}
         </motion.button>
       )}
     </div>

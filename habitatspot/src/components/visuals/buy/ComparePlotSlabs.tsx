@@ -27,10 +27,23 @@ const DEFAULT_PLOTS: Plot[] = [
 ];
 
 const SQFT_TO_SQM = 0.09290304;
-const TILT = 58; // degrees; a plot seen from above the far edge, not straight down
-const THICK = 14; // slab edge height in px
-const MIN_SIDE = 84;
-const MAX_SIDE = 184;
+
+/* One camera for every slab: tilted down 56deg, turned 34deg so two edges show. */
+const TILT = 56;
+const TURN = -34;
+const COS_TILT = Math.cos((TILT * Math.PI) / 180);
+const SIN_TILT = Math.sin((TILT * Math.PI) / 180);
+const COS_TURN = Math.cos((Math.abs(TURN) * Math.PI) / 180);
+const SIN_TURN = Math.sin((Math.abs(TURN) * Math.PI) / 180);
+/** Projected width/height of a square of side 1, seen through the camera above (no perspective). */
+const PROJ_W = COS_TURN + SIN_TURN;
+const PROJ_H = (COS_TURN + SIN_TURN) * COS_TILT;
+
+const THICK = 9; // slab thickness in px
+const LARGEST_SIDE = 190; // the biggest plot's top face, in px; the others scale by sqrt(area)
+const ROAD_GAP = 7;
+const ROAD_W = 13;
+const PROP_H = 30; // tallest thing standing on a slab (stake/tree), in px
 const SPRING = { type: "spring", stiffness: 400, damping: 30 } as const;
 
 function formatArea(sqft: number, unit: AreaUnit) {
@@ -38,63 +51,76 @@ function formatArea(sqft: number, unit: AreaUnit) {
   return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(Math.round(n));
 }
 
-/** Slab side length scales with the square root of area, so 4x the land reads as 2x the side. */
-function sideFor(sqft: number, plots: Plot[]) {
-  const roots = plots.map((p) => Math.sqrt(p.sqft));
-  const lo = Math.min(...roots);
-  const hi = Math.max(...roots);
-  const t = hi === lo ? 1 : (Math.sqrt(sqft) - lo) / (hi - lo);
-  return Math.round(MIN_SIDE + t * (MAX_SIDE - MIN_SIDE));
-}
+/* Colours: every face is derived from two tokens so it follows mode and theme. */
+const TOP = "color-mix(in oklab, var(--hs-accent-soft) 62%, var(--hs-ground-2))";
+const TOP_LIGHT = `color-mix(in oklab, ${TOP} 88%, var(--hs-cream))`;
+const TOP_DEEP = `color-mix(in oklab, ${TOP} 93%, var(--hs-charcoal))`;
+const FRONT = `color-mix(in oklab, ${TOP} 70%, var(--hs-charcoal))`;
+const LEFT = `color-mix(in oklab, ${TOP} 80%, var(--hs-cream))`;
+const ROAD = "color-mix(in oklab, var(--hs-ground-2) 78%, var(--hs-charcoal))";
+const SHADOW = "color-mix(in oklab, var(--hs-charcoal) 28%, transparent)";
+
+/** Undoes the camera so a prop stands upright on the top face, feet planted at its base. */
+const UPRIGHT = { transformOrigin: "50% 100%", transform: `rotateZ(${-TURN}deg) rotateX(${-TILT}deg)` } as const;
 
 function Tree({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
-  // Stands upright on the tilted face (counter-rotation from the bottom edge).
+  const w = 18 * scale;
+  const h = 26 * scale;
   return (
-    <div
-      aria-hidden
-      className="absolute"
-      style={{
-        left: `${x}%`,
-        top: `${y}%`,
-        width: 14 * scale,
-        height: 22 * scale,
-        marginLeft: -7 * scale,
-        transformOrigin: "50% 100%",
-        transform: `rotateX(${-TILT}deg)`,
-      }}
-    >
-      <div className="absolute left-1/2 bottom-0 w-[2px] -translate-x-1/2 rounded-full" style={{ height: 9 * scale, background: "var(--hs-ink-2)" }} />
+    <>
+      {/* Small pool of shade on the ground, flat on the face. */}
       <div
-        className="absolute left-0 right-0 top-0 rounded-full"
-        style={{
-          height: 14 * scale,
-          background: "var(--hs-accent-2)",
-          boxShadow: "inset -2px -2px 0 rgba(27,26,23,0.12), 0 4px 6px -3px rgba(27,26,23,0.35)",
-        }}
+        aria-hidden
+        className="absolute rounded-[50%]"
+        style={{ left: `calc(${x}% - ${w * 0.5}px)`, top: `calc(${y}% - ${3 * scale}px)`, width: w, height: 6 * scale, background: SHADOW, filter: "blur(1.5px)" }}
       />
-    </div>
+      <svg
+        aria-hidden
+        viewBox="0 0 18 26"
+        width={w}
+        height={h}
+        className="absolute"
+        style={{ left: `calc(${x}% - ${w * 0.5}px)`, top: `calc(${y}% - ${h}px)`, ...UPRIGHT }}
+      >
+        <rect x="8.25" y="14" width="1.5" height="12" rx="0.75" fill="var(--hs-ink-2)" />
+        <circle cx="9" cy="9" r="8" fill="var(--hs-accent-2)" />
+        <circle cx="6.5" cy="6.5" r="3.2" fill="color-mix(in oklab, var(--hs-accent-2) 72%, var(--hs-cream))" />
+      </svg>
+    </>
   );
 }
 
 function Stake({ x, y }: { x: number; y: number }) {
   return (
-    <div
-      aria-hidden
-      className="absolute"
-      style={{ left: `${x}%`, top: `${y}%`, width: 18, height: 30, marginLeft: -9, transformOrigin: "50% 100%", transform: `rotateX(${-TILT}deg)` }}
-    >
-      <svg viewBox="0 0 18 30" width="18" height="30">
-        <rect x="8" y="2" width="2" height="28" rx="1" fill="var(--hs-ink)" />
-        <path d="M10 3 H17 L14 7 L17 11 H10 Z" fill="var(--hs-accent)" />
-      </svg>
-    </div>
+    <svg aria-hidden viewBox="0 0 14 30" width="14" height="30" className="absolute" style={{ left: `calc(${x}% - 7px)`, top: `calc(${y}% - 30px)`, ...UPRIGHT }}>
+      <rect x="6.25" y="1" width="1.5" height="29" rx="0.75" fill="var(--hs-ink)" />
+      <path d="M7.75 2.5 H13.5 L11.2 6 L13.5 9.5 H7.75 Z" fill="var(--hs-accent)" />
+    </svg>
   );
 }
 
-function Slab({ plot, side, unit, reducedMotion, largest }: { plot: Plot; side: number; unit: AreaUnit; reducedMotion: boolean; largest: boolean }) {
+/* Where the props stand on each plot, by rank (0 = smallest). Values are % of the top face. */
+const TREES: { x: number; y: number; scale?: number }[][] = [
+  [{ x: 62, y: 64 }],
+  [
+    { x: 30, y: 44 },
+    { x: 70, y: 70 },
+  ],
+  [
+    { x: 24, y: 36, scale: 1.1 },
+    { x: 46, y: 74 },
+    { x: 78, y: 58, scale: 0.9 },
+  ],
+];
+
+function Slab({ plot, side, rank, largest, unit, reducedMotion }: { plot: Plot; side: number; rank: number; largest: boolean; unit: AreaUnit; reducedMotion: boolean }) {
   const lift = reducedMotion ? { duration: 0 } : SPRING;
   const areaLabel = `${plot.name}, ${formatArea(plot.sqft, unit)} ${unit === "sqft" ? "square feet" : "square metres"}`;
-  const medium = !largest && side > MIN_SIDE + 8;
+
+  // Footprint of the projected slab, so flex layout can centre it and share one baseline.
+  const roadExtra = largest ? (ROAD_GAP + ROAD_W) * SIN_TURN : 0;
+  const boxW = Math.ceil(side * PROJ_W + roadExtra);
+  const boxH = Math.ceil(side * PROJ_H + THICK * SIN_TILT + roadExtra * COS_TILT);
 
   return (
     <motion.div
@@ -106,58 +132,65 @@ function Slab({ plot, side, unit, reducedMotion, largest }: { plot: Plot; side: 
       whileFocus={{ y: -6 }}
       transition={lift}
     >
-      {/* Scene: shared camera for all three slabs. */}
-      <div className="relative flex items-end justify-center" style={{ height: MAX_SIDE * 0.62 + THICK + 24, perspective: 1100, perspectiveOrigin: "50% 0%" }}>
-        {/* Contact shadow on the ground, a little offset toward lower right. */}
-        <div
-          aria-hidden
-          className="absolute left-1/2 bottom-2 rounded-[50%]"
-          style={{ width: side * 1.05, height: side * 0.36, marginLeft: -side * 0.5, background: "rgba(27,26,23,0.22)", filter: "blur(12px)", transform: "translate(6px, 6px)" }}
-        />
-        <div className="relative mb-3" style={{ width: side, height: side, transformStyle: "preserve-3d", transform: `rotateX(${TILT}deg)`, transformOrigin: "50% 100%" }}>
-          {/* Top face */}
+      <div className="relative flex items-end justify-center" style={{ height: LARGEST_SIDE * PROJ_H + THICK * SIN_TILT + PROP_H }}>
+        <div className="relative" style={{ width: boxW, height: boxH }}>
+          {/* The slab itself. Its bottom-left corner is the pivot, so it is also the lowest point on screen. */}
           <div
-            className="absolute inset-0 rounded-[14px] focus-visible:ring-2 group-focus-visible:ring-2 group-focus-visible:ring-hs-accent-2"
+            className="absolute"
             style={{
+              left: roadExtra,
+              bottom: roadExtra * COS_TILT,
+              width: side,
+              height: side,
               transformStyle: "preserve-3d",
-              background: "linear-gradient(165deg, var(--hs-accent-soft) 0%, color-mix(in oklab, var(--hs-accent-soft) 55%, var(--hs-ground-2)) 60%, var(--hs-ground-2) 100%)",
-              boxShadow: "inset 0 1px 0 rgba(255,255,255,0.55), inset 0 0 0 1px rgba(27,26,23,0.05)",
+              transformOrigin: "0% 100%",
+              transform: `rotateX(${TILT}deg) rotateZ(${TURN}deg)`,
             }}
           >
-            {/* Faint survey grid so the face reads as land, not a tile. */}
-            <div
-              aria-hidden
-              className="absolute inset-[10%] rounded-[6px] opacity-60"
-              style={{ border: "1px dashed color-mix(in oklab, var(--hs-ink) 22%, transparent)" }}
-            />
+            {/* Ground shadow: a blurred copy of the footprint lying on the ground plane. */}
+            <div aria-hidden className="absolute -inset-1.5 rounded-[6px]" style={{ background: SHADOW, filter: "blur(9px)", transform: `translateZ(${-THICK}px) translate(4px, 4px)` }} />
+
             {largest && (
-              <>
-                <Tree x={26} y={52} scale={1.15} />
-                <Tree x={72} y={30} />
-                <Stake x={64} y={70} />
-              </>
+              <div
+                aria-hidden
+                className="absolute rounded-[2px]"
+                style={{ left: -10, top: side + ROAD_GAP, width: side + 20, height: ROAD_W, background: ROAD, transform: `translateZ(${-THICK}px)` }}
+              >
+                <div
+                  className="absolute inset-x-1.5 top-1/2 h-px -translate-y-1/2 opacity-70"
+                  style={{ backgroundImage: "repeating-linear-gradient(90deg, var(--hs-cream) 0 7px, transparent 7px 14px)" }}
+                />
+              </div>
             )}
-            {medium && <Tree x={66} y={42} />}
+
+            {/* Front edge (facing the camera, darker). */}
+            <div aria-hidden className="absolute left-0 top-full w-full" style={{ height: THICK, transformOrigin: "50% 0%", transform: "rotateX(-90deg)", background: FRONT }} />
+            {/* Left edge (catching the light, lighter). */}
+            <div aria-hidden className="absolute left-0 top-0 h-full" style={{ width: THICK, transformOrigin: "0% 50%", transform: "rotateY(90deg)", background: LEFT }} />
+
+            {/* Top face. */}
+            <div
+              className="absolute inset-0 rounded-[3px] group-focus-visible:ring-2 group-focus-visible:ring-hs-accent-2"
+              style={{
+                transformStyle: "preserve-3d",
+                background: `linear-gradient(135deg, ${TOP_LIGHT} 0%, ${TOP} 48%, ${TOP_DEEP} 100%)`,
+                boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--hs-charcoal) 6%, transparent)",
+              }}
+            >
+              <div aria-hidden className="absolute inset-[9%] rounded-[2px]" style={{ border: "1px dashed color-mix(in oklab, var(--hs-ink) 26%, transparent)" }} />
+              {TREES[rank].map((t, i) => (
+                <Tree key={i} {...t} />
+              ))}
+              {largest && <Stake x={70} y={22} />}
+            </div>
           </div>
-          {/* Front edge face, slightly darker. */}
-          <div
-            aria-hidden
-            className="absolute left-0 right-0 rounded-b-[6px]"
-            style={{
-              top: "100%",
-              height: THICK,
-              transformOrigin: "50% 0%",
-              transform: "rotateX(-90deg)",
-              background: "color-mix(in oklab, var(--hs-ground-2) 76%, var(--hs-charcoal))",
-            }}
-          />
         </div>
       </div>
 
       {/* Real text labels; the number crossfades when the unit changes. */}
-      <div className="mt-1 flex flex-col items-center">
+      <div className="mt-4 flex flex-col items-center">
         <span className="text-[13px] text-hs-muted transition-colors duration-[var(--hs-dur-fast)] group-hover:text-hs-ink-2 group-focus-visible:text-hs-ink-2">{plot.name}</span>
-        <span className="hs-display hs-tabular relative flex h-8 items-baseline gap-1 text-[22px] font-semibold leading-8 text-hs-ink-2 transition-colors duration-[var(--hs-dur-fast)] group-hover:text-hs-ink group-focus-visible:text-hs-ink">
+        <span className="hs-display hs-tabular relative flex h-8 items-baseline text-[22px] font-semibold leading-8 text-hs-ink-2 transition-colors duration-[var(--hs-dur-fast)] group-hover:text-hs-ink group-focus-visible:text-hs-ink">
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={unit}
@@ -183,24 +216,24 @@ export type ComparePlotSlabsProps = {
 };
 
 /**
- * Three floating plot slabs, sized by real area, drawn in CSS 3D from one shared camera.
- * Hover or focus lifts a slab 6px and strengthens its label; the unit toggle re-renders
- * the numbers with a short crossfade. No tilt-follow, no glow.
+ * Three plot slabs drawn in CSS 3D from one shared camera. Each top face is sized by the
+ * square root of the real area, so four times the land is exactly twice the side. Hover or
+ * focus lifts a slab 6px and strengthens its label; the unit toggle crossfades the numbers.
  */
 export function ComparePlotSlabs({ plots = DEFAULT_PLOTS, className }: ComparePlotSlabsProps) {
   const { reducedMotion } = useMode();
   const [unit, setUnit] = useState<AreaUnit>("sqft");
   const sorted = [...plots].sort((a, b) => a.sqft - b.sqft).slice(0, 3);
-  const largest = sorted[sorted.length - 1];
+  const maxRoot = Math.sqrt(sorted[sorted.length - 1].sqft);
 
   return (
     <div className={`flex flex-col items-center gap-2 ${className ?? ""}`}>
-      <div role="list" aria-label="Plots compared by area" className="flex items-end justify-center gap-6 sm:gap-10">
-        {sorted.map((p) => (
-          <Slab key={p.id} plot={p} side={sideFor(p.sqft, sorted)} unit={unit} reducedMotion={reducedMotion} largest={p.id === largest.id} />
+      <div role="list" aria-label="Plots compared by area" className="flex items-end justify-center gap-8 sm:gap-12">
+        {sorted.map((p, i) => (
+          <Slab key={p.id} plot={p} side={Math.round((Math.sqrt(p.sqft) / maxRoot) * LARGEST_SIDE)} rank={i} largest={i === sorted.length - 1} unit={unit} reducedMotion={reducedMotion} />
         ))}
       </div>
-      <Segmented options={UNITS} value={unit} onChange={setUnit} label="Area unit" className="mt-4" />
+      <Segmented options={UNITS} value={unit} onChange={setUnit} label="Area unit" className="mt-5" />
     </div>
   );
 }

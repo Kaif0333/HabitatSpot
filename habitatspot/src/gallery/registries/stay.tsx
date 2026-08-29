@@ -10,16 +10,16 @@ const SunCalendarMorphDemo = dynamic(() => import("@/components/visuals/stay/Sun
 export const entries: GalleryEntry[] = [
   {
     id: "stay-duration-sun-calendar-morph",
-    name: "'One night or one year' sun-to-calendar morph",
+    name: "'One night or one year' moon-to-calendar morph",
     group: "stay",
     usedWhere:
       "The duration section of the Stay landing page, next to the 'One night or one year' headline. It tells guests that the same listing can be booked for a night, a month or a whole year.",
     technique:
-      "One vector object that reshapes itself: a plump clay-style sun with eight soft bumps becomes a calendar tile with an accent header band and three blank bars, on exactly the same footprint. The outline is redrawn point by point (GSAP MorphSVG) while the amber shading crossfades to a matte tile and the bars slide in one after another. 'Year' adds a fourth bar and a second page peeking out underneath. Shading is drawn with soft gradients from the mode colours, no image files, so it stays crisp at any size and follows the mode and dark theme.",
+      "One vector object that reshapes itself. Night is a plump clay crescent moon, lit amber on its outer edge with a faint darker inner edge, and three tiny cream stars resting in its hollow. Month is a calendar tile with an accent header band and three blank bars, on exactly the same footprint. Year is clearly different again: two extra pages fan out behind the tile (tilted left and right) and the header grows taller with a row of twelve small dots, one per month. The outline is redrawn point by point (GSAP MorphSVG) while the amber shading crossfades to a matte tile and the bars slide in one after another. Shading is drawn with soft gradients from the mode colours, no image files, so it stays crisp at any size and follows the mode and dark theme.",
     size: "m",
     stage: "ground",
     Component: SunCalendarMorphDemo,
     notes:
-      "Click Night / Month / Year on the control underneath. The sun breathes very slightly while resting; nothing else loops. With reduced motion turned on the shapes swap instantly. Switch mode above to see the sun turn earth-green (Buy) or blue (Jobs) since it always uses the current accent.",
+      "Click Night / Month / Year on the control underneath. The moon breathes very slightly while resting; nothing else loops. With reduced motion turned on the shapes swap instantly. Switch mode above to see the moon turn earth-green (Buy) or blue (Jobs) since it always uses the current accent.",
   },
 ];

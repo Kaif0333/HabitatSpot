@@ -48,7 +48,16 @@ for (const [vpName, vp] of Object.entries(viewports)) {
           const id = await card.getAttribute("id");
           await card.scrollIntoViewIfNeeded();
           await page.waitForTimeout(250);
-          await card.screenshot({ path: join(cardsDir, `${id}.png`) });
+          // Clip from the page instead of element.screenshot: element captures can stall
+          // the WebGL loop (Spot) in headless Chromium and return stale frames.
+          const box = await card.boundingBox();
+          if (!box) continue;
+          const sy = await page.evaluate(() => window.scrollY);
+          await page.screenshot({
+            path: join(cardsDir, `${id}.png`),
+            fullPage: true,
+            clip: { x: box.x, y: box.y + sy, width: box.width, height: box.height },
+          });
         }
         console.log(`  ${cards.length} card shots -> ${cardsDir}`);
       }

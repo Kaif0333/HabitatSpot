@@ -18,12 +18,12 @@ const OPTIONS = [
 ] as const satisfies readonly { value: StayLength; label: string }[];
 
 /* ------------------------------------------------------------------ */
-/* Geometry: both silhouettes are sampled from a polar function with   */
-/* the same number of points, so MorphSVG maps them one-to-one and the */
-/* rim bumps fold cleanly into the tile's corners.                     */
+/* Geometry. Every silhouette is sampled as SAMPLES points around a    */
+/* centre, so MorphSVG maps them one-to-one and the crescent's tips    */
+/* fold cleanly into the tile's corners.                               */
 /* ------------------------------------------------------------------ */
-const C = 100; // viewBox centre (0 0 200 200)
 const SAMPLES = 96;
+const CX = 100; // viewBox centre (0 0 200 200)
 
 /** Superellipse radius: n=2 circle, larger n = squarer with soft corners. */
 function squircle(theta: number, R: number, n: number) {
@@ -33,12 +33,25 @@ function squircle(theta: number, R: number, n: number) {
 }
 
 /** Closed smooth path through polar samples (Catmull-Rom to cubic Bezier). */
-function polarPath(rOf: (t: number) => number): string {
+function polarPath(cx: number, cy: number, rOf: (t: number) => number, smooth = 0): string {
+  const raw: number[] = [];
+  for (let i = 0; i < SAMPLES; i++) raw.push(rOf((i / SAMPLES) * Math.PI * 2));
+  // Optional circular weighted average: rounds off sharp kinks (the crescent's tips).
+  const rs = raw.map((_, i) => {
+    if (!smooth) return raw[i];
+    let sum = 0;
+    let w = 0;
+    for (let k = -smooth; k <= smooth; k++) {
+      const wk = smooth + 1 - Math.abs(k);
+      sum += raw[(i + k + SAMPLES) % SAMPLES] * wk;
+      w += wk;
+    }
+    return sum / w;
+  });
   const pts: [number, number][] = [];
   for (let i = 0; i < SAMPLES; i++) {
     const t = (i / SAMPLES) * Math.PI * 2;
-    const r = rOf(t);
-    pts.push([C + r * Math.cos(t), C + r * Math.sin(t)]);
+    pts.push([cx + rs[i] * Math.cos(t), cy + rs[i] * Math.sin(t)]);
   }
   const f = (v: number) => v.toFixed(2);
   let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
@@ -56,19 +69,45 @@ function polarPath(rOf: (t: number) => number): string {
   return d + " Z";
 }
 
-/** Plump sun: rounded-square disc plus eight short bumps on the rim. */
-const SUN_D = polarPath((t) => {
-  // rounder disc so the silhouette reads as a sun, not a tile
-  const disc = squircle(t, 42, 2.2);
-  // eight plump rays: cos(8t) peaks every 45 degrees (axes AND diagonals)
-  const ray = Math.max(0, Math.cos(8 * t));
-  return disc + 19 * Math.pow(ray, 1.6);
-});
+/** Distance along a ray (from p, direction t) to a circle; -1 when it misses. Returns entry and exit. */
+function rayCircle(px: number, py: number, t: number, cx: number, cy: number, R: number): [number, number] | null {
+  const dx = Math.cos(t);
+  const dy = Math.sin(t);
+  const fx = px - cx;
+  const fy = py - cy;
+  const b = 2 * (fx * dx + fy * dy);
+  const c = fx * fx + fy * fy - R * R;
+  const disc = b * b - 4 * c;
+  if (disc < 0) return null;
+  const s = Math.sqrt(disc);
+  return [(-b - s) / 2, (-b + s) / 2];
+}
 
-/** Calendar tile: bigger, squarer, same footprint. */
-const TILE_D = polarPath((t) => squircle(t, 72, 5));
+/* The moon: a full disc with a second circle bitten out of its upper-right.
+   Sampled from a kernel point inside the thick part so the outline is single-valued. */
+// Classic crescent: the bite shares the moon's centre line so both tips are symmetric,
+// leaving a thick, plump limb on the left and an open hollow on the right.
+const MOON = { cx: 96, cy: 100, R: 60 };
+const BITE = { cx: 130, cy: 100, R: 52 };
+const KERNEL = { x: 58, y: 100 };
 
-/* ------------------------------------------------------------------ */
+const MOON_D = polarPath(KERNEL.x, KERNEL.y, (t) => {
+  const outer = rayCircle(KERNEL.x, KERNEL.y, t, MOON.cx, MOON.cy, MOON.R);
+  const exitOuter = outer ? outer[1] : 0;
+  const bite = rayCircle(KERNEL.x, KERNEL.y, t, BITE.cx, BITE.cy, BITE.R);
+  if (bite && bite[0] > 0 && bite[0] < exitOuter) return bite[0];
+  return exitOuter;
+}, 2);
+
+/** Calendar tile: squarer, same footprint, sampled from the true centre. */
+const TILE_D = polarPath(CX, CX, (t) => squircle(t, 72, 5));
+
+/* Stars: tiny cream discs resting in and around the moon's hollow. */
+const STARS: [number, number, number][] = [
+  [150, 52, 4.4],
+  [172, 86, 3.0],
+  [148, 118, 3.6],
+];
 
 const DUR = 0.75;
 const EASE = "power3.inOut";
@@ -83,10 +122,10 @@ export type SunCalendarMorphProps = {
 };
 
 /**
- * One SVG object that morphs between a clay-style sun (Night) and a calendar tile
- * (Month; Year adds a second stacked bar and a second page behind). The morphing path
- * is a clipPath; everything inside (two shaded fills, the header band, the bars) is
- * revealed or hidden through it, so the shading never needs bitmaps.
+ * One SVG object that morphs between a clay crescent moon (Night), a calendar tile
+ * (Month) and a fanned stack of calendar pages with a taller header carrying twelve
+ * month dots (Year). The morphing path is a clipPath; everything inside (two shaded
+ * fills, the header band, the bars, the dots) is revealed or hidden through it.
  */
 export function SunCalendarMorph({ value, onChange, size = 220, className }: SunCalendarMorphProps) {
   const { reducedMotion } = useMode();
@@ -99,7 +138,13 @@ export function SunCalendarMorph({ value, onChange, size = 220, className }: Sun
 
   const uid = useId().replace(/:/g, "");
   const ids = useMemo(
-    () => ({ clip: `hs-scm-clip-${uid}`, sun: `hs-scm-sun-${uid}`, tile: `hs-scm-tile-${uid}`, bar: `hs-scm-bar-${uid}` }),
+    () => ({
+      clip: `hs-scm-clip-${uid}`,
+      moon: `hs-scm-moon-${uid}`,
+      edge: `hs-scm-edge-${uid}`,
+      tile: `hs-scm-tile-${uid}`,
+      bar: `hs-scm-bar-${uid}`,
+    }),
     [uid],
   );
 
@@ -116,51 +161,91 @@ export function SunCalendarMorph({ value, onChange, size = 220, className }: Sun
       const instant = reducedMotion || first.current;
       first.current = false;
       const d = instant ? 0 : DUR;
+      const outIn = isCal ? "power3.out" : "power2.in";
 
       gsap.to(q("[data-morph]"), {
-        morphSVG: { shape: isCal ? TILE_D : SUN_D, shapeIndex: 0 },
+        morphSVG: { shape: isCal ? TILE_D : MOON_D, shapeIndex: 0 },
         duration: d,
         ease: EASE,
         overwrite: "auto",
       });
-      // Shading crossfade: amber sun body <-> matte tile body.
-      gsap.to(q("[data-fill-sun]"), { opacity: isCal ? 0 : 1, duration: d * 0.8, ease: "power2.inOut", overwrite: "auto" });
+      // Shading crossfade: amber moon body <-> matte tile body.
+      gsap.to(q("[data-fill-moon]"), { opacity: isCal ? 0 : 1, duration: d * 0.8, ease: "power2.inOut", overwrite: "auto" });
       gsap.to(q("[data-fill-tile]"), { opacity: isCal ? 1 : 0, duration: d * 0.8, ease: "power2.inOut", overwrite: "auto" });
-      // Header band drops in from the top edge; bars rise in with a stagger.
+      // Stars settle in after the moon has formed; they leave first.
+      gsap.to(q("[data-star]"), {
+        opacity: isCal ? 0 : 1,
+        scale: isCal ? 0.4 : 1,
+        transformOrigin: "50% 50%",
+        duration: isCal ? d * 0.3 : d * 0.5,
+        delay: isCal ? 0 : d * 0.55,
+        stagger: isCal ? 0 : d * 0.12,
+        ease: isCal ? "power2.in" : "back.out(2)",
+        overwrite: "auto",
+      });
+      // Header band drops in from the top edge; taller for the year.
       gsap.to(q("[data-band]"), {
         opacity: isCal ? 1 : 0,
         y: isCal ? 0 : -18,
+        scaleY: isYear ? 1.3 : 1,
+        transformOrigin: "50% 0%",
         duration: d * 0.7,
         delay: isCal ? d * 0.35 : 0,
-        ease: isCal ? "power3.out" : "power2.in",
+        ease: outIn,
         overwrite: "auto",
       });
+      // Bars rise in with a stagger; they sit lower under the taller year band.
       gsap.to(q("[data-bar]"), {
         opacity: isCal ? 1 : 0,
         scaleX: isCal ? 1 : 0.6,
+        y: isYear ? 10 : 0,
         transformOrigin: "left center",
         duration: d * 0.6,
         delay: isCal ? d * 0.45 : 0,
         stagger: isCal ? d * 0.08 : 0,
-        ease: isCal ? "power3.out" : "power2.in",
+        ease: outIn,
         overwrite: "auto",
       });
-      // Year: the second stacked bar and the page peeking out underneath.
-      gsap.to(q("[data-year]"), {
+      // Year: twelve month dots in the band, and two pages fanned out behind.
+      gsap.to(q("[data-dot]"), {
         opacity: isYear ? 1 : 0,
-        y: isYear ? 0 : 6,
-        duration: d * 0.6,
-        delay: isYear ? d * 0.55 : 0,
+        scale: isYear ? 1 : 0.3,
+        transformOrigin: "50% 50%",
+        duration: d * 0.45,
+        delay: isYear ? d * 0.5 : 0,
+        stagger: isYear ? d * 0.03 : 0,
+        ease: isYear ? "back.out(2.2)" : "power2.in",
+        overwrite: "auto",
+      });
+      gsap.to(q("[data-page-l]"), {
+        opacity: isYear ? 1 : 0,
+        rotation: isYear ? -7 : 0,
+        x: isYear ? -18 : 0,
+        y: isYear ? 5 : 0,
+        transformOrigin: "50% 50%",
+        duration: d * 0.7,
+        delay: isYear ? d * 0.25 : 0,
         ease: isYear ? "power3.out" : "power2.in",
         overwrite: "auto",
       });
-      // The sun breathes very slightly while resting; nothing loops elsewhere.
+      gsap.to(q("[data-page-r]"), {
+        opacity: isYear ? 1 : 0,
+        rotation: isYear ? 7 : 0,
+        x: isYear ? 18 : 0,
+        y: isYear ? 5 : 0,
+        transformOrigin: "50% 50%",
+        duration: d * 0.7,
+        delay: isYear ? d * 0.25 : 0,
+        ease: isYear ? "power3.out" : "power2.in",
+        overwrite: "auto",
+      });
+      // The moon breathes very slightly while resting; nothing loops elsewhere.
       gsap.killTweensOf(q("[data-body]"));
       if (!isCal && !reducedMotion) {
         gsap.to(q("[data-body]"), {
-          scale: 1.025,
+          scale: 1.02,
           transformOrigin: "50% 50%",
-          duration: 2.6,
+          duration: 2.8,
           ease: "sine.inOut",
           yoyo: true,
           repeat: -1,
@@ -172,9 +257,14 @@ export function SunCalendarMorph({ value, onChange, size = 220, className }: Sun
     { scope, dependencies: [state, reducedMotion] },
   );
 
-
   const label =
-    state === "night" ? "A plump sun: stay one night" : state === "month" ? "A calendar tile: stay a month" : "A stacked calendar: stay a year";
+    state === "night"
+      ? "A crescent moon with three small stars: stay one night"
+      : state === "month"
+        ? "A calendar tile: stay a month"
+        : "A fanned stack of calendar pages with twelve month dots: stay a year";
+
+  const pageFill = "color-mix(in oklab, var(--hs-ground-2) 76%, var(--hs-ink))";
 
   return (
     <div className={`flex flex-col items-center gap-6 ${className ?? ""}`}>
@@ -189,13 +279,18 @@ export function SunCalendarMorph({ value, onChange, size = 220, className }: Sun
       >
         <defs>
           <clipPath id={ids.clip} clipPathUnits="userSpaceOnUse">
-            <path data-morph d={SUN_D} />
+            <path data-morph d={MOON_D} />
           </clipPath>
-          {/* Soft matte shading from the mode tokens; highlight sits upper-left. */}
-          <radialGradient id={ids.sun} cx="36%" cy="30%" r="80%">
+          {/* Moon body: lit amber on the outer (left) limb, deepening toward the accent. */}
+          <radialGradient id={ids.moon} cx="26%" cy="36%" r="78%">
             <stop offset="0%" stopColor="var(--hs-accent-2)" />
-            <stop offset="55%" stopColor="var(--hs-accent)" />
-            <stop offset="100%" stopColor="color-mix(in oklab, var(--hs-accent) 78%, var(--hs-charcoal))" />
+            <stop offset="48%" stopColor="var(--hs-accent)" />
+            <stop offset="100%" stopColor="color-mix(in oklab, var(--hs-accent) 80%, var(--hs-charcoal))" />
+          </radialGradient>
+          {/* Faint darker inner edge: a ring just outside the bite circle. */}
+          <radialGradient id={ids.edge} gradientUnits="userSpaceOnUse" cx={BITE.cx} cy={BITE.cy} r={BITE.R + 16}>
+            <stop offset="74%" stopColor="var(--hs-charcoal)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--hs-charcoal)" stopOpacity="0" />
           </radialGradient>
           <radialGradient id={ids.tile} cx="34%" cy="24%" r="92%">
             <stop offset="0%" stopColor="var(--hs-surface)" />
@@ -208,21 +303,32 @@ export function SunCalendarMorph({ value, onChange, size = 220, className }: Sun
           </linearGradient>
         </defs>
 
-        {/* Year: a second page peeking out below the tile. */}
-        <g data-year style={{ opacity: 0 }}>
-          <path
-            d={TILE_D}
-            transform="translate(100 107) scale(0.94) translate(-100 -100)"
-            fill="color-mix(in oklab, var(--hs-ground-2) 85%, var(--hs-charcoal))"
-          />
+        {/* Year: two pages fanned out behind the front tile. */}
+        <g data-page-l style={{ opacity: 0 }}>
+          <path d={TILE_D} transform="translate(100 100) scale(0.95) translate(-100 -100)" fill={pageFill} />
         </g>
+        <g data-page-r style={{ opacity: 0 }}>
+          <path d={TILE_D} transform="translate(100 100) scale(0.95) translate(-100 -100)" fill={pageFill} />
+        </g>
+
+        {/* Night: three small stars. Outside the clip so they sit in the hollow. */}
+        {STARS.map(([x, y, r], i) => (
+          <circle key={i} data-star cx={x} cy={y} r={r} fill="color-mix(in oklab, var(--hs-accent) 72%, var(--hs-cream))" style={{ opacity: 1 }} />
+        ))}
 
         <g data-body>
           <g clipPath={`url(#${ids.clip})`}>
-            <rect data-fill-sun x="0" y="0" width="200" height="200" fill={`url(#${ids.sun})`} />
+            <g data-fill-moon>
+              <rect x="0" y="0" width="200" height="200" fill={`url(#${ids.moon})`} />
+              <rect x="0" y="0" width="200" height="200" fill={`url(#${ids.edge})`} />
+            </g>
             <rect data-fill-tile x="0" y="0" width="200" height="200" fill={`url(#${ids.tile})`} style={{ opacity: 0 }} />
             {/* Header band: the one accent on the calendar. */}
             <rect data-band x="0" y="20" width="200" height="34" fill="var(--hs-accent)" style={{ opacity: 0 }} />
+            {/* Year: twelve month dots inside the taller band. */}
+            {Array.from({ length: 12 }, (_, i) => (
+              <circle key={i} data-dot cx={49 + i * 9.3} cy="44" r="2.3" fill="var(--hs-cream)" style={{ opacity: 0 }} />
+            ))}
             {/* Three raised blank bars. */}
             {[0, 1, 2].map((i) => (
               <g key={i} data-bar style={{ opacity: 0 }}>
@@ -231,12 +337,6 @@ export function SunCalendarMorph({ value, onChange, size = 220, className }: Sun
                 <rect x="50" y={72 + i * 24} width={i === 0 ? 100 : i === 1 ? 78 : 60} height="1" rx="0.5" fill="rgba(255,255,255,0.55)" />
               </g>
             ))}
-            {/* Year: the stacked fourth bar. */}
-            <g data-year style={{ opacity: 0 }}>
-              <rect x="50" y="145" width="44" height="11" rx="5.5" fill="rgba(27,26,23,0.06)" />
-              <rect x="50" y="144" width="44" height="11" rx="5.5" fill={`url(#${ids.bar})`} />
-              <rect x="50" y="144" width="44" height="1" fill="rgba(255,255,255,0.55)" />
-            </g>
           </g>
         </g>
       </svg>

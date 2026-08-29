@@ -9,10 +9,26 @@ import { SpotFlat } from "./SpotFlat";
 /** Gallery demo: Spot at hero size, five expression buttons, the flat twin beside it. */
 const OPTIONS: { value: SpotExpression; label: string; hint: string }[] = [
   { value: "idle", label: "Idle", hint: "Breathes, blinks now and then." },
-  { value: "happy", label: "Happy", hint: "Eyes turn into little smiles and Spot hops once." },
-  { value: "sleepy", label: "Sleepy", hint: "Half-closed eyes, slower breathing, a small lean." },
-  { value: "oops", label: "Oops", hint: "Wide eyes and a quick tilt of the head." },
-  { value: "thinking", label: "Thinking", hint: "Looks up and to the side, sways slowly." },
+  {
+    value: "happy",
+    label: "Happy",
+    hint: "Eyes turn into little smiles and Spot hops once.",
+  },
+  {
+    value: "sleepy",
+    label: "Sleepy",
+    hint: "Half-closed eyes, slower breathing, a small lean.",
+  },
+  {
+    value: "oops",
+    label: "Oops",
+    hint: "Round wide eyes and a small tilt of the head, like a gentle surprise.",
+  },
+  {
+    value: "thinking",
+    label: "Thinking",
+    hint: "Looks up and to the right while three thought dots grow above its head.",
+  },
 ];
 
 const spring = { type: "spring", stiffness: 400, damping: 30 } as const;
@@ -28,11 +44,17 @@ export function SpotMascotDemo() {
         <SpotMascot expression={expression} size={300} follow />
         <div className="flex flex-col items-center gap-2">
           <SpotFlat expression={expression} size={96} />
-          <span className="text-[11px] tracking-wide text-hs-muted">flat fallback</span>
+          <span className="text-[11px] tracking-wide text-hs-muted">
+            flat fallback
+          </span>
         </div>
       </div>
 
-      <div role="radiogroup" aria-label="Spot expression" className="flex flex-wrap justify-center gap-1.5">
+      <div
+        role="radiogroup"
+        aria-label="Spot expression"
+        className="flex flex-wrap justify-center gap-1.5"
+      >
         {OPTIONS.map((o) => {
           const on = o.value === expression;
           return (
@@ -51,7 +73,10 @@ export function SpotMascotDemo() {
                   ? "border-hs-ink bg-hs-ink text-hs-ground"
                   : "border-hs-line bg-hs-surface text-hs-ink-2 hover:text-hs-ink",
               ].join(" ")}
-              style={{ transitionProperty: "color, background-color, border-color", transitionDuration: "var(--hs-dur-fast)" }}
+              style={{
+                transitionProperty: "color, background-color, border-color",
+                transitionDuration: "var(--hs-dur-fast)",
+              }}
             >
               {o.label}
             </motion.button>
