@@ -1,0 +1,81 @@
+"use client";
+
+// Brand group: the shared controls (toggle, icons, contact chip, skeleton, pricing hero object).
+// Components live in src/components/visuals/brand/. They read colours ONLY from the hs tokens,
+// so they follow <html data-mode> and .dark automatically.
+import dynamic from "next/dynamic";
+import type { GalleryEntry } from "@/gallery/types";
+import { ToggleIcons } from "@/components/visuals/brand/ToggleIcons";
+import { SkeletonCardDemo } from "@/components/visuals/brand/SkeletonCard";
+
+const LiquidGlassToggleDemo = dynamic(() => import("@/components/visuals/brand/LiquidGlassToggle"), { ssr: false });
+const MaskedContactChipDemo = dynamic(() => import("@/components/visuals/brand/MaskedContactChip"), { ssr: false });
+const PricingHeroCardDemo = dynamic(() => import("@/components/visuals/brand/PricingHeroCard"), { ssr: false });
+
+export const entries: GalleryEntry[] = [
+  {
+    id: "shared-glass-toggle",
+    name: "Liquid-glass mode toggle",
+    group: "brand",
+    usedWhere:
+      "The floating Stay / Buy / Jobs switcher on every page: top bar on desktop, bottom bar on mobile. Tapping it changes the whole site's colour temperature.",
+    technique:
+      "A frosted pill (blur and saturate on whatever is behind it) with a white thumb that slides between the three segments on a spring, squashes slightly when pressed, and shows a soft light sweep on hover. Chrome and Edge also get a subtle refraction ripple behind the pill; Safari and Firefox fall back to plain blur. Works with arrow keys and screen readers.",
+    size: "l",
+    stage: "contrast",
+    Component: LiquidGlassToggleDemo,
+    notes:
+      "Try it: click a segment and the whole gallery re-tints. Use the Hero / Docked switch in the corner to see the large and compact sizes morph into each other. Glass is only allowed here and on the contact chip.",
+  },
+  {
+    id: "shared-toggle-icons",
+    name: "Toggle icons (selected / unselected)",
+    group: "brand",
+    usedWhere:
+      "Inside the three segments of the mode toggle, the mobile bottom-bar tabs, and the mode-choice cards on the home page.",
+    technique:
+      "The three clay icons (house = Stay, pin = Buy, briefcase = Jobs) used as-is. Selected: a soft accent disc appears behind it and it grows 8%. Unselected: 70% opacity and slightly less colour. Only scale, opacity and colour change, so nothing else on the page moves.",
+    size: "s",
+    stage: "ground",
+    Component: ToggleIcons,
+    notes: "Click an icon to preview its selected state. The same component is reused inside the toggle above, so both always match.",
+  },
+  {
+    id: "shared-masked-contact-chip",
+    name: "Masked contact chip",
+    group: "brand",
+    usedWhere:
+      "Listing, plot and job detail pages where the owner's or employer's number stays hidden until the visitor unlocks it. Same chip in all three modes; only the accent changes.",
+    technique:
+      "A frosted pill showing '+91 98' followed by five blank blurred dots (never real digits, so nothing can leak) and a lock. First tap turns it into an 'Unlock contact - Premium' prompt in the mode accent. Second tap reveals the number with a blur-to-sharp settle and the chip becomes a solid white pill.",
+    size: "s",
+    stage: "ground",
+    Component: MaskedContactChipDemo,
+    notes: "It cycles by itself until you click it; then it follows your clicks. The revealed number here is fake demo data.",
+  },
+  {
+    id: "shared-skeleton-shimmer",
+    name: "Skeleton and shimmer loading card",
+    group: "brand",
+    usedWhere:
+      "Shown in place of listing, plot and job cards while data loads, and behind photos before they decode, so the layout never jumps.",
+    technique:
+      "Plain blocks with the same rounded corners as a real card (24 outside, 16 for the photo, 6 for the text bars) in the mode's second neutral on a white card, with a soft highlight sweeping across every 1.6 seconds. Under reduced motion it is a still block.",
+    size: "m",
+    stage: "ground",
+    Component: SkeletonCardDemo,
+    notes: "Left card shimmers, right card is the static version that reduced-motion users see. Colours come from the tokens so it matches the card it replaces in every mode and in dark theme.",
+  },
+  {
+    id: "shared-pricing-hero-object",
+    name: "Pricing / Spotlight hero object",
+    group: "brand",
+    usedWhere: "Hero of the Pricing and Spotlight boosts page, above the plan cards; reused as the Spotlight upsell tile in all modes.",
+    technique:
+      "A matte cream card (not glass; a card is content) with three blank raised bars and one accent pip, rendered in 3D so it leans slightly. The clay star sits above it with its own soft shadow to the lower right. The whole object drifts up and down on a 4-second loop and leans up to 6 degrees toward the mouse. No tilt on touch screens or under reduced motion.",
+    size: "m",
+    stage: "ground",
+    Component: PricingHeroCardDemo,
+    notes: "Move the mouse over it to see the lean. The accent pip and star follow the mode; the cream face stays the same in dark theme on purpose so the object reads as a physical card.",
+  },
+];

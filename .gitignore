@@ -1,0 +1,23 @@
+# dependencies / builds
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+# env & secrets
+.env
+.env.*
+!.env.example
+habitatspot/shots/
+habitatspot/docs-src-code-visuals.json
+HabitatSpot-Blueprint/research-notes/
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/
+.idea/
+# raw originals we do not need in git
+assets/**/originals/
+assets/stay/hero/alternates/

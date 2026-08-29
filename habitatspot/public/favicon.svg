@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- HabitatSpot favicon: arch 50% of head width, tip 20% shorter. Mono; flips with the OS theme. -->
+  <style>
+    path { fill: #2B2B2B; }
+    @media (prefers-color-scheme: dark) { path { fill: #FFFFFF; } }
+  </style>
+  <path fill-rule="evenodd" d="M12 22.6 C9.6 20.52 3 14.8 3 10 A9 9 0 1 1 21 10 C21 14.8 14.4 20.52 12 22.6 Z M7.5 16.61 V10.77 A4.5 4.5 0 0 1 16.5 10.77 V16.61 Z"/>
+</svg>

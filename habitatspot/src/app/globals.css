@@ -1,0 +1,296 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-display);
+  --font-display: var(--font-display);
+  /* HabitatSpot mode tokens exposed to Tailwind (bg-hs-accent, text-hs-ink, …) */
+  --color-hs-accent: var(--hs-accent);
+  --color-hs-accent-2: var(--hs-accent-2);
+  --color-hs-accent-soft: var(--hs-accent-soft);
+  --color-hs-ground: var(--hs-ground);
+  --color-hs-ground-2: var(--hs-ground-2);
+  --color-hs-ink: var(--hs-ink);
+  --color-hs-ink-2: var(--hs-ink-2);
+  --color-hs-muted: var(--hs-muted);
+  --color-hs-line: var(--hs-line);
+  --color-hs-surface: var(--hs-surface);
+  --ease-hs-out: var(--hs-ease-out);
+  --ease-hs-spring: var(--hs-ease-spring);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* =====================================================================
+   HabitatSpot design tokens
+   One design system, three colour temperatures. The mode lives on
+   <html data-mode="stay|buy|jobs">. Only these tokens change per mode.
+   Light is the base; `.dark` overrides neutrals per mode.
+   ===================================================================== */
+:root {
+  /* shared neutrals (warm-biased, never pure grey) */
+  --hs-charcoal: #1b1a17;
+  --hs-cream: #f5f5f3;
+  --hs-radius-card: 20px;
+  --hs-radius-pill: 999px;
+  /* motion tokens */
+  --hs-dur-fast: 150ms;
+  --hs-dur-base: 250ms;
+  --hs-dur-slow: 400ms;
+  --hs-dur-mode: 600ms;
+  --hs-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --hs-ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001);
+  /* liquid glass (controls only) */
+  --hs-glass-blur: 14px;
+  --hs-glass-sat: 160%;
+  --hs-glass-fill: rgba(255, 255, 255, 0.55);
+  --hs-glass-edge: rgba(255, 255, 255, 0.7);
+  --hs-glass-shadow: 0 1px 2px rgba(27, 26, 23, 0.06), 0 12px 32px -12px rgba(27, 26, 23, 0.25);
+}
+
+/* ---- STAY: warm morning light --------------------------------------- */
+:root, :root[data-mode="stay"] {
+  --hs-accent: #e76f51;
+  --hs-accent-2: #f4a261;
+  --hs-accent-soft: #fbe9e2;
+  --hs-ground: #faf6f0;
+  --hs-ground-2: #efe6da;
+  --hs-surface: #ffffff;
+  --hs-ink: #1b1a17;
+  --hs-ink-2: #4a463f;
+  --hs-muted: #6f6a60;
+  --hs-line: #e6dfd4;
+  --hs-tint-video: rgba(244, 162, 97, 0.10);
+}
+/* ---- BUY: grounded earth ------------------------------------------- */
+:root[data-mode="buy"] {
+  --hs-accent: #1f6f5f;
+  --hs-accent-2: #2a9d8f;
+  --hs-accent-soft: #e1f1ee;
+  --hs-ground: #f2efe9;
+  --hs-ground-2: #d9d4c7;
+  --hs-surface: #ffffff;
+  --hs-ink: #1a1c1a;
+  --hs-ink-2: #3f4744;
+  --hs-muted: #6a716d;
+  --hs-line: #dcd8ce;
+  --hs-tint-video: rgba(42, 157, 143, 0.08);
+}
+/* ---- JOBS: electric (bright, never dark) ---------------------------- */
+:root[data-mode="jobs"] {
+  --hs-accent: #3a5bff;
+  --hs-accent-2: #7b61ff;
+  --hs-accent-soft: #e6e8ff;
+  --hs-ground: #f5f7fb;
+  --hs-ground-2: #e3e8f2;
+  --hs-surface: #ffffff;
+  --hs-ink: #14172a;
+  --hs-ink-2: #3f4460;
+  --hs-muted: #6b708a;
+  --hs-line: #d9dee9;
+  --hs-tint-video: rgba(58, 91, 255, 0.07);
+}
+
+/* ---- dark theme per mode: same accents, deep warm/earth/cool grounds -- */
+.dark, .dark[data-mode="stay"] {
+  --hs-ground: #161412;
+  --hs-ground-2: #211d19;
+  --hs-surface: #1d1a17;
+  --hs-ink: #ede9e1;
+  --hs-ink-2: #c9c3b7;
+  --hs-muted: #9a948a;
+  --hs-line: #302b26;
+  --hs-accent-soft: #3a2119;
+  --hs-glass-fill: rgba(30, 27, 24, 0.55);
+  --hs-glass-edge: rgba(255, 255, 255, 0.18);
+}
+.dark[data-mode="buy"] {
+  --hs-ground: #121614;
+  --hs-ground-2: #1a211d;
+  --hs-surface: #171d1a;
+  --hs-ink: #e8ece9;
+  --hs-ink-2: #bfc7c2;
+  --hs-muted: #8f9993;
+  --hs-line: #27302b;
+  --hs-accent-soft: #163330;
+}
+.dark[data-mode="jobs"] {
+  --hs-ground: #121420;
+  --hs-ground-2: #191c2c;
+  --hs-surface: #171a29;
+  --hs-ink: #e9ebf5;
+  --hs-ink-2: #c3c7dc;
+  --hs-muted: #8f94b0;
+  --hs-line: #272b40;
+  --hs-accent-soft: #1e2150;
+}
+
+/* Map the shadcn primitives onto the mode so buttons/badges follow it. */
+:root, .dark {
+  --primary: var(--hs-accent);
+  --primary-foreground: #ffffff;
+  --ring: var(--hs-accent-2);
+  --background: var(--hs-ground);
+  --foreground: var(--hs-ink);
+  --card: var(--hs-surface);
+  --card-foreground: var(--hs-ink);
+  --popover: var(--hs-surface);
+  --popover-foreground: var(--hs-ink);
+  --muted: var(--hs-ground-2);
+  --muted-foreground: var(--hs-muted);
+  --accent: var(--hs-accent-soft);
+  --accent-foreground: var(--hs-ink);
+  --border: var(--hs-line);
+  --input: var(--hs-line);
+  --radius: 0.875rem;
+}
+
+/* Mode switch: colour temperature crossfades, nothing jumps. */
+html[data-mode] body,
+html[data-mode] body * {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow;
+  transition-duration: var(--hs-dur-mode);
+  transition-timing-function: var(--hs-ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-mode] body, html[data-mode] body * { transition-duration: 0ms; }
+}
+
+/* Liquid glass utility — for floating CONTROLS only (toggle, bars, chips). */
+.hs-glass {
+  background: var(--hs-glass-fill);
+  -webkit-backdrop-filter: blur(var(--hs-glass-blur)) saturate(var(--hs-glass-sat));
+  backdrop-filter: blur(var(--hs-glass-blur)) saturate(var(--hs-glass-sat));
+  box-shadow: inset 0 1px 0 var(--hs-glass-edge), inset 0 0 0 1px rgba(255,255,255,0.22), var(--hs-glass-shadow);
+  position: relative;
+  isolation: isolate;
+}
+.hs-glass::before {
+  /* top specular */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0.05) 40%, rgba(255,255,255,0) 60%);
+}
+.hs-display { font-family: var(--font-display), var(--font-geist-sans), system-ui, sans-serif; letter-spacing: -0.015em; text-wrap: balance; }
+.hs-tabular { font-variant-numeric: tabular-nums; }

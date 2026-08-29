@@ -1,0 +1,133 @@
+{
+  "groups": [
+    {
+      "key": "root", "title": "Entry & mode chooser", "accent": "neutral",
+      "note": "The mode lives in the web address. The glass toggle is a link between /stay, /buy and /jobs. Returning visitors go straight to their last mode (cookie); first-time visitors see the three-panel chooser.",
+      "pages": [
+        {"path": "/", "name": "Mode chooser", "what": "Three-panel hero (warm / earth / electric). One tap opens a mode. Remembers your choice."},
+        {"path": "/stay · /buy · /jobs", "name": "Mode homes", "what": "Each mode's own landing page with its hero, story sections and search. Nothing from other modes appears."},
+        {"path": "header: country · currency · units · language", "name": "Global settings", "what": "Country, currency (auto by location, changeable), units (sq ft / sq m / acres / hectares), language. Saved on the account."}
+      ]
+    },
+    {
+      "key": "stay", "title": "Stay & Rentals", "accent": "stay",
+      "note": "Rooms, PGs, flats, houses, villas, remote stays. One night to many years. Inquiry only — never a booking or a payment.",
+      "pages": [
+        {"path": "/stay", "name": "Stay home", "what": "Hero scrub sequence, search (place + budget + daily/monthly + occupancy), 'near your campus / work', how it works, trust bento, categories, stories."},
+        {"path": "/stay/search", "name": "Results", "what": "List + map (map as a filter). Filters: budget, daily vs monthly, occupancy type, furnished, gender preference for PGs, food, move-in date, distance to a landmark. Spotlight rail on top, labelled 'Featured · Paid placement'."},
+        {"path": "/stay/{country}/{city}/{area}", "name": "Area pages", "what": "Auto-created only when an area has 5+ live listings. Live counts, typical rents, nearby landmarks. Crawlable by Google."},
+        {"path": "/stay/near/{landmark}", "name": "Near-landmark pages", "what": "'Rooms near {university / tech park / hospital}'. Landmarks are a curated table, not a live map API."},
+        {"path": "/stay/categories/{type}", "name": "Category pages", "what": "single-room · pg-shared · flat · house · villa · short-stay."},
+        {"path": "/stay/listing/{slug}-{id}", "name": "Listing detail", "what": "Gallery, all-in first-month cost block, availability stamp ('confirmed available on …'), room types for PGs, approximate map pin, owner badge (owner-declared), 'Message owner' (opens chat), Save, Share, Report."},
+        {"path": "/stay/post", "name": "Post a stay (wizard)", "what": "1 Shape (single unit / PG building with room types / short stay) → 2 Details & all-in cost → 3 Photos (resized in browser) → 4 Availability (daily ↔ monthly switch, blocked dates) → 5 Preview → Publish. Draft auto-saves."},
+        {"path": "/stay/guides", "name": "Guides", "what": "'Check a room before paying', 'Deposit rules by country', 'Parents visiting: short stays near campus'. Real content, not thin pages."},
+        {"path": "/stay/spotlight", "name": "Spotlight (Stay)", "what": "How featured spots work in this mode, current featured listings per area, link to buy or bid for a slot from the dashboard."}
+      ]
+    },
+    {
+      "key": "buy", "title": "Buy & Sell Property", "accent": "buy",
+      "note": "Land, plots, houses, flats, farmhouses — direct from owners. Everything about title and documents is owner-declared; the platform never verifies title and never handles money.",
+      "pages": [
+        {"path": "/buy", "name": "Buy home", "what": "Aerial hero scrub, search (place + area + price + classification), 'outline your plot' demo, price-per-unit honesty, Direct Owner vs agent, categories."},
+        {"path": "/buy/search", "name": "Results", "what": "List + map with plot polygons drawn. Filters: plot area, total price, price per sq ft / sq m, land classification, owner-declared documents, 'Direct Owner Only' (ON by default)."},
+        {"path": "/buy/{country}/{city}/{area}", "name": "Area pages", "what": "Auto-created at 5+ live listings. Typical price per unit, classification mix."},
+        {"path": "/buy/categories/{type}", "name": "Category pages", "what": "residential-plot · agricultural-land · commercial-plot · house · flat · farmhouse."},
+        {"path": "/buy/listing/{slug}-{id}", "name": "Listing detail", "what": "Polygon on satellite map ('indicative boundary, not a survey'), computed area vs declared area, price and price per unit, 'Owner declares documents available' checklist, badge, Message seller, Save, Share, Report."},
+        {"path": "/buy/post", "name": "Post a property (wizard)", "what": "1 Type → 2 Draw the plot (satellite map, polygon tool, walk-the-boundary on phone) → 3 Area, price, classification → 4 Owner-declared documents checklist → 5 Photos → 6 Preview → Publish."},
+        {"path": "/buy/guides", "name": "Guides", "what": "'Documents to check before buying land' with link-outs to official land-record portals by country/state. 'How price per sq ft works'."},
+        {"path": "/buy/spotlight", "name": "Spotlight (Buy)", "what": "Featured slots run on a 4-week cycle here (land sells slowly)."}
+      ]
+    },
+    {
+      "key": "jobs", "title": "Jobs", "accent": "jobs",
+      "note": "Any work: tech, startup, retail, delivery, telecalling, BPO, trades, labour, internships. Apply and hire in chat. Candidates never pay, ever.",
+      "pages": [
+        {"path": "/jobs", "name": "Jobs home", "what": "Street-dolly hero scrub, search (role + place + type), 'apply in 3 taps', 'post a job in 60 seconds', every kind of work, never-pay banner."},
+        {"path": "/jobs/search", "name": "Results", "what": "Filters: job type (full/part/weekend/evening), work mode (on-site/remote/hybrid), pay range, category, distance, posted date, 'replies to applicants' signal. Spotlight rail on top."},
+        {"path": "/jobs/{country}/{city}", "name": "City pages", "what": "Auto-created at 5+ live jobs. Category mix, typical pay ranges."},
+        {"path": "/jobs/categories/{type}", "name": "Category pages", "what": "tech-office · retail · delivery · hospitality · telecalling-bpo · skilled-trades · warehouse-labour · internships · remote."},
+        {"path": "/jobs/job/{slug}-{id}", "name": "Job detail", "what": "Full description readable without login (Google Jobs schema), pay, hours, location, employer trust level ('declared'), last active, replies-to-applicants %, Apply (opens chat with your profile card), Save, Share, Report."},
+        {"path": "/jobs/company/{slug}", "name": "Employer page", "what": "Employer's open jobs, trust ladder level, 'Hired here' count. No contact details."},
+        {"path": "/jobs/post", "name": "Post a job (wizard)", "what": "First time: employer profile (name, business number optional, company email optional). Then: 1 Role & category → 2 Pay, hours, work mode → 3 Location (job country = employer's country) → 4 Description (discrimination-word and fee-word checks) → 5 Preview → Publish. 30-day auto-expiry."},
+        {"path": "/jobs/guides", "name": "Guides", "what": "'Never pay to get a job' (scam scripts explained), 'Your rights as a part-time worker', 'How to write a job post people apply to'."},
+        {"path": "/jobs/spotlight", "name": "Spotlight (Jobs)", "what": "Weekly featured slots per city/area and category."}
+      ]
+    },
+    {
+      "key": "account", "title": "Account (one account, all modes)", "accent": "neutral",
+      "note": "Log in once. Switching modes never asks again. A new device asks for Google or email + password.",
+      "pages": [
+        {"path": "/signup", "name": "Sign up", "what": "'Continue with Google' first. Or email + password → one-time email code. 18+ tick. Short privacy notice."},
+        {"path": "/login", "name": "Log in", "what": "Google · email + password. Fingerprint (passkey) offered after first login."},
+        {"path": "/verify-email · /forgot-password · /reset-password", "name": "Email flows", "what": "One-time code at signup; password reset by link."},
+        {"path": "/me", "name": "My profile", "what": "Name, about, city. Tabs: Seeker profile (stays / property) · Candidate profile (jobs; structured fields, no resume upload)."},
+        {"path": "/me/saved", "name": "Saved", "what": "Favourites across modes, saved searches, alert channels (push / email)."},
+        {"path": "/me/inquiries", "name": "My inquiries", "what": "Stays and properties you messaged; status."},
+        {"path": "/me/applications", "name": "My applications", "what": "Jobs you applied to; status; employer replies."},
+        {"path": "/me/settings", "name": "Settings", "what": "Notifications, Devices signed in (remote sign-out), country / currency / units, 'Reduce effects', Delete my account."},
+        {"path": "/notifications", "name": "Notifications", "what": "In-app inbox of alerts (new message, new applicant, Spotlight result, listing expiring)."}
+      ]
+    },
+    {
+      "key": "chat", "title": "Chat", "accent": "neutral",
+      "note": "Text-only at first. Contact details typed into messages are hidden automatically (both directions) until the paying side unlocks them.",
+      "pages": [
+        {"path": "/chat", "name": "Inbox", "what": "All conversations across modes, grouped by listing / job. Unread badges. Block, Report."},
+        {"path": "/chat/{conversation}", "name": "Conversation", "what": "Listing / job card pinned on top. Safety line: 'Never pay before visiting' / 'Never pay to get a job'. Hidden-contact chips. 'Unhide contact' for owners and employers — the paywall appears here, inline, only on click."}
+      ]
+    },
+    {
+      "key": "dashboard", "title": "Owner & Employer dashboard", "accent": "neutral",
+      "note": "One dashboard for everything you have posted, in any mode.",
+      "pages": [
+        {"path": "/dashboard", "name": "Overview", "what": "Views, messages, applicants, unlocks left, listings expiring, Spotlight status."},
+        {"path": "/dashboard/listings", "name": "My listings & jobs", "what": "All modes, filter by mode and status (live · under review · expired · rented / sold / filled). Renew, mark filled, edit."},
+        {"path": "/dashboard/listings/{id}/edit · /availability", "name": "Edit · Availability", "what": "Edit any listing. Stay: daily ↔ monthly switch, blocked dates, room-type counts."},
+        {"path": "/dashboard/leads", "name": "Leads & applicants", "what": "Masked rows with 'Unhide contact'. Reply in chat. Mark contacted / closed."},
+        {"path": "/dashboard/spotlight", "name": "Spotlight", "what": "Buy a flat-price slot or bid (where bidding is on). Live standings, countdown, results, pay-on-win."},
+        {"path": "/dashboard/premium", "name": "Premium", "what": "Plan, renewal, invoices (with tax), cancel anytime. Numbers already unlocked stay visible."},
+        {"path": "/dashboard/analytics", "name": "Analytics (Premium)", "what": "Views by day, message rate, rank position, area benchmarks."},
+        {"path": "/dashboard/company", "name": "Employer profile", "what": "Business details, trust-ladder steps (declare business number, confirm company email)."}
+      ]
+    },
+    {
+      "key": "trust", "title": "Trust & Safety Centre (automated)", "accent": "neutral",
+      "note": "This replaces a manual grievance desk. A named person appears on the page (the law requires a name), but the system does the work: auto-acknowledge in minutes, auto-triage, auto-hold, auto-resolve, and a public ticket tracker.",
+      "pages": [
+        {"path": "/trust", "name": "Trust & Safety Centre", "what": "Badges explained (all 'owner-declared' / 'employer-declared'), how reports work, 'we never handle money', safety tips per mode."},
+        {"path": "/trust/report", "name": "Report", "what": "Report a listing, job, message or user. Reasons per mode. Weighted by your account age and history. Instant ticket number."},
+        {"path": "/trust/grievance", "name": "Grievance desk", "what": "Named officer + automated ticketing. Auto-acknowledgement email within minutes (law: 24 h). Auto-actions by rule; anything unresolved auto-escalates to the founder's phone with one-tap Approve / Dismiss."},
+        {"path": "/trust/grievance/{ticket}", "name": "Ticket tracker", "what": "Public status of a report: received → reviewing → action taken / dismissed, with timestamps."},
+        {"path": "/trust/takedown", "name": "Legal & government orders", "what": "Intake for court / government orders (verified sender domains). Auto-holds the content immediately, then one-tap confirm — meets the 3-hour rule without a desk."},
+        {"path": "/trust/appeal/{id}", "name": "Appeal", "what": "The owner of a hidden listing / job can appeal; auto-restored if no upheld reports within the window."}
+      ]
+    },
+    {
+      "key": "info", "title": "Pricing, help & legal", "accent": "neutral",
+      "note": "Prices shown with tax. Seekers and candidates never pay.",
+      "pages": [
+        {"path": "/pricing", "name": "Pricing", "what": "Free vs Premium (owner / employer / multi), Spotlight prices per mode, 'Seekers and candidates: always free'. No dark patterns."},
+        {"path": "/how-it-works", "name": "How it works", "what": "Tabs per mode: search → chat → visit / apply → done. 'What we never do' (no money, no contracts, no verification of title)."},
+        {"path": "/help", "name": "Help centre", "what": "Searchable FAQ per mode + account + payments. Contact form creates a ticket (automated)."},
+        {"path": "/about · /contact", "name": "About · Contact", "what": "Company details (legal name, address), press, contact routed to tickets."},
+        {"path": "/legal/terms · /privacy · /community-rules · /cookies · /refunds", "name": "Legal", "what": "Intermediary terms (advertising medium, no agency, no money handled), privacy notice with retention rules, community rules (no fees from candidates, no overseas job ads without licence, no discriminatory ads, no AI photos), refund policy for Premium / Spotlight."},
+        {"path": "/sitemap.xml · /sitemap-{mode}.xml · /robots.txt · /manifest.webmanifest", "name": "Machine files", "what": "One sitemap per mode. PWA manifest so the site installs on the home screen (push alerts on iPhone need this)."}
+      ]
+    },
+    {
+      "key": "admin", "title": "Admin console (automated ops)", "accent": "neutral",
+      "note": "Rules do the work; the console is for watching and for the rare one-tap decision.",
+      "pages": [
+        {"path": "/admin", "name": "Overview", "what": "Health: signups, listings, messages, reports, auto-actions today, payment webhooks, error rate."},
+        {"path": "/admin/queue", "name": "Auto-held items", "what": "Posts held by rules (fee words, overseas words, discrimination words, duplicate photos, high broker-score). Each shows the rule that fired and a one-tap Release / Remove; unreviewed items auto-resolve by rule after 24 h."},
+        {"path": "/admin/reports", "name": "Reports", "what": "Grouped by target, weighted score, reporter history, auto-outcome, appeal thread."},
+        {"path": "/admin/trust", "name": "Trust scores", "what": "Broker-likelihood and employer-trust scores, phone / photo reuse graph, velocity alerts."},
+        {"path": "/admin/spotlight", "name": "Spotlight", "what": "Cycles, reserves, results, unpaid winners (auto-cascade)."},
+        {"path": "/admin/subscriptions", "name": "Subscriptions", "what": "Lookup, invoices, refunds, webhook log."},
+        {"path": "/admin/users", "name": "Users", "what": "Search, ban (email-hash blocklist), device / IP graph, data requests."},
+        {"path": "/admin/config", "name": "Configuration", "what": "Countries & currencies, categories, landmarks, micro-markets (polygon editor), banned / held word lists, pricing, feature flags."},
+        {"path": "/admin/audit", "name": "Audit log", "what": "Every automated and manual action with timestamp — the record the law expects."}
+      ]
+    }
+  ]
+}
