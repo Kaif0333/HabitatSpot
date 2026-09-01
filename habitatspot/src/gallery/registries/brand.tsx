@@ -11,6 +11,7 @@ import { SkeletonCardDemo } from "@/components/visuals/brand/SkeletonCard";
 const LiquidGlassToggleDemo = dynamic(() => import("@/components/visuals/brand/LiquidGlassToggle"), { ssr: false });
 const MaskedContactChipDemo = dynamic(() => import("@/components/visuals/brand/MaskedContactChip"), { ssr: false });
 const PricingHeroCardDemo = dynamic(() => import("@/components/visuals/brand/PricingHeroCard"), { ssr: false });
+const OgComposerDemo = dynamic(() => import("@/components/visuals/brand/OgComposer"), { ssr: false });
 
 export const entries: GalleryEntry[] = [
   {
@@ -77,5 +78,19 @@ export const entries: GalleryEntry[] = [
     stage: "ground",
     Component: PricingHeroCardDemo,
     notes: "Move the mouse over it to see the lean. The accent pip and star follow the mode; the cream face stays the same in dark theme on purpose so the object reads as a physical card.",
+  },
+  {
+    id: "shared-og-email-set",
+    name: "Social share image and email header",
+    group: "brand",
+    usedWhere:
+      "The picture that appears when a HabitatSpot link is pasted into WhatsApp, iMessage, X, LinkedIn or Slack (1200 x 630) for the home page and the Stay, Buy and Jobs pages; and the 600 x 200 banner at the top of every email we send (booking, enquiry, application, chat alert), tinted to the mode the email is about.",
+    technique:
+      "Built as a normal web page, not a designed picture: the mode's hero still fills the left 55% and dissolves through a soft mask into a flat field of the mode's neutral; Spot stands on that seam at 38% of the height; the mark, wordmark, headline and web address are real text in our own type, kept inside the middle 80% so cropped previews never cut them. Buy and Jobs show a token-coloured placeholder with a 'video still slot' label until their hero stills are shot. At export time the same component is rendered to a PNG by next/og (ImageResponse) with Spot swapped for a pre-rendered sprite, so a headline or translation change never needs new artwork.",
+    size: "xl",
+    stage: "surface",
+    Component: OgComposerDemo,
+    notes:
+      "Use the switcher: Root / Stay / Buy / Jobs changes the gallery mode (the composer reads the live colours), Social / Email swaps the size. Root is cream with Spot's peach window. Try dark theme: the field, ink and photo all re-balance from the same tokens. The shown size is a percentage of the real export size, noted under the card.",
   },
 ];

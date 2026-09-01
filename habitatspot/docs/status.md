@@ -8,14 +8,14 @@ Last updated: **2026-08-29 (evening)**
 
 ## Where we are
 
-**Stage 1 (20 %) approved by the founder on 29 Aug 2026** ("Good proceed"). **Stage 2 reviewed by the founder on 29 Aug 2026: 17 approved, 5 changes** (see `docs/reviews/2026-08-29-stage2-review.md`). All five fixes are done and pushed (Spot Oops/Thinking with thought dots, moon → calendar → year morph, compare-slabs redesign, stopwatch replay); awaiting the founder's re-review of those five cards. Stage 2 delivered (22 of 31 visuals in `/gallery`): Spot mascot system, Spot scenes, sun→calendar morph, compare-plots slabs, stopwatch fill, never-pay safety card, employer post illustration, floating icons parallax. Stage 1 delivered in `/gallery`: 14 code visuals (liquid-glass toggle, toggle icons, masked contact chip, skeleton, pricing hero card, logo system, app icon, map pins, avatars, no-photo cards, how-it-works steps, badge family, documents folder, chat bubbles). Gates passed: type-check, lint, production build, Playwright screenshots in 3 modes × 2 themes × 2 viewports.
+**Stage 1 (20 %) approved by the founder on 29 Aug 2026** ("Good proceed"). **Stage 2 reviewed by the founder on 29 Aug 2026: 17 approved, 5 changes** (see `docs/reviews/2026-08-29-stage2-review.md`). All five fixes were done, pushed (d0de486) and accepted by the founder ("Proceed", 29 Aug). **Stage 3 (80 %) is in progress**: neighbourhood map, plot outliner on satellite tiles, 3D deed card, root triptych + mode-switch backdrop, Jobs glass-streaks backdrop, apply-phone mockup, OG/email composer. Stage 2 delivered (22 of 31 visuals in `/gallery`): Spot mascot system, Spot scenes, sun→calendar morph, compare-plots slabs, stopwatch fill, never-pay safety card, employer post illustration, floating icons parallax. Stage 1 delivered in `/gallery`: 14 code visuals (liquid-glass toggle, toggle icons, masked contact chip, skeleton, pricing hero card, logo system, app icon, map pins, avatars, no-photo cards, how-it-works steps, badge family, documents folder, chat bubbles). Gates passed: type-check, lint, production build, Playwright screenshots in 3 modes × 2 themes × 2 viewports.
 
 
 | Phase | Stage | State |
 |---|---|---|
 | A — Code visuals | **Stage 1 (20%) — Foundation, brand, glass, controls** | **Approved 2026-08-29** (built, gated, pushed as commit 95b816f) |
-| A — Code visuals | Stage 2 (50%) — Spot mascot + scenes, Stay/Buy/Jobs pieces | **Reviewed 2026-08-29: 17 approved, 5 fixed — awaiting re-review** |
-| A — Code visuals | Stage 3 (80%) | Not started |
+| A — Code visuals | Stage 2 (50%) — Spot mascot + scenes, Stay/Buy/Jobs pieces | **Approved 2026-08-29** (commits 42db40b, d0de486) |
+| A — Code visuals | Stage 3 (80%) — maps, 3D deed card, triptych/backdrops, Jobs backdrop + phone, OG composer | **In progress** (2026-08-29) |
 | A — Code visuals | Stage 4 (100%) | Not started |
 | B — Pages | P1–P5 | Not started |
 | C — Generated assets | Batch 1 | Not started — Higgsfield Pro (600 credits) to be bought in the next 1–2 days |

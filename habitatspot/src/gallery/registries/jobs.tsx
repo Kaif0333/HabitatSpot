@@ -9,6 +9,8 @@ const StopwatchFill = dynamic(() => import("@/components/visuals/jobs/StopwatchF
 const NeverPayCard = dynamic(() => import("@/components/visuals/jobs/NeverPayCard"), { ssr: false });
 const EmployerPostIllustration = dynamic(() => import("@/components/visuals/jobs/EmployerPostIllustration"), { ssr: false });
 const IconsDrift = dynamic(() => import("@/components/visuals/jobs/IconsDrift"), { ssr: false });
+const GlassStreaksBackdrop = dynamic(() => import("@/components/visuals/jobs/GlassStreaksBackdrop"), { ssr: false });
+const ApplyPhone = dynamic(() => import("@/components/visuals/jobs/ApplyPhone"), { ssr: false });
 
 export const entries: GalleryEntry[] = [
   {
@@ -60,5 +62,31 @@ export const entries: GalleryEntry[] = [
     Component: IconsDrift,
     notes:
       "The dashed box marks where the headline text goes. Move the mouse across the scene for the depth effect and scroll inside the box to preview the scroll movement. On the real page it follows the page scroll instead.",
+  },
+  {
+    id: "jobs-hero-glass-streaks-bg",
+    name: "Hero backdrop: daylight through frosted glass",
+    group: "jobs",
+    usedWhere: "Behind the big headline on the Jobs page. Also the calm, still version shown to visitors who prefer reduced motion.",
+    technique:
+      "Four wide, soft diagonal bands of light (the Jobs blue, the violet and a pale daylight tone) are painted by the graphics card behind a real sheet of frosted glass, so they read like sun through a milky window rather than a glow or a neon streak. Each band breathes slowly and drifts only a couple of pixels, always returning to where it started. The frost is a true 24 px blur at 60% of the page colour, which is why the headline stays crisp and readable on top. It pauses when scrolled out of view and stands still under reduced motion.",
+    size: "xl",
+    stage: "ground",
+    Component: GlassStreaksBackdrop,
+    notes:
+      "Watch for a minute: the light should feel like weather, not animation. Switch modes: the bands take that mode's colours. The headline 'Any work, near you.' is there to prove the text stays readable.",
+  },
+  {
+    id: "jobs-apply-phone",
+    name: "'Apply in 3 taps' floating phone",
+    group: "jobs",
+    usedWhere: "The job-seeker section of the Jobs page, next to the 'Apply in 3 taps' promise.",
+    technique:
+      "A matte phone drawn in code (a plain rounded slab, no notch, no brand look) floats gently and leans up to 6 degrees toward the mouse. Inside it, our real apply screens play out as live HTML: a job card (Barista, morning shift, pay, distance, employer badge), tap Apply and a short profile-confirm sheet slides up, tap Send and the chat opens with an 'Application sent' bubble plus the masked-contact chip, tap Open chat and the employer's first reply appears. Each tap shows a soft ripple. Under reduced motion the phone sits still on the final screen.",
+    size: "l",
+    stage: "ground",
+    Component: ApplyPhone,
+    notes:
+      "Let it loop once, then click the three dots (Apply, Send, Open chat) to step through by hand. The number on the chip is deliberately hidden: that is the contact-masking promise in miniature.",
   },
 ];
