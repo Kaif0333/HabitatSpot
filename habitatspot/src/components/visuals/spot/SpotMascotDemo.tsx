@@ -12,7 +12,7 @@ const OPTIONS: { value: SpotExpression; label: string; hint: string }[] = [
   {
     value: "happy",
     label: "Happy",
-    hint: "Eyes turn into little smiles and Spot hops once.",
+    hint: "Eyes curve into smiles, the window warms, and Spot gives one soft bounce.",
   },
   {
     value: "sleepy",

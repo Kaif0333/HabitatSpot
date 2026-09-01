@@ -35,6 +35,38 @@ const EYE_DIRS = [
   new THREE.Vector3(0.3, 0.16, Math.sqrt(1 - 0.09 - 0.0256)).normalize(),
 ];
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
+const EYE_DIST = 0.982; // how far out from the head centre the eye group sits
+
+/* happy: each eye becomes a thick ∩ arc (smiling eyes) drawn as a charcoal tube that hugs the head */
+const SMILE_W = 0.155; // half width of the dome
+const SMILE_H = 0.115; // height of the dome above its centre line
+const SMILE_CY = 0.01; // centre line, a touch above the round eye's centre (raised on the face)
+const SMILE_DIP = 0.15; // radians the two ends continue below the centre line
+const SMILE_R = 0.034; // tube radius (stroke thickness / 2)
+const SMILE_SHELL = 1.032; // the arc's centre line rides on this shell so it reads as a raised stroke
+
+/** Half-ellipse dome in the eye's local frame, wrapped onto a shell just above the head surface. */
+class SmileCurve extends THREE.Curve<THREE.Vector3> {
+  constructor() {
+    super();
+  }
+  getPoint(t: number, target = new THREE.Vector3()): THREE.Vector3 {
+    // sweep from the left end (past 180°) over the top to the right end (past 0°)
+    const th = Math.PI + SMILE_DIP - t * (Math.PI + 2 * SMILE_DIP);
+    target.set(SMILE_W * Math.cos(th), SMILE_CY + SMILE_H * Math.sin(th), 0);
+    // the head centre sits EYE_DIST behind this frame's origin along -z
+    target.z += EYE_DIST;
+    target.normalize().multiplyScalar(SMILE_SHELL);
+    target.z -= EYE_DIST;
+    return target;
+  }
+}
+
+function buildSmile(): { tube: THREE.BufferGeometry; ends: THREE.Vector3[] } {
+  const curve = new SmileCurve();
+  const tube = new THREE.TubeGeometry(curve, 28, SMILE_R, 14, false);
+  return { tube, ends: [curve.getPoint(0), curve.getPoint(1)] };
+}
 
 function smoothstep(a: number, b: number, x: number) {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -116,6 +148,7 @@ type Pose = {
   swaySpeed: number;
   squash: number; // 0..1: a 2% wide-and-short squash (oops)
   dots: number; // 0..1: the thinking dots are shown
+  smile: number; // 0..1: round eyes give way to ∩ smiling arcs (happy)
 };
 
 const POSES: Record<SpotExpression, Pose> = {
@@ -134,22 +167,25 @@ const POSES: Record<SpotExpression, Pose> = {
     swaySpeed: 0.55,
     squash: 0,
     dots: 0,
+    smile: 0,
   },
+  // happy: eyes curve into ∩ smiles, the window warms, one soft bounce, then a gentle sway
   happy: {
-    eyeScale: 1.05,
+    eyeScale: 1,
     eyeOpen: 1,
-    lidY: -0.072,
-    lidOn: 1,
+    lidY: 0,
+    lidOn: 0,
     lookX: 0,
     lookY: 0,
     roll: 0,
-    pitch: -0.04,
+    pitch: -0.03,
     yaw: 0,
     breath: 3.6,
-    sway: 0.02,
-    swaySpeed: 0.7,
+    sway: 0.026,
+    swaySpeed: 0.5,
     squash: 0,
     dots: 0,
+    smile: 1,
   },
   sleepy: {
     eyeScale: 1,
@@ -166,6 +202,7 @@ const POSES: Record<SpotExpression, Pose> = {
     swaySpeed: 0.35,
     squash: 0,
     dots: 0,
+    smile: 0,
   },
   // oops: round, slightly bigger eyes, an 8° tilt that settles softly, a 2% squash
   oops: {
@@ -183,6 +220,7 @@ const POSES: Record<SpotExpression, Pose> = {
     swaySpeed: 0.8,
     squash: 1,
     dots: 0,
+    smile: 0,
   },
   // thinking: eyes drift up-right, a 6° tilt the other way, three thought dots above-right
   thinking: {
@@ -200,6 +238,7 @@ const POSES: Record<SpotExpression, Pose> = {
     swaySpeed: 0.3,
     squash: 0,
     dots: 1,
+    smile: 0,
   },
 };
 
@@ -247,12 +286,17 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
   const eyeRig = useRef<THREE.Group>(null);
   const eyes = useRef<(THREE.Mesh | null)[]>([null, null]);
   const lids = useRef<(THREE.Mesh | null)[]>([null, null]);
+  const smiles = useRef<(THREE.Group | null)[]>([null, null]);
+  const windowMat = useRef<THREE.MeshStandardMaterial>(null);
+  const windowLight = useRef<THREE.PointLight>(null);
   const shadow = useRef<THREE.Mesh>(null);
   const stage = useRef<THREE.Group>(null);
   const dots = useRef<(THREE.Mesh | null)[]>([null, null, null]);
 
   const geometry = useMemo(() => buildBody(), []);
   useEffect(() => () => geometry.dispose(), [geometry]);
+  const smile = useMemo(() => buildSmile(), []);
+  useEffect(() => () => smile.tube.dispose(), [smile]);
 
   const shadowTex = useMemo(() => makeShadowTexture(tokens.ink), [tokens.ink]);
   useEffect(() => () => shadowTex.dispose(), [shadowTex]);
@@ -297,7 +341,7 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
     if (a.expr === expression) return;
     a.expr = expression;
     if (still) return;
-    if (expression === "happy") a.bounceV = 2.6;
+    if (expression === "happy") a.bounceV = 1.9; // one soft bounce, not a hop
     if (expression === "oops") a.rollV = -0.9; // a small nudge so the tilt overshoots by a hair and settles
     if (expression === "sleepy") a.nextBlink = a.t + 0.3;
     if (expression === "thinking") a.dotsSince = a.t;
@@ -354,6 +398,7 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
     p.swaySpeed += (target.swaySpeed - p.swaySpeed) * k;
     p.squash += (target.squash - p.squash) * k;
     p.dots += (target.dots - p.dots) * k;
+    p.smile += (target.smile - p.smile) * k;
     a.pointer.lerp(a.pointerTarget, k);
 
     // roll uses a small spring so "oops" snaps and settles
@@ -365,11 +410,11 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
       p.roll += a.rollV * dt;
     }
 
-    // bounce spring (happy)
+    // bounce spring (happy): well damped, so it rises once and settles without a second hop
     if (still) {
       a.bounceY = 0;
     } else {
-      const acc = -170 * a.bounceY - 13 * a.bounceV;
+      const acc = -170 * a.bounceY - 19 * a.bounceV;
       a.bounceV += acc * dt;
       a.bounceY += a.bounceV * dt;
     }
@@ -460,16 +505,34 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
       );
     }
     const open = Math.max(0.06, p.eyeOpen * (1 - 0.94 * blink));
+    const sm = Math.min(1, Math.max(0, p.smile));
+    const round = 1 - sm; // the round eye gives way to the smile arc
     for (let i = 0; i < 2; i++) {
       const e = eyes.current[i];
-      if (e) e.scale.set(p.eyeScale, p.eyeScale * open, 0.42);
+      if (e) {
+        const rs = Math.max(0.0001, round);
+        e.scale.set(p.eyeScale * rs, p.eyeScale * open * rs, 0.42 * rs);
+        e.visible = round > 0.002;
+      }
       const l = lids.current[i];
       if (l) {
-        const ls = p.lidOn * (1 - blink);
+        const ls = p.lidOn * (1 - blink) * round;
         l.scale.set(ls, ls, ls * 0.3);
         l.position.y = p.lidY * p.eyeScale;
       }
+      const s = smiles.current[i];
+      if (s) {
+        // grows from the arc's centre with a hair of overshoot as it lands
+        const ss = sm * (1 + 0.08 * Math.sin(sm * Math.PI));
+        s.scale.setScalar(Math.max(0.0001, ss));
+        s.visible = sm > 0.002;
+      }
     }
+    // the window warms a touch (+15 %) while smiling
+    const wm = windowMat.current;
+    if (wm) wm.emissiveIntensity = (tokens.isDark ? 0.45 : 0.28) * (1 + 0.15 * sm);
+    const wl = windowLight.current;
+    if (wl) wl.intensity = (tokens.isDark ? 0.35 : 0.18) * (1 + 0.15 * sm);
     const sh = shadow.current;
     if (sh) {
       const ss = (1 + breathe * 0.6) * (1 - Math.max(0, a.bounceY) * 0.35);
@@ -520,6 +583,7 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
             <mesh position={windowPos} quaternion={windowQuat}>
               <circleGeometry args={[WINDOW_R, 48]} />
               <meshStandardMaterial
+                ref={windowMat}
                 color={tokens.accent2}
                 emissive={tokens.accent2}
                 emissiveIntensity={tokens.isDark ? 0.45 : 0.28}
@@ -528,6 +592,7 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
               />
             </mesh>
             <pointLight
+              ref={windowLight}
               position={windowLightPos}
               color={tokens.accent2}
               intensity={tokens.isDark ? 0.35 : 0.18}
@@ -566,6 +631,35 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
                     <sphereGeometry args={[EYE_R * 1.12, 40, 28]} />
                     <ClayMaterial tokens={tokens} />
                   </mesh>
+                  {/* happy: a thick charcoal ∩ stroke with round ends, in place of the round eye */}
+                  <group
+                    ref={(g) => {
+                      smiles.current[i] = g;
+                    }}
+                    position={[0, SMILE_CY + SMILE_H * 0.5, 0]}
+                    scale={[0.0001, 0.0001, 0.0001]}
+                    visible={false}
+                  >
+                    <group position={[0, -(SMILE_CY + SMILE_H * 0.5), 0]}>
+                      <mesh geometry={smile.tube}>
+                        <meshStandardMaterial
+                          color={tokens.charcoal}
+                          roughness={0.55}
+                          metalness={0}
+                        />
+                      </mesh>
+                      {smile.ends.map((p, j) => (
+                        <mesh key={j} position={p}>
+                          <sphereGeometry args={[SMILE_R, 20, 14]} />
+                          <meshStandardMaterial
+                            color={tokens.charcoal}
+                            roughness={0.55}
+                            metalness={0}
+                          />
+                        </mesh>
+                      ))}
+                    </group>
+                  </group>
                 </group>
               ))}
             </group>

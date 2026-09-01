@@ -12,6 +12,7 @@ const LiquidGlassToggleDemo = dynamic(() => import("@/components/visuals/brand/L
 const MaskedContactChipDemo = dynamic(() => import("@/components/visuals/brand/MaskedContactChip"), { ssr: false });
 const PricingHeroCardDemo = dynamic(() => import("@/components/visuals/brand/PricingHeroCard"), { ssr: false });
 const OgComposerDemo = dynamic(() => import("@/components/visuals/brand/OgComposer"), { ssr: false });
+const PosterManifestDemo = dynamic(() => import("@/components/visuals/brand/PosterManifestDemo"), { ssr: false });
 
 export const entries: GalleryEntry[] = [
   {
@@ -92,5 +93,19 @@ export const entries: GalleryEntry[] = [
     Component: OgComposerDemo,
     notes:
       "Use the switcher: Root / Stay / Buy / Jobs changes the gallery mode (the composer reads the live colours), Social / Email swaps the size. Root is cream with Spot's peach window. Try dark theme: the field, ink and photo all re-balance from the same tokens. The shown size is a percentage of the real export size, noted under the card.",
+  },
+  {
+    id: "shared-poster-and-manifest-rule",
+    name: "Hero loop: poster, sizes and manifest",
+    group: "brand",
+    usedWhere:
+      "Every video loop on the site: the Stay curtain hero now, the Buy and Jobs heroes when they are shot, and any looping clip on a page. One command prepares each clip the same way, so no oversized or watermarked video can reach a visitor.",
+    technique:
+      "A small script (scripts/video_prep.py) takes a raw clip, trims off a watermark edge if asked, makes the loop point invisible (the last half second melts into the first, or the clip plays forward then backward), then writes four silent videos - desktop and phone size, each in a modern small format (AV1) and a universal one (H.264) - plus the first frame as a poster picture at both sizes and a manifest listing every file with its exact byte size. Any file over 1.5 MB fails the run. On the page, LoopVideo shows the poster instantly, picks the right file for the device, plays only while on screen, keeps the poster if the browser refuses to autoplay, and never plays for people who asked for reduced motion.",
+    size: "xl",
+    stage: "surface",
+    Component: PosterManifestDemo,
+    notes:
+      "Both loops here are the real files from public/media/stay. Watch the loop point on the wide one: no jump. The numbers under the videos are read from the manifest files, not typed in; the bars show each file against the 1.5 MB budget. The wide clip had a corner watermark, removed with a 4% crop. Turn on reduced motion in your system settings and reload: you get the still poster only.",
   },
 ];

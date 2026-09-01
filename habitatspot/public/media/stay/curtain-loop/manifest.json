@@ -1,0 +1,66 @@
+{
+  "name": "curtain-loop",
+  "source": "stay-curtain-loop-16x9-720p.mp4",
+  "sourceHash": "76cf5516655d6f1c",
+  "durationSec": 7.5,
+  "fps": 24.0,
+  "loop": "xfade",
+  "cropPct": 4.0,
+  "aspect": "1178:662",
+  "sizes": {
+    "desktop": {
+      "width": 1280,
+      "height": 720
+    },
+    "mobile": {
+      "width": 640,
+      "height": 360
+    }
+  },
+  "files": {
+    "desktop.mp4": {
+      "codec": "h264",
+      "size": "desktop",
+      "bytes": 934137,
+      "type": "video/mp4"
+    },
+    "desktop.av1.mp4": {
+      "codec": "av1",
+      "size": "desktop",
+      "bytes": 220008,
+      "type": "video/mp4; codecs=\"av01.0.05M.08\""
+    },
+    "mobile.mp4": {
+      "codec": "h264",
+      "size": "mobile",
+      "bytes": 259480,
+      "type": "video/mp4"
+    },
+    "mobile.av1.mp4": {
+      "codec": "av1",
+      "size": "mobile",
+      "bytes": 110800,
+      "type": "video/mp4; codecs=\"av01.0.05M.08\""
+    },
+    "poster.webp": {
+      "codec": "webp",
+      "size": "desktop",
+      "bytes": 38982,
+      "type": "image/webp"
+    },
+    "poster-mobile.webp": {
+      "codec": "webp",
+      "size": "mobile",
+      "bytes": 13856,
+      "type": "image/webp"
+    }
+  },
+  "posters": {
+    "desktop": "poster.webp",
+    "mobile": "poster-mobile.webp"
+  },
+  "av1": "libaom-av1",
+  "budgetBytes": 1572864,
+  "overBudget": [],
+  "generatedAt": "2026-09-01T06:47:11Z"
+}

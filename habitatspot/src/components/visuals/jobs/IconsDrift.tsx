@@ -167,7 +167,9 @@ export function IconsDrift({
     <div className={`flex w-full max-w-3xl flex-col gap-2 ${className}`}>
       <div
         ref={scrollerRef}
-        className="h-[min(60vw,420px)] w-full overflow-y-auto overscroll-contain rounded-[24px] [scrollbar-width:thin]"
+        tabIndex={0}
+        aria-label="Job icons scroll demo; use the arrow keys to scroll"
+        className="h-[min(60vw,420px)] w-full overflow-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hs-accent-2 focus-visible:ring-offset-2 focus-visible:ring-offset-hs-ground overscroll-contain rounded-[24px] [scrollbar-width:thin]"
         style={{ scrollbarColor: "var(--hs-line) transparent" }}
       >
         {sceneNode}

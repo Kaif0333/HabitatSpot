@@ -18,12 +18,15 @@ const OPTIONS = [
 ] as const satisfies readonly { value: StayLength; label: string }[];
 
 /* ------------------------------------------------------------------ */
-/* Geometry. Every silhouette is sampled as SAMPLES points around a    */
-/* centre, so MorphSVG maps them one-to-one and the crescent's tips    */
-/* fold cleanly into the tile's corners.                               */
+/* Geometry. Every silhouette is SAMPLES points in clockwise order,    */
+/* indexed by the same polar angle from the tile's centre, so MorphSVG */
+/* maps them one-to-one: the crescent's tips fold exactly into the     */
+/* tile's right-hand corners and its bite flattens into the right edge.*/
 /* ------------------------------------------------------------------ */
 const SAMPLES = 96;
 const CX = 100; // viewBox centre (0 0 200 200)
+
+type Pt = [number, number];
 
 /** Superellipse radius: n=2 circle, larger n = squarer with soft corners. */
 function squircle(theta: number, R: number, n: number) {
@@ -32,34 +35,16 @@ function squircle(theta: number, R: number, n: number) {
   return R / Math.pow(Math.pow(c, n) + Math.pow(s, n), 1 / n);
 }
 
-/** Closed smooth path through polar samples (Catmull-Rom to cubic Bezier). */
-function polarPath(cx: number, cy: number, rOf: (t: number) => number, smooth = 0): string {
-  const raw: number[] = [];
-  for (let i = 0; i < SAMPLES; i++) raw.push(rOf((i / SAMPLES) * Math.PI * 2));
-  // Optional circular weighted average: rounds off sharp kinks (the crescent's tips).
-  const rs = raw.map((_, i) => {
-    if (!smooth) return raw[i];
-    let sum = 0;
-    let w = 0;
-    for (let k = -smooth; k <= smooth; k++) {
-      const wk = smooth + 1 - Math.abs(k);
-      sum += raw[(i + k + SAMPLES) % SAMPLES] * wk;
-      w += wk;
-    }
-    return sum / w;
-  });
-  const pts: [number, number][] = [];
-  for (let i = 0; i < SAMPLES; i++) {
-    const t = (i / SAMPLES) * Math.PI * 2;
-    pts.push([cx + rs[i] * Math.cos(t), cy + rs[i] * Math.sin(t)]);
-  }
+/** Closed smooth path through ordered points (Catmull-Rom to cubic Bezier). */
+function smoothClosedPath(pts: Pt[]): string {
+  const n = pts.length;
   const f = (v: number) => v.toFixed(2);
   let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
-  for (let i = 0; i < SAMPLES; i++) {
-    const p0 = pts[(i - 1 + SAMPLES) % SAMPLES];
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n];
     const p1 = pts[i];
-    const p2 = pts[(i + 1) % SAMPLES];
-    const p3 = pts[(i + 2) % SAMPLES];
+    const p2 = pts[(i + 1) % n];
+    const p3 = pts[(i + 2) % n];
     const c1x = p1[0] + (p2[0] - p0[0]) / 6;
     const c1y = p1[1] + (p2[1] - p0[1]) / 6;
     const c2x = p2[0] - (p3[0] - p1[0]) / 6;
@@ -69,45 +54,88 @@ function polarPath(cx: number, cy: number, rOf: (t: number) => number, smooth = 
   return d + " Z";
 }
 
-/** Distance along a ray (from p, direction t) to a circle; -1 when it misses. Returns entry and exit. */
-function rayCircle(px: number, py: number, t: number, cx: number, cy: number, R: number): [number, number] | null {
-  const dx = Math.cos(t);
-  const dy = Math.sin(t);
-  const fx = px - cx;
-  const fy = py - cy;
-  const b = 2 * (fx * dx + fy * dy);
-  const c = fx * fx + fy * fy - R * R;
-  const disc = b * b - 4 * c;
-  if (disc < 0) return null;
-  const s = Math.sqrt(disc);
-  return [(-b - s) / 2, (-b + s) / 2];
+/** Polar samples around a centre, one per tile angle. */
+function polarPoints(cx: number, cy: number, rOf: (t: number) => number): Pt[] {
+  const pts: Pt[] = [];
+  for (let i = 0; i < SAMPLES; i++) {
+    const t = (i / SAMPLES) * Math.PI * 2;
+    const r = rOf(t);
+    pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+  }
+  return pts;
 }
 
-/* The moon: a full disc with a second circle bitten out of its upper-right.
-   Sampled from a kernel point inside the thick part so the outline is single-valued. */
-// Classic crescent: the bite shares the moon's centre line so both tips are symmetric,
-// leaving a thick, plump limb on the left and an open hollow on the right.
-const MOON = { cx: 96, cy: 100, R: 60 };
-const BITE = { cx: 130, cy: 100, R: 52 };
-const KERNEL = { x: 58, y: 100 };
+/* The moon: a disc, centred left, with a second circle bitten out of its right side.
+   The bite shares the moon's centre line, so both tips are symmetric and the limb is
+   thick and plump on the left with a wide open hollow on the right. */
+const MOON = { cx: 92, cy: 100, R: 58 };
+const BITE = { cx: 114, cy: 100, R: 50 };
+/** Samples spent on the bite (the tile's right edge); the rest trace the outer limb. */
+const BITE_SAMPLES = 24;
 
-const MOON_D = polarPath(KERNEL.x, KERNEL.y, (t) => {
-  const outer = rayCircle(KERNEL.x, KERNEL.y, t, MOON.cx, MOON.cy, MOON.R);
-  const exitOuter = outer ? outer[1] : 0;
-  const bite = rayCircle(KERNEL.x, KERNEL.y, t, BITE.cx, BITE.cy, BITE.R);
-  if (bite && bite[0] > 0 && bite[0] < exitOuter) return bite[0];
-  return exitOuter;
-}, 2);
+function crescentPoints(): Pt[] {
+  const d = BITE.cx - MOON.cx;
+  const a = (d * d + MOON.R * MOON.R - BITE.R * BITE.R) / (2 * d);
+  const h = Math.sqrt(MOON.R * MOON.R - a * a);
+  const tipMoon = Math.atan2(h, a); // lower tip seen from the moon's centre
+  const tipBite = Math.atan2(h, a - d); // lower tip seen from the bite's centre
+  const half = BITE_SAMPLES / 2;
+  const outerN = SAMPLES - BITE_SAMPLES;
+  const pts: Pt[] = [];
+  for (let i = 0; i < SAMPLES; i++) {
+    if (i < half) {
+      // Bite midpoint (faces right) down to the lower tip.
+      const phi = Math.PI - (i / half) * (Math.PI - tipBite);
+      pts.push([BITE.cx + BITE.R * Math.cos(phi), BITE.cy + BITE.R * Math.sin(phi)]);
+    } else if (i <= half + outerN) {
+      // Outer limb: lower tip, round the bottom, left and top, to the upper tip.
+      const theta = tipMoon + ((i - half) / outerN) * (Math.PI * 2 - 2 * tipMoon);
+      pts.push([MOON.cx + MOON.R * Math.cos(theta), MOON.cy + MOON.R * Math.sin(theta)]);
+    } else {
+      // Upper tip back along the bite to its midpoint.
+      const phi = -tipBite - ((i - half - outerN) / half) * (Math.PI - tipBite);
+      pts.push([BITE.cx + BITE.R * Math.cos(phi), BITE.cy + BITE.R * Math.sin(phi)]);
+    }
+  }
+  return pts;
+}
+
+const MOON_D = smoothClosedPath(crescentPoints());
 
 /** Calendar tile: squarer, same footprint, sampled from the true centre. */
-const TILE_D = polarPath(CX, CX, (t) => squircle(t, 72, 5));
+const TILE_D = smoothClosedPath(polarPoints(CX, CX, (t) => squircle(t, 72, 5)));
 
-/* Stars: tiny cream discs resting in and around the moon's hollow. */
-const STARS: [number, number, number][] = [
-  [150, 52, 4.4],
-  [172, 86, 3.0],
-  [148, 118, 3.6],
+/* Night sky: five tiny stars, two soft four-point sparkles and three discs,
+   resting in the moon's hollow and drifting above-right. */
+type Star = { x: number; y: number; r: number; sparkle?: boolean };
+const STARS: Star[] = [
+  { x: 135, y: 96, r: 7.5, sparkle: true },
+  { x: 124, y: 130, r: 2.6 },
+  { x: 159, y: 52, r: 5.2, sparkle: true },
+  { x: 179, y: 84, r: 2.3 },
+  { x: 146, y: 66, r: 1.7 },
 ];
+/** Half-periods of the resting twinkle (full cycle 3.2 to 4.8 s). */
+const TWINKLE = [2.0, 1.6, 2.4, 1.8, 2.2];
+
+/** Four-point sparkle with concave sides; a round-joined stroke softens the arms. */
+function sparklePath(cx: number, cy: number, R: number) {
+  const k = 0.28 * R;
+  const f = (v: number) => v.toFixed(2);
+  return (
+    `M${f(cx)} ${f(cy - R)}` +
+    ` C${f(cx)} ${f(cy - k)} ${f(cx + k)} ${f(cy)} ${f(cx + R)} ${f(cy)}` +
+    ` C${f(cx + k)} ${f(cy)} ${f(cx)} ${f(cy + k)} ${f(cx)} ${f(cy + R)}` +
+    ` C${f(cx)} ${f(cy + k)} ${f(cx - k)} ${f(cy)} ${f(cx - R)} ${f(cy)}` +
+    ` C${f(cx - k)} ${f(cy)} ${f(cx)} ${f(cy - k)} ${f(cx)} ${f(cy - R)} Z`
+  );
+}
+
+/* Star colour: pale amber on the light ground (cream would vanish), warm cream in the dark. */
+const STAR_FILL =
+  "fill-[color-mix(in_oklab,var(--hs-accent-2)_66%,var(--hs-cream))] dark:fill-[color-mix(in_oklab,var(--hs-cream)_86%,var(--hs-accent-2))]";
+const STAR_STROKE =
+  "stroke-[color-mix(in_oklab,var(--hs-accent-2)_66%,var(--hs-cream))] dark:stroke-[color-mix(in_oklab,var(--hs-cream)_86%,var(--hs-accent-2))]";
 
 const DUR = 0.75;
 const EASE = "power3.inOut";
@@ -124,8 +152,9 @@ export type SunCalendarMorphProps = {
 /**
  * One SVG object that morphs between a clay crescent moon (Night), a calendar tile
  * (Month) and a fanned stack of calendar pages with a taller header carrying twelve
- * month dots (Year). The morphing path is a clipPath; everything inside (two shaded
- * fills, the header band, the bars, the dots) is revealed or hidden through it.
+ * month dots (Year). The morphing path is a clipPath; everything inside (the shaded
+ * fills, the rim light, the header band, the bars, the dots) is revealed or hidden
+ * through it.
  */
 export function SunCalendarMorph({ value, onChange, size = 220, className }: SunCalendarMorphProps) {
   const { reducedMotion } = useMode();
@@ -141,7 +170,10 @@ export function SunCalendarMorph({ value, onChange, size = 220, className }: Sun
     () => ({
       clip: `hs-scm-clip-${uid}`,
       moon: `hs-scm-moon-${uid}`,
+      shade: `hs-scm-shade-${uid}`,
       edge: `hs-scm-edge-${uid}`,
+      rim: `hs-scm-rim-${uid}`,
+      rimMask: `hs-scm-rim-mask-${uid}`,
       tile: `hs-scm-tile-${uid}`,
       bar: `hs-scm-bar-${uid}`,
     }),
@@ -163,16 +195,17 @@ export function SunCalendarMorph({ value, onChange, size = 220, className }: Sun
       const d = instant ? 0 : DUR;
       const outIn = isCal ? "power3.out" : "power2.in";
 
+      // Both the clip outline and the rim-light outline morph together.
       gsap.to(q("[data-morph]"), {
         morphSVG: { shape: isCal ? TILE_D : MOON_D, shapeIndex: 0 },
         duration: d,
         ease: EASE,
         overwrite: "auto",
       });
-      // Shading crossfade: amber moon body <-> matte tile body.
+      // Shading crossfade: shaded clay moon <-> matte tile body.
       gsap.to(q("[data-fill-moon]"), { opacity: isCal ? 0 : 1, duration: d * 0.8, ease: "power2.inOut", overwrite: "auto" });
       gsap.to(q("[data-fill-tile]"), { opacity: isCal ? 1 : 0, duration: d * 0.8, ease: "power2.inOut", overwrite: "auto" });
-      // Stars settle in after the moon has formed; they leave first.
+      // Stars settle in one after another once the moon has formed; they leave first.
       gsap.to(q("[data-star]"), {
         opacity: isCal ? 0 : 1,
         scale: isCal ? 0.4 : 1,
@@ -239,10 +272,14 @@ export function SunCalendarMorph({ value, onChange, size = 220, className }: Sun
         ease: isYear ? "power3.out" : "power2.in",
         overwrite: "auto",
       });
-      // The moon breathes very slightly while resting; nothing loops elsewhere.
-      gsap.killTweensOf(q("[data-body]"));
+      // Resting night: the moon breathes very slightly and the stars twinkle very slowly
+      // (opacity 0.7 to 1, each on its own 3 to 5 s cycle). Nothing loops elsewhere.
+      const body = q("[data-body]");
+      const twinkles = q("[data-twinkle]");
+      gsap.killTweensOf(body);
+      gsap.killTweensOf(twinkles);
       if (!isCal && !reducedMotion) {
-        gsap.to(q("[data-body]"), {
+        gsap.to(body, {
           scale: 1.02,
           transformOrigin: "50% 50%",
           duration: 2.8,
@@ -250,8 +287,19 @@ export function SunCalendarMorph({ value, onChange, size = 220, className }: Sun
           yoyo: true,
           repeat: -1,
         });
+        twinkles.forEach((el, i) => {
+          gsap.to(el, {
+            opacity: 0.7,
+            duration: TWINKLE[i % TWINKLE.length],
+            delay: d + i * 0.45,
+            ease: "sine.inOut",
+            yoyo: true,
+            repeat: -1,
+          });
+        });
       } else {
-        gsap.to(q("[data-body]"), { scale: 1, transformOrigin: "50% 50%", duration: d * 0.5, overwrite: "auto" });
+        gsap.to(body, { scale: 1, transformOrigin: "50% 50%", duration: d * 0.5, overwrite: "auto" });
+        gsap.set(twinkles, { opacity: 1 });
       }
     },
     { scope, dependencies: [state, reducedMotion] },
@@ -259,7 +307,7 @@ export function SunCalendarMorph({ value, onChange, size = 220, className }: Sun
 
   const label =
     state === "night"
-      ? "A crescent moon with three small stars: stay one night"
+      ? "A crescent moon with five small stars: stay one night"
       : state === "month"
         ? "A calendar tile: stay a month"
         : "A fanned stack of calendar pages with twelve month dots: stay a year";
@@ -281,17 +329,39 @@ export function SunCalendarMorph({ value, onChange, size = 220, className }: Sun
           <clipPath id={ids.clip} clipPathUnits="userSpaceOnUse">
             <path data-morph d={MOON_D} />
           </clipPath>
-          {/* Moon body: lit amber on the outer (left) limb, deepening toward the accent. */}
-          <radialGradient id={ids.moon} cx="26%" cy="36%" r="78%">
-            <stop offset="0%" stopColor="var(--hs-accent-2)" />
-            <stop offset="48%" stopColor="var(--hs-accent)" />
-            <stop offset="100%" stopColor="color-mix(in oklab, var(--hs-accent) 80%, var(--hs-charcoal))" />
+          {/* Moon body: lit from the upper-left. Pale cream-amber on the lit limb,
+              mid-tone accent-2 through the middle, deeper accent toward the lower-right. */}
+          <radialGradient id={ids.moon} gradientUnits="userSpaceOnUse" cx="60" cy="70" r="118">
+            <stop offset="0%" stopColor="color-mix(in oklab, var(--hs-accent-2) 50%, var(--hs-cream))" />
+            <stop offset="20%" stopColor="color-mix(in oklab, var(--hs-accent-2) 84%, var(--hs-cream))" />
+            <stop offset="46%" stopColor="var(--hs-accent-2)" />
+            <stop offset="78%" stopColor="var(--hs-accent)" />
+            <stop offset="100%" stopColor="color-mix(in oklab, var(--hs-accent) 78%, var(--hs-charcoal))" />
           </radialGradient>
-          {/* Faint darker inner edge: a ring just outside the bite circle. */}
+          {/* Form shadow: the lower-right of the limb turns away from the light. */}
+          <linearGradient id={ids.shade} gradientUnits="userSpaceOnUse" x1="50" y1="60" x2="128" y2="156">
+            <stop offset="0%" stopColor="var(--hs-charcoal)" stopOpacity="0" />
+            <stop offset="55%" stopColor="var(--hs-charcoal)" stopOpacity="0" />
+            <stop offset="100%" stopColor="var(--hs-charcoal)" stopOpacity="0.26" />
+          </linearGradient>
+          {/* Faint darker inner edge: a soft ring just outside the bite circle. */}
           <radialGradient id={ids.edge} gradientUnits="userSpaceOnUse" cx={BITE.cx} cy={BITE.cy} r={BITE.R + 16}>
-            <stop offset="74%" stopColor="var(--hs-charcoal)" stopOpacity="0.22" />
+            <stop offset="74%" stopColor="var(--hs-charcoal)" stopOpacity="0.2" />
             <stop offset="100%" stopColor="var(--hs-charcoal)" stopOpacity="0" />
           </radialGradient>
+          {/* Rim: a hair of cream light on the upper-left edge, a hair of shadow on the lower-right. */}
+          <linearGradient id={ids.rim} gradientUnits="userSpaceOnUse" x1="38" y1="46" x2="126" y2="152">
+            <stop offset="0%" stopColor="var(--hs-cream)" stopOpacity="0.9" />
+            <stop offset="30%" stopColor="var(--hs-cream)" stopOpacity="0.4" />
+            <stop offset="52%" stopColor="var(--hs-cream)" stopOpacity="0" />
+            <stop offset="62%" stopColor="var(--hs-charcoal)" stopOpacity="0" />
+            <stop offset="100%" stopColor="var(--hs-charcoal)" stopOpacity="0.3" />
+          </linearGradient>
+          {/* The rim belongs to the outer limb only: the inner curve keeps its soft shadow. */}
+          <mask id={ids.rimMask} maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+            <circle cx={MOON.cx} cy={MOON.cy} r={MOON.R + 3} fill="#fff" />
+            <circle cx={BITE.cx} cy={BITE.cy} r={BITE.R + 2.5} fill="#000" />
+          </mask>
           <radialGradient id={ids.tile} cx="34%" cy="24%" r="92%">
             <stop offset="0%" stopColor="var(--hs-surface)" />
             <stop offset="70%" stopColor="color-mix(in oklab, var(--hs-surface) 70%, var(--hs-ground-2))" />
@@ -311,16 +381,28 @@ export function SunCalendarMorph({ value, onChange, size = 220, className }: Sun
           <path d={TILE_D} transform="translate(100 100) scale(0.95) translate(-100 -100)" fill={pageFill} />
         </g>
 
-        {/* Night: three small stars. Outside the clip so they sit in the hollow. */}
-        {STARS.map(([x, y, r], i) => (
-          <circle key={i} data-star cx={x} cy={y} r={r} fill="color-mix(in oklab, var(--hs-accent) 72%, var(--hs-cream))" style={{ opacity: 1 }} />
+        {/* Night: five small stars. Outside the clip so they sit in the hollow and above-right.
+            The outer group enters and leaves; the inner group carries the resting twinkle. */}
+        {STARS.map((s, i) => (
+          <g key={i} data-star style={{ opacity: 1 }}>
+            <g data-twinkle style={{ opacity: 1 }}>
+              {s.sparkle ? (
+                <path d={sparklePath(s.x, s.y, s.r)} className={`${STAR_FILL} ${STAR_STROKE}`} strokeWidth="0.9" strokeLinejoin="round" />
+              ) : (
+                <circle cx={s.x} cy={s.y} r={s.r} className={STAR_FILL} />
+              )}
+            </g>
+          </g>
         ))}
 
         <g data-body>
           <g clipPath={`url(#${ids.clip})`}>
             <g data-fill-moon>
               <rect x="0" y="0" width="200" height="200" fill={`url(#${ids.moon})`} />
+              <rect x="0" y="0" width="200" height="200" fill={`url(#${ids.shade})`} />
               <rect x="0" y="0" width="200" height="200" fill={`url(#${ids.edge})`} />
+              {/* The rim light rides the same outline; half of its stroke shows inside the clip. */}
+              <path data-morph d={MOON_D} fill="none" stroke={`url(#${ids.rim})`} strokeWidth="2.4" mask={`url(#${ids.rimMask})`} />
             </g>
             <rect data-fill-tile x="0" y="0" width="200" height="200" fill={`url(#${ids.tile})`} style={{ opacity: 0 }} />
             {/* Header band: the one accent on the calendar. */}

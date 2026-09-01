@@ -13,6 +13,8 @@ const EYE_Y = CY - R * 0.16;
 const EYE_R = R * 0.115;
 const WIN_Y = CY + R * 0.29;
 const WIN_R = R * 0.22;
+const SMILE_W = R * 0.155; // half width of the happy ∩ dome
+const SMILE_H = R * 0.115; // its height
 
 /* thinking: the figure shrinks toward its tip so three thought dots fit above-right, inside the box */
 const THINK_SHRINK = 0.86;
@@ -30,19 +32,19 @@ type Props = {
 
 function eyeShape(expression: SpotExpression, x: number): React.ReactNode {
   switch (expression) {
-    case "happy":
-      // crescent: dark disc with a body-coloured disc cutting the lower half
+    case "happy": {
+      // smiling eye: a thick half-ellipse ∩ stroke with round ends, a touch higher than the round eye
+      const y = EYE_Y - R * 0.01;
       return (
-        <>
-          <circle cx={x} cy={EYE_Y} r={EYE_R} fill="var(--hs-charcoal)" />
-          <circle
-            cx={x}
-            cy={EYE_Y + EYE_R * 0.9}
-            r={EYE_R * 1.05}
-            fill="var(--hs-cream)"
-          />
-        </>
+        <path
+          d={`M ${x - SMILE_W} ${y} A ${SMILE_W} ${SMILE_H} 0 0 1 ${x + SMILE_W} ${y}`}
+          fill="none"
+          stroke="var(--hs-charcoal)"
+          strokeWidth={R * 0.068}
+          strokeLinecap="round"
+        />
       );
+    }
     case "sleepy":
       return (
         <ellipse

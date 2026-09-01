@@ -30,7 +30,7 @@ export const entries: GalleryEntry[] = [
     stage: "ground",
     Component: LogoSystemDemo,
     notes:
-      "Switch modes: the first tile re-tints. Check the 16 px favicon still shows the arch. public/favicon.svg is written; the PNG icon exports are a TODO.",
+      "Switch modes: the first tile re-tints. Check the 16 px favicon still shows the arch. public/favicon.svg is written; the PNG icon, splash and manifest exports live in public/icons, public/splash and public/manifest.webmanifest (see the app-icon card).",
   },
   {
     id: "shared-app-icon-splash",
@@ -42,7 +42,8 @@ export const entries: GalleryEntry[] = [
     size: "m",
     stage: "surface",
     Component: AppIconPreview,
-    notes: "No 3D here on purpose: this is the flat, always-correct fallback. The 3D rendered icon is a separate export task.",
+    notes:
+      "No 3D here on purpose: this is the flat, always-correct fallback. The 3D rendered icon is a separate export task. The PNG exports now exist: public/icons (1024 store master, 512 and 192 PWA, 180 apple-touch-icon, 512 maskable) and public/splash (12 iOS launch images) are screenshots of this exact component, made by node scripts/export-icons.mjs; public/manifest.webmanifest points at them. See docs/icon-export.md.",
   },
   {
     id: "shared-map-pins",

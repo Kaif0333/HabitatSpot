@@ -20,6 +20,7 @@
   --color-hs-ink: var(--hs-ink);
   --color-hs-ink-2: var(--hs-ink-2);
   --color-hs-muted: var(--hs-muted);
+  --color-hs-accent-ink: var(--hs-accent-ink);
   --color-hs-line: var(--hs-line);
   --color-hs-surface: var(--hs-surface);
   --ease-hs-out: var(--hs-ease-out);
@@ -180,7 +181,8 @@
   --hs-surface: #ffffff;
   --hs-ink: #1b1a17;
   --hs-ink-2: #4a463f;
-  --hs-muted: #6f6a60;
+  --hs-muted: #66615a;
+  --hs-accent-ink: #b3431f; /* accent as text on ground/surface, 4.5:1 or better */
   --hs-line: #e6dfd4;
   --hs-tint-video: rgba(244, 162, 97, 0.10);
 }
@@ -194,7 +196,8 @@
   --hs-surface: #ffffff;
   --hs-ink: #1a1c1a;
   --hs-ink-2: #3f4744;
-  --hs-muted: #6a716d;
+  --hs-muted: #565c58;
+  --hs-accent-ink: #185c4f; /* accent as text on ground/surface, 4.5:1 or better */
   --hs-line: #dcd8ce;
   --hs-tint-video: rgba(42, 157, 143, 0.08);
 }
@@ -208,7 +211,8 @@
   --hs-surface: #ffffff;
   --hs-ink: #14172a;
   --hs-ink-2: #3f4460;
-  --hs-muted: #6b708a;
+  --hs-muted: #61667f;
+  --hs-accent-ink: #2946e6; /* accent as text on ground/surface, 4.5:1 or better */
   --hs-line: #d9dee9;
   --hs-tint-video: rgba(58, 91, 255, 0.07);
 }
@@ -221,6 +225,7 @@
   --hs-ink: #ede9e1;
   --hs-ink-2: #c9c3b7;
   --hs-muted: #9a948a;
+  --hs-accent-ink: #e76f51; /* accent as text on ground/surface, 4.5:1 or better */
   --hs-line: #302b26;
   --hs-accent-soft: #3a2119;
   --hs-glass-fill: rgba(30, 27, 24, 0.55);
@@ -233,6 +238,7 @@
   --hs-ink: #e8ece9;
   --hs-ink-2: #bfc7c2;
   --hs-muted: #8f9993;
+  --hs-accent-ink: #4fb39a; /* accent as text on ground/surface, 4.5:1 or better */
   --hs-line: #27302b;
   --hs-accent-soft: #163330;
 }
@@ -243,6 +249,7 @@
   --hs-ink: #e9ebf5;
   --hs-ink-2: #c3c7dc;
   --hs-muted: #8f94b0;
+  --hs-accent-ink: #7d93ff; /* accent as text on ground/surface, 4.5:1 or better */
   --hs-line: #272b40;
   --hs-accent-soft: #1e2150;
 }

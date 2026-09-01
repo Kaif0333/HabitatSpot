@@ -49,6 +49,7 @@ Two parts. Part 1 is every decision already made, with the date it was made. Par
 | 2026-08-29 | Inspiration verdicts: Skiper UI — use selectively (buy Premium pending founder OK); Aceternity — harvest about 12 free MIT components, do not buy Pro; Spline — authoring only, never embed the runtime; Recent.Design — taste reference only. Every borrowed piece is restyled to our tokens and passes a mobile budget gate. |
 | 2026-08-29 | Banned effects (proposed as a written rule, pending founder confirmation): aurora, beams, lamp headers, meteors, sparkles, spotlight cards, glowing borders, 3D tilt cards, wobble cards, typewriter headlines, logo marquees, globes. Card hover = 2 px lift + shadow only. |
 | 2026-08-29 | Motion (npm `motion`) for component micro-interactions; GSAP only for scroll-linked choreography. |
+| 2026-09-01 | Accessibility polish (Stage 4): muted text darkened a step in the three light palettes so it reads at 4.5:1 on the second ground colour (Stay #66615A, Buy #565C58, Jobs #61667F); new `--hs-accent-ink` token = the accent as text on grounds and surfaces (Stay #B3431F, Buy #185C4F, Jobs #2946E6; dark Stay keeps #E76F51, dark Buy #4FB39A, dark Jobs #7D93FF). Buttons and fills keep `--hs-accent`; coloured text uses `text-hs-accent-ink`. |
 
 ### Stack and operations
 
@@ -123,6 +124,7 @@ Each row: the question, the options, our recommendation, and when it is needed. 
 | E4 | Banned-effects list as a written rule | Approve · edit | Approve | Stage 2 |
 | E5 | Mobbin (about USD 20–30/month) for one design month | Subscribe · rely on free galleries and live sites | Subscribe for one month during P2–P3 design | P2 |
 | E6 | Performance rule | No WebGL or canvas backgrounds outside heroes; heroes stay video loops; 3D objects lazy behind them | Approve | Stage 3 |
+| E7 | Stay coral (#E76F51) with white text measures 3.1:1, below the 4.5:1 text rule (Airbnb's red has the same issue). | Keep coral buttons and make their label at least 19 px bold (counts as large text, 3:1 rule) · charcoal label on coral (5.6:1) · a deeper coral fill for text-bearing buttons (#C94F33-ish) | Keep coral; 19 px bold labels on primary buttons; small coral buttons (e.g. the Spot scene buttons, 8 flagged by the audit) to be decided with the founder | P1 |
 
 ### F. Asset generation (Pro-600 plan)
 

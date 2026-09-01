@@ -88,7 +88,7 @@ export function NeverPayCard({
           onClick={onReport}
           whileTap={reducedMotion ? undefined : { scale: 0.98 }}
           transition={spring}
-          className="group mt-1 inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-medium text-hs-accent underline decoration-transparent underline-offset-4 outline-none transition-[text-decoration-color] duration-[var(--hs-dur-fast)] hover:decoration-current focus-visible:ring-2 focus-visible:ring-hs-accent-2 focus-visible:ring-offset-2 focus-visible:ring-offset-hs-surface"
+          className="group mt-1 inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-medium text-hs-accent-ink underline decoration-transparent underline-offset-4 outline-none transition-[text-decoration-color] duration-[var(--hs-dur-fast)] hover:decoration-current focus-visible:ring-2 focus-visible:ring-hs-accent-2 focus-visible:ring-offset-2 focus-visible:ring-offset-hs-surface"
         >
           {copy.action}
           <span

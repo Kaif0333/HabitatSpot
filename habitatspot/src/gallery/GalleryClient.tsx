@@ -52,7 +52,7 @@ export function GalleryClient() {
       <header className="sticky top-3 z-40 mx-auto max-w-6xl px-4">
         <div className="hs-glass rounded-[22px] px-4 py-3 flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 mr-auto">
-            <span className="hs-display text-lg font-semibold">Visual gallery</span>
+            <h1 className="hs-display text-lg font-semibold">Visual gallery</h1>
             <span className="text-xs text-hs-muted hs-tabular">
               {approved}/{total} approved · {changes} need changes
             </span>

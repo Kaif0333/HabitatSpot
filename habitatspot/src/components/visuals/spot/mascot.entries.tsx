@@ -19,6 +19,6 @@ export const mascotEntries: GalleryEntry[] = [
     stage: "ground",
     Component: SpotMascotDemo,
     notes:
-      "Switch modes: only the window glow changes. Switch to dark: the lighting adapts, the clay stays cream. Try each expression; 'Happy' hops once, 'Oops' widens the eyes with a soft tilt, 'Thinking' shows three thought dots above the head. With reduced motion on, Spot holds still and stops following the cursor.",
+      "Switch modes: only the window glow changes. Switch to dark: the lighting adapts, the clay stays cream. Try each expression; 'Happy' curves the eyes into smiles, warms the window and gives one soft bounce; 'Oops' widens the eyes with a soft tilt, 'Thinking' shows three thought dots above the head. With reduced motion on, Spot holds still and stops following the cursor.",
   },
 ];

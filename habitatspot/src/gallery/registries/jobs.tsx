@@ -65,16 +65,16 @@ export const entries: GalleryEntry[] = [
   },
   {
     id: "jobs-hero-glass-streaks-bg",
-    name: "Hero backdrop: daylight through frosted glass",
+    name: "Jobs hero: daylight through frosted glass",
     group: "jobs",
     usedWhere: "Behind the big headline on the Jobs page. Also the calm, still version shown to visitors who prefer reduced motion.",
     technique:
-      "Four wide, soft diagonal bands of light (the Jobs blue, the violet and a pale daylight tone) are painted by the graphics card behind a real sheet of frosted glass, so they read like sun through a milky window rather than a glow or a neon streak. Each band breathes slowly and drifts only a couple of pixels, always returning to where it started. The frost is a true 24 px blur at 60% of the page colour, which is why the headline stays crisp and readable on top. It pauses when scrolled out of view and stands still under reduced motion.",
+      "Three layers of light live behind a real sheet of frosted glass. Four wide diagonal bands (the Jobs blue, the violet and a pale daylight tone) each drift sideways by up to 8% of the width on their own slow 9-14 second rhythm and breathe brighter and softer, so the light visibly moves without ever looking like animation. Behind them, eight soft out-of-focus discs of blue and violet (80-320 px) wander on their own paths, and a faint shimmer of refracted light plays in the top-right corner. The frost is a true 24 px blur that is a touch denser over the words on the left; in dark theme it is thinner (about 45%) and the light is dimmer. On top sits the real hero: a small quiet label, the headline in the display face, a two-line subline, the blue 'Find work near me' pill and a plain 'Post a job' link, left-aligned on desktop and centred on phones. It pauses when scrolled out of view and holds a still, composed frame under reduced motion.",
     size: "xl",
     stage: "ground",
     Component: GlassStreaksBackdrop,
     notes:
-      "Watch for a minute: the light should feel like weather, not animation. Switch modes: the bands take that mode's colours. The headline 'Any work, near you.' is there to prove the text stays readable.",
+      "Watch for twenty seconds: the bands slide and swell and the soft discs drift, like weather behind a window, never a glow or a neon streak. Switch modes to see the light take that mode's colours, and try dark theme. The headline, subline and buttons are the real hero layout, so judge the type and spacing here too.",
   },
   {
     id: "jobs-apply-phone",

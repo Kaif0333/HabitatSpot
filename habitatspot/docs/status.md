@@ -2,13 +2,15 @@
 
 Living tracker. Updated by the assistant at every stage gate and whenever the founder decides something.
 
-Last updated: **2026-08-29 (evening)**
+Last updated: **2026-09-01 (evening)**
 
 ---
 
 ## Where we are
 
-**Stage 1 (20 %) approved by the founder on 29 Aug 2026** ("Good proceed"). **Stage 2 reviewed by the founder on 29 Aug 2026: 17 approved, 5 changes** (see `docs/reviews/2026-08-29-stage2-review.md`). All five fixes were done, pushed (d0de486) and accepted by the founder ("Proceed", 29 Aug). **Stage 3 (80 %) is in progress**: neighbourhood map, plot outliner on satellite tiles, 3D deed card, root triptych + mode-switch backdrop, Jobs glass-streaks backdrop, apply-phone mockup, OG/email composer. Stage 2 delivered (22 of 31 visuals in `/gallery`): Spot mascot system, Spot scenes, sun→calendar morph, compare-plots slabs, stopwatch fill, never-pay safety card, employer post illustration, floating icons parallax. Stage 1 delivered in `/gallery`: 14 code visuals (liquid-glass toggle, toggle icons, masked contact chip, skeleton, pricing hero card, logo system, app icon, map pins, avatars, no-photo cards, how-it-works steps, badge family, documents folder, chat bubbles). Gates passed: type-check, lint, production build, Playwright screenshots in 3 modes × 2 themes × 2 viewports.
+**Stage 4 (100 %) is built and awaiting founder approval — all 31 code visuals are in `/gallery`.** Built on 1 Sep 2026 together with the three Stage 3 review fixes (Spot's Happy face now has smiling ∩ eyes; the Night moon is a shaded clay crescent with a small star field; the Jobs hero backdrop has a real left-aligned hero composition and a visibly drifting, breathing background). Stage 4 added: PNG app icons (1024/512/192/180/maskable), 12 iOS splash images and `public/manifest.webmanifest` exported from the same AppIcon component by `scripts/export-icons.mjs`, all linked from the root layout; `scripts/video_prep.py` (crop, seamless loop or ping-pong, H.264 + AV1 at desktop and phone sizes, poster.webp, manifest.json, 1.5 MB budget check) with a plain-English README; the `LoopVideo` component; the "Hero loop: poster, sizes and manifest" gallery card running the real Stay curtain loops from `public/media/stay/`. Gates passed: type-check, lint, production build, Playwright screenshots in 3 modes × 2 themes × 2 viewports with zero page errors.
+
+**Earlier:** Stage 1 (20 %) approved 29 Aug. Stage 2 (50 %) reviewed 29 Aug (17 approved, 5 changes) — fixes accepted. Stage 3 (80 %) reviewed 1 Sep (26 approved, 3 changes; `docs/reviews/2026-09-01-stage3-review.md`) — fixes included in the Stage 4 push.
 
 
 | Phase | Stage | State |
@@ -16,7 +18,7 @@ Last updated: **2026-08-29 (evening)**
 | A — Code visuals | **Stage 1 (20%) — Foundation, brand, glass, controls** | **Approved 2026-08-29** (built, gated, pushed as commit 95b816f) |
 | A — Code visuals | Stage 2 (50%) — Spot mascot + scenes, Stay/Buy/Jobs pieces | **Approved 2026-08-29** (commits 42db40b, d0de486) |
 | A — Code visuals | Stage 3 (80%) — maps, 3D deed card, triptych/backdrops, Jobs backdrop + phone, OG composer | **In progress** (2026-08-29) |
-| A — Code visuals | Stage 4 (100%) | Not started |
+| A — Code visuals | Stage 4 (100%) — icon/splash exports + PWA manifest, video poster/manifest tooling, polish | **Built, awaiting approval** (2026-09-01) |
 | B — Pages | P1–P5 | Not started |
 | C — Generated assets | Batch 1 | Not started — Higgsfield Pro (600 credits) to be bought in the next 1–2 days |
 | D — Launch | — | Not started |
@@ -136,4 +138,5 @@ Short list. The full grouped list with recommendations is in `decisions.md`.
 | 2026-08-26 | Project brief; v2 decisions (no WhatsApp, on-site chat, email code once); round-3 decisions (global, three modes at launch, free tiers, Google + email/password, automation, text-only chat, asset-first). |
 | 2026-08-27 | Blueprint moved to local files only; hosted artifact blanked. |
 | 2026-08-28 | Asset review: shared icons, Stay icons, tiles, placeholders, lifestyle stills approved; Stay clip A 9:16 redone. |
+| 2026-09-01 | Stage 3 pushed and reviewed (26 approved, 3 changes). Stage 4 built the same day with the three fixes: icon/splash/manifest exports, video prep tooling + LoopVideo, stale notes and scaffold files cleaned. All 31 code visuals now in `/gallery`, awaiting approval. |
 | 2026-08-29 | Direction v4: no frame-scrub; realism mandate; Stay hero clips retired; Higgsfield Pro 600 (one month) plan fitted; pre-build checklists and inspiration verdicts finalised; founder said "Start Building the code assets"; app scaffolded; gallery page and these docs created. |
