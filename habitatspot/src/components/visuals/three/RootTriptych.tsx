@@ -161,6 +161,7 @@ export function RootTriptych({ demo, onSelect, height = "100dvh", className }: R
         return (
           <MotionLink
             key={m}
+            prefetch={false}
             href={`/${m}`}
             ref={(el: HTMLAnchorElement | null) => {
               refs.current[m] = el;
