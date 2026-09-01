@@ -96,14 +96,14 @@ export function MaskedContactChip({ state, onChange, number = "+91 98410 27364",
             exit={{ opacity: 0, y: -4 }}
             transition={fade}
           >
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-hs-accent text-white">
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-hs-accent text-hs-on-accent">
               <Sparkle size={13} strokeWidth={2.2} aria-hidden="true" />
             </span>
             <span className="text-[15px] font-medium text-hs-ink">Unlock contact</span>
             <span className="text-hs-muted" aria-hidden="true">
               &middot;
             </span>
-            <span className="rounded-full bg-hs-accent px-2.5 py-1 text-[12px] font-semibold text-white">Premium</span>
+            <span className="rounded-full bg-hs-accent px-2.5 py-1 text-[12px] font-semibold text-hs-on-accent">Premium</span>
           </motion.span>
         )}
 

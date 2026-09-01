@@ -64,7 +64,7 @@ export function GalleryClient() {
                 role="tab"
                 aria-selected={mode === m}
                 onClick={() => setMode(m)}
-                className="px-3 py-1.5 text-sm rounded-full transition-colors aria-selected:bg-hs-accent aria-selected:text-white"
+                className="px-3 py-1.5 text-sm rounded-full transition-[color,background-color,filter] hover:bg-hs-ground-2 aria-selected:bg-hs-accent aria-selected:text-hs-on-accent aria-selected:hover:bg-hs-accent aria-selected:hover:brightness-[1.06]"
               >
                 {MODE_META[m].short}
               </button>
@@ -141,7 +141,7 @@ function Card({ entry, decision, note, onDecision, onNote }: {
           </div>
           <div className="flex gap-1.5">
             <button onClick={() => onDecision("approved")}
-              className={`px-3 py-1 text-xs rounded-full border ${decision === "approved" ? "bg-hs-accent text-white border-hs-accent" : "border-hs-line"}`}>Approve</button>
+              className={`px-3 py-1 text-xs rounded-full border transition-[background-color,filter] ${decision === "approved" ? "bg-hs-accent text-hs-on-accent border-hs-accent hover:brightness-[1.06]" : "border-hs-line hover:bg-hs-ground-2"}`}>Approve</button>
             <button onClick={() => onDecision("changes")}
               className={`px-3 py-1 text-xs rounded-full border ${decision === "changes" ? "bg-hs-ink text-hs-ground border-hs-ink" : "border-hs-line"}`}>Changes</button>
           </div>

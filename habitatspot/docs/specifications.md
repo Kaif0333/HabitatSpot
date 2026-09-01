@@ -205,6 +205,7 @@ Events: new message, new applicant, application status change, Spotlight result 
 - **Targets:** at least 44×44 px. Bottom bar respects safe areas on phones.
 - **Images:** all real photos have alt text from the listing; decorative visuals are hidden from assistive tech. No text baked into images.
 - **Colour:** mode accents are never the only signal; labels and icons accompany colour.
+- **Text on the accent colour:** anything written on a solid accent fill (a coral, green or blue button or chip) uses one token per mode, `--hs-on-accent` (`text-hs-on-accent`): dark charcoal in Stay, white in Buy and Jobs, the same in dark theme, with no exceptions for small or bold text. When such a fill is hovered it lifts or brightens slightly (a small rise, a shadow, or a touch more brightness); it never gets darker.
 - Right-to-left and other languages come after launch, but layouts use logical CSS properties from the start.
 
 ---

@@ -79,7 +79,7 @@ export function HowItWorksSteps({ mode: modeProp, className = "" }: { mode?: Mod
                 className="size-16 select-none"
                 style={{ filter: "drop-shadow(0 2px 2px rgba(27,26,23,0.10)) drop-shadow(0 8px 12px rgba(27,26,23,0.14))" }}
               />
-              <span className="hs-display hs-tabular absolute -top-2 -left-2 grid size-7 place-items-center rounded-full bg-hs-accent text-[13px] font-semibold text-white">
+              <span className="hs-display hs-tabular absolute -top-2 -left-2 grid size-7 place-items-center rounded-full bg-hs-accent text-[13px] font-semibold text-hs-on-accent">
                 {i + 1}
               </span>
             </div>

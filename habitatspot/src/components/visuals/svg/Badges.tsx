@@ -23,8 +23,12 @@ const SUB: Partial<Record<BadgeKind, string>> = {
   featured: "Paid placement",
 };
 
-/** 16-unit glyphs, stroke-based, currentColor. */
-function Glyph({ kind }: { kind: BadgeKind }) {
+/**
+ * 16-unit glyphs, stroke-based, currentColor. `tick` is the stroke drawn on
+ * the hired disc (the disc itself is currentColor): on-accent when the disc
+ * is the accent (pill), the accent when the disc is on-accent (RoundBadge).
+ */
+function Glyph({ kind, tick = "var(--hs-on-accent)" }: { kind: BadgeKind; tick?: string }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
   switch (kind) {
     case "owner": // house in an open hand
@@ -54,7 +58,7 @@ function Glyph({ kind }: { kind: BadgeKind }) {
       return (
         <g {...common}>
           <circle cx="8" cy="8" r="6" fill="currentColor" stroke="none" />
-          <path d="M5.2 8.2 7.1 10 10.9 6.2" stroke="var(--hs-surface)" strokeWidth={1.8} />
+          <path d="M5.2 8.2 7.1 10 10.9 6.2" stroke={tick} strokeWidth={1.8} />
         </g>
       );
     case "featured": // star
@@ -127,7 +131,7 @@ export function RoundBadge({
   label?: string;
 }) {
   const disc = kind === "agent" ? "var(--hs-ground-2)" : "var(--hs-accent)";
-  const ink = kind === "agent" ? "var(--hs-ink-2)" : "#fff";
+  const ink = kind === "agent" ? "var(--hs-ink-2)" : "var(--hs-on-accent)";
   return (
     <svg
       viewBox="0 0 64 64"
@@ -142,7 +146,7 @@ export function RoundBadge({
       <circle cx={32} cy={32} r={25} fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth={2} />
       <ellipse cx={30} cy={16} rx={14} ry={6} fill="#fff" opacity={0.18} />
       <g transform="translate(18 18) scale(1.75)" style={{ color: ink }}>
-        <Glyph kind={kind} />
+        <Glyph kind={kind} tick={disc} />
       </g>
     </svg>
   );

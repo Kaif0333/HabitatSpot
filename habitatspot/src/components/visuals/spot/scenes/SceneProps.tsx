@@ -13,6 +13,7 @@ const line = "var(--hs-line)";
 const accent = "var(--hs-accent)";
 const soft = "var(--hs-accent-soft)";
 const surface = "var(--hs-surface)";
+const onAccent = "var(--hs-on-accent)"; // ink on a solid accent fill
 
 const base = "pointer-events-none absolute inset-0 h-full w-full";
 
@@ -44,7 +45,7 @@ export function TickDisc() {
         <path
           d="M-11 1 L-3 9 L12 -8"
           fill="none"
-          stroke={surface}
+          stroke={onAccent}
           strokeWidth="5"
           strokeLinecap="round"
           strokeLinejoin="round"

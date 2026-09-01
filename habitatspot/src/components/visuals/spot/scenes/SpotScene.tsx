@@ -177,8 +177,7 @@ export function SpotScene({ variant, title, body, action, size = 132, className 
               onClick={action.onClick}
               nativeButton={!action.href}
               render={action.href ? <a href={action.href} /> : undefined}
-              className="h-11 rounded-full border-0 bg-hs-accent px-5 text-[15px] font-medium shadow-none hover:bg-hs-accent hover:opacity-90 focus-visible:ring-2 focus-visible:ring-hs-accent/40 focus-visible:ring-offset-2 focus-visible:ring-offset-hs-ground active:translate-y-px"
-              style={{ color: "var(--hs-cream)" }}
+              className="h-11 rounded-full border-0 bg-hs-accent px-5 text-[15px] font-medium text-hs-on-accent shadow-none hover:-translate-y-px hover:bg-hs-accent hover:shadow-[0_6px_16px_-8px_rgba(27,26,23,0.35)] focus-visible:ring-2 focus-visible:ring-hs-accent/40 focus-visible:ring-offset-2 focus-visible:ring-offset-hs-ground active:translate-y-px"
             >
               {action.label}
             </Button>

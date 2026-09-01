@@ -59,7 +59,7 @@ function PrimaryButton({ label, onClick }: { label: string; onClick?: () => void
     <button
       type="button"
       onClick={onClick}
-      className="h-9 w-full rounded-full bg-hs-accent text-[12px] font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-hs-accent-2 focus-visible:ring-offset-1"
+      className="h-9 w-full rounded-full bg-hs-accent text-[12px] font-semibold text-hs-on-accent outline-none transition-[transform,box-shadow,filter] duration-[var(--hs-dur-fast)] ease-[var(--hs-ease-out)] hover:-translate-y-px hover:shadow-[0_6px_16px_-8px_rgba(27,26,23,0.35)] hover:brightness-[1.05] motion-reduce:hover:translate-y-0 active:translate-y-0 focus-visible:ring-2 focus-visible:ring-hs-accent-2 focus-visible:ring-offset-1"
     >
       {label}
     </button>
@@ -108,7 +108,7 @@ function ConfirmSheet() {
             <div className="text-[12px] font-medium text-hs-ink">Aarav S.</div>
             <div className="text-[10px] text-hs-muted">Barista · 2 yrs · mornings</div>
           </div>
-          <span className="ml-auto grid size-5 place-items-center rounded-full bg-hs-accent text-white">
+          <span className="ml-auto grid size-5 place-items-center rounded-full bg-hs-accent text-hs-on-accent">
             <Check size={11} strokeWidth={2.6} aria-hidden="true" />
           </span>
         </div>
@@ -152,7 +152,7 @@ function Chat({ open, reduced }: { open: boolean; reduced: boolean }) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={pop}
         >
-          <div className="rounded-[14px] rounded-br-[4px] bg-hs-accent px-3 py-2 text-[11px] leading-snug text-white">Application sent</div>
+          <div className="rounded-[14px] rounded-br-[4px] bg-hs-accent px-3 py-2 text-[11px] leading-snug text-hs-on-accent">Application sent</div>
           <div className="mt-1.5 flex justify-end">
             <MiniChip />
           </div>

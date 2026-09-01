@@ -21,6 +21,7 @@
   --color-hs-ink-2: var(--hs-ink-2);
   --color-hs-muted: var(--hs-muted);
   --color-hs-accent-ink: var(--hs-accent-ink);
+  --color-hs-on-accent: var(--hs-on-accent);
   --color-hs-line: var(--hs-line);
   --color-hs-surface: var(--hs-surface);
   --ease-hs-out: var(--hs-ease-out);
@@ -149,6 +150,8 @@
    One design system, three colour temperatures. The mode lives on
    <html data-mode="stay|buy|jobs">. Only these tokens change per mode.
    Light is the base; `.dark` overrides neutrals per mode.
+   accent-ink = the accent used as ink on the ground; on-accent = the ink
+   used on the accent (text on a solid accent fill). Same on-accent in dark.
    ===================================================================== */
 :root {
   /* shared neutrals (warm-biased, never pure grey) */
@@ -183,6 +186,7 @@
   --hs-ink-2: #4a463f;
   --hs-muted: #66615a;
   --hs-accent-ink: #b3431f; /* accent as text on ground/surface, 4.5:1 or better */
+  --hs-on-accent: #1b1a17; /* text on a solid accent fill */
   --hs-line: #e6dfd4;
   --hs-tint-video: rgba(244, 162, 97, 0.10);
 }
@@ -198,6 +202,7 @@
   --hs-ink-2: #3f4744;
   --hs-muted: #565c58;
   --hs-accent-ink: #185c4f; /* accent as text on ground/surface, 4.5:1 or better */
+  --hs-on-accent: #ffffff; /* text on a solid accent fill */
   --hs-line: #dcd8ce;
   --hs-tint-video: rgba(42, 157, 143, 0.08);
 }
@@ -213,12 +218,14 @@
   --hs-ink-2: #3f4460;
   --hs-muted: #61667f;
   --hs-accent-ink: #2946e6; /* accent as text on ground/surface, 4.5:1 or better */
+  --hs-on-accent: #ffffff; /* text on a solid accent fill */
   --hs-line: #d9dee9;
   --hs-tint-video: rgba(58, 91, 255, 0.07);
 }
 
 /* ---- dark theme per mode: same accents, deep warm/earth/cool grounds -- */
 .dark, .dark[data-mode="stay"] {
+  /* No --hs-accent / --hs-on-accent here on purpose: the accent fill does not change in dark, so on-accent keeps its light value (charcoal on coral, white on green/blue). Do not add one. */
   --hs-ground: #161412;
   --hs-ground-2: #211d19;
   --hs-surface: #1d1a17;
@@ -232,6 +239,7 @@
   --hs-glass-edge: rgba(255, 255, 255, 0.18);
 }
 .dark[data-mode="buy"] {
+  /* accent / on-accent: same as light, see the stay block above */
   --hs-ground: #121614;
   --hs-ground-2: #1a211d;
   --hs-surface: #171d1a;
@@ -243,6 +251,7 @@
   --hs-accent-soft: #163330;
 }
 .dark[data-mode="jobs"] {
+  /* accent / on-accent: same as light, see the stay block above */
   --hs-ground: #121420;
   --hs-ground-2: #191c2c;
   --hs-surface: #171a29;
@@ -257,7 +266,7 @@
 /* Map the shadcn primitives onto the mode so buttons/badges follow it. */
 :root, .dark {
   --primary: var(--hs-accent);
-  --primary-foreground: #ffffff;
+  --primary-foreground: var(--hs-on-accent);
   --ring: var(--hs-accent-2);
   --background: var(--hs-ground);
   --foreground: var(--hs-ink);

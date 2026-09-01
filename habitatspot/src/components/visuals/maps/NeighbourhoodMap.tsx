@@ -399,7 +399,7 @@ function WalkChip({ visible, reduced }: { visible: boolean; reduced: boolean }) 
       animate={visible ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.7, y: 4 }}
       transition={reduced ? { duration: 0 } : SPRING}
       style={{ transformOrigin: "0% 100%" }}
-      className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-hs-accent px-2.5 py-1 text-[12px] font-semibold text-white shadow-[0_1px_2px_rgba(27,26,23,0.12),0_6px_14px_-4px_rgba(27,26,23,0.35)]"
+      className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-hs-accent px-2.5 py-1 text-[12px] font-semibold text-hs-on-accent shadow-[0_1px_2px_rgba(27,26,23,0.12),0_6px_14px_-4px_rgba(27,26,23,0.35)]"
     >
       <span className="hs-tabular">{RING_LABEL}</span>
     </motion.div>

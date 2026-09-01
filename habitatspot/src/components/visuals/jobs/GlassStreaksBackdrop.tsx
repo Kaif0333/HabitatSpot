@@ -359,7 +359,7 @@ function HeroCopy({ reducedMotion }: { reducedMotion: boolean }) {
               whileHover={reducedMotion ? undefined : { y: -2 }}
               whileTap={reducedMotion ? undefined : { scale: 0.98 }}
               transition={{ type: "spring", stiffness: 500, damping: 30 }}
-              className="inline-flex h-12 items-center justify-center rounded-full bg-hs-accent px-6 text-[15px] font-semibold text-[var(--hs-cream)] shadow-[0_1px_2px_color-mix(in_srgb,var(--hs-ink)_10%,transparent),0_8px_20px_-8px_color-mix(in_srgb,var(--hs-accent)_45%,transparent)] hover:shadow-[0_2px_4px_color-mix(in_srgb,var(--hs-ink)_10%,transparent),0_14px_28px_-10px_color-mix(in_srgb,var(--hs-accent)_60%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hs-accent"
+              className="inline-flex h-12 items-center justify-center rounded-full bg-hs-accent px-6 text-[15px] font-semibold text-hs-on-accent shadow-[0_1px_2px_color-mix(in_srgb,var(--hs-ink)_10%,transparent),0_8px_20px_-8px_color-mix(in_srgb,var(--hs-accent)_45%,transparent)] hover:shadow-[0_2px_4px_color-mix(in_srgb,var(--hs-ink)_10%,transparent),0_14px_28px_-10px_color-mix(in_srgb,var(--hs-accent)_60%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hs-accent"
               style={{ transition: "background-color var(--hs-dur-mode) var(--hs-ease-out), box-shadow var(--hs-dur-base) var(--hs-ease-out)" }}
             >
               Find work near me
