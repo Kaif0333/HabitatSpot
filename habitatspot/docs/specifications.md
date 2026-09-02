@@ -216,7 +216,7 @@ Events: new message, new applicant, application status change, Spotlight result 
 |---|---|
 | Mode in URL | `/stay`, `/buy`, `/jobs` and their sub-paths. Each mode is its own crawlable site section. |
 | Sitemaps | A sitemap index at `/sitemap.xml` with children `/sitemap-stay.xml`, `/sitemap-buy.xml`, `/sitemap-jobs.xml`, `/sitemap-locations.xml`, `/sitemap-static.xml`; each paginated at 50,000 URLs with `lastmod` from the update time. Only public, live listings. Expired listings return 410. Submitted in Google Search Console. |
-| robots.txt | Allow `/stay`, `/buy`, `/jobs` and detail pages. Disallow `/api`, `/chat`, `/me`, `/dashboard`, `/admin`. AI-crawler policy is a founder decision. |
+| robots.txt | Allow `/stay`, `/buy`, `/jobs` and detail pages. Disallow `/api`, `/chat`, `/me`, `/dashboard`, `/admin`. AI-crawler policy decided 2 Sep 2026: allow all reputable AI crawlers, training bots included (see docs/seo-plan.md section f). |
 | Programmatic pages | Area, near-landmark, city and category pages exist only at 5+ live listings, with real counts and typical prices. No thin pages. |
 | Google for Jobs | JobPosting JSON-LD on each job page only (never on lists): title, description, datePosted, validThrough, hiringOrganization, jobLocation or TELECOMMUTE with applicant location, baseSalary when given, employmentType, directApply, identifier. On publish and expiry the server calls the Indexing API (v1.1). Rich Results Test before launch. |
 | Other schema | RealEstateListing-style data on Stay and Buy pages; Organization and BreadcrumbList site-wide. |

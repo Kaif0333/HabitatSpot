@@ -156,7 +156,7 @@ Cadence: quality over speed. Two good pieces a month beats eight thin ones. Ever
 
 ## f) AI-crawler policy: allow, with eyes open
 
-**Recommendation: allow every reputable AI crawler. Block only abusive ones.**
+**Decided by the founder on 2 Sep 2026: allow every reputable AI crawler, training bots included. Block only abusive ones.**
 
 | Allow | Who it is | Why |
 |---|---|---|

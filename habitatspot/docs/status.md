@@ -120,7 +120,7 @@ Short list. The full grouped list with recommendations is in `decisions.md`.
 **Needed before P5 (trust, legal, admin)**
 - [ ] Name of the Grievance Officer and the backup person for the 3-hour lane.
 - [ ] EU/UK: serve at launch or India-first with a notice.
-- [ ] AI crawlers: block or allow.
+- [x] AI crawlers: **allow all reputable ones, training bots included** (founder, 2 Sep 2026). Block only abusive scrapers.
 - [ ] Admin MFA with an authenticator app — confirm.
 - [ ] Who else receives alerts and the weekly KPI email.
 
