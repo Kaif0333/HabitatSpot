@@ -19,7 +19,7 @@ Last updated: **2026-09-02**
 | A — Code visuals | Stage 2 (50%) — Spot mascot + scenes, Stay/Buy/Jobs pieces | **Approved 2026-08-29** (commits 42db40b, d0de486) |
 | A — Code visuals | Stage 3 (80%) — maps, 3D deed card, triptych/backdrops, Jobs backdrop + phone, OG composer | **In progress** (2026-08-29) |
 | A — Code visuals | Stage 4 (100%) — icon/splash exports + PWA manifest, video poster/manifest tooling, polish | **Approved 2026-09-02** (commits 32f4c36, ede0927) |
-| C — Generated assets (moved ahead of B) | Batch 1–5 | Next up — Higgsfield Pro (600 credits) expected 2026-09-03 |
+| C — Generated assets (moved ahead of B) | Batch 1–5 | **Pre-production complete 2026-09-03** — all 60 shots (11 cuts restored) prompted, budgeted 489.22 + 110.78 reserve, critic-gated; awaiting the Higgsfield purchase |
 | B — Pages (after ALL assets are ready) | P1–P5 | Not started |
 | D — Launch | — | Not started |
 
