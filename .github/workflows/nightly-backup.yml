@@ -1,0 +1,117 @@
+# The nightly database backup.
+#
+# Plain English:
+#
+# The free database tier keeps no backups of its own. That is the whole reason
+# this file exists. Every night this takes a complete copy of the database,
+# seals it with a passphrase that only we hold, and writes the sealed file to
+# our storage account (docs/decisions.md, 26 August and 8 September 2026). The
+# storage company keeps a file it cannot read.
+#
+# The order — dump, seal, then send — is never reversed. It is what lets the
+# privacy page say the backup store holds no readable personal information.
+#
+# Nothing here prints a secret. Every value arrives as an environment variable
+# on the one step that needs it, and the run is not traced.
+#
+# Restoring is a drill, not a hope. The exact commands are written down in
+# habitatspot/docs/decisions.md under "the restore drill", and the drill is
+# marked pending there until it has actually been done into a scratch project
+# and the date written in.
+
+name: Nightly database backup
+
+on:
+  schedule:
+    # 19:30 UTC is 01:00 in India, the quietest hour for our first market.
+    - cron: "30 19 * * *"
+  # So the drill can be run by hand without waiting for tonight.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Dump, seal, store
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The live database and the storage account are production settings, and
+    # they live in the production environment. No other workflow uses it.
+    environment: production
+
+    steps:
+      - name: Every setting this needs must be set
+        env:
+          HAS_DB_URL: ${{ secrets.SUPABASE_DB_URL != '' }}
+          HAS_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
+          HAS_ACCOUNT: ${{ secrets.BACKUPS_R2_ACCOUNT_ID != '' }}
+          HAS_BUCKET: ${{ vars.BACKUPS_R2_BUCKET != '' }}
+          HAS_KEY_ID: ${{ secrets.BACKUPS_R2_ACCESS_KEY_ID != '' }}
+          HAS_KEY_SECRET: ${{ secrets.BACKUPS_R2_SECRET_ACCESS_KEY != '' }}
+        run: |
+          set -eu
+          missing=""
+          if [ "$HAS_DB_URL" != "true" ]; then missing="$missing SUPABASE_DB_URL"; fi
+          if [ "$HAS_PASSPHRASE" != "true" ]; then missing="$missing BACKUP_ENCRYPTION_PASSPHRASE"; fi
+          if [ "$HAS_ACCOUNT" != "true" ]; then missing="$missing BACKUPS_R2_ACCOUNT_ID"; fi
+          if [ "$HAS_BUCKET" != "true" ]; then missing="$missing BACKUPS_R2_BUCKET"; fi
+          if [ "$HAS_KEY_ID" != "true" ]; then missing="$missing BACKUPS_R2_ACCESS_KEY_ID"; fi
+          if [ "$HAS_KEY_SECRET" != "true" ]; then missing="$missing BACKUPS_R2_SECRET_ACCESS_KEY"; fi
+          if [ -n "$missing" ]; then
+            echo "The nightly backup cannot run. Not set in the production environment:$missing"
+            exit 1
+          fi
+          echo "ok  every setting the backup needs is set"
+
+      - name: The database command-line tools
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      # Three files, because one command does not cover all three: who may do
+      # what, the shape of the database, and what is in it.
+      - name: Take the copy
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -eu
+          mkdir -p dump
+          supabase db dump --db-url "$DB_URL" --role-only -f dump/roles.sql
+          supabase db dump --db-url "$DB_URL" -f dump/schema.sql
+          supabase db dump --db-url "$DB_URL" --data-only -f dump/data.sql
+          tar -czf database.tar.gz -C dump roles.sql schema.sql data.sql
+          echo "copy taken: $(du -h database.tar.gz | cut -f1)"
+
+      # Sealed here, on a machine we control, before anything leaves it.
+      - name: Seal it
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -eu
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+            -in database.tar.gz -out database.tar.gz.enc -pass env:BACKUP_PASSPHRASE
+          rm -f database.tar.gz
+          rm -rf dump
+          echo "sealed: $(du -h database.tar.gz.enc | cut -f1)"
+
+      - name: Write it to the store
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUPS_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUPS_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          ACCOUNT_ID: ${{ secrets.BACKUPS_R2_ACCOUNT_ID }}
+          BUCKET: ${{ vars.BACKUPS_R2_BUCKET }}
+        run: |
+          set -eu
+          night="$(date -u +%F)"
+          endpoint="https://${ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws s3 cp database.tar.gz.enc "s3://${BUCKET}/${night}/database.tar.gz.enc" \
+            --endpoint-url "$endpoint" --only-show-errors
+          echo "written: ${night}/database.tar.gz.enc"
+          # Read it back, so a night that silently wrote nothing is visible.
+          aws s3 ls "s3://${BUCKET}/${night}/" --endpoint-url "$endpoint"
+
+      - name: Leave nothing behind on the runner
+        if: always()
+        run: rm -rf dump database.tar.gz database.tar.gz.enc

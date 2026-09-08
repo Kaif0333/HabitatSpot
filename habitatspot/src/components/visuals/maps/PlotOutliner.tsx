@@ -33,7 +33,11 @@ import {
  * is used here for the gallery demo only and needs its attribution kept.
  */
 
-const ESRI_TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+// Satellite pictures come through our own domain (the proxy in
+// src/app/api/tiles/satellite), never straight from the picture company, so
+// nobody outside learns which patch of ground a reader is looking at. The
+// proxy swaps the tile order to what the upstream service expects.
+const ESRI_TILES = "/api/tiles/satellite/{z}/{x}/{y}";
 const ESRI_ATTRIBUTION = "© Esri, Maxar, Earthstar Geographics";
 
 // Farmland on the edge of Nashik, Maharashtra.

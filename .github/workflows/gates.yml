@@ -1,0 +1,126 @@
+# The gate line, run on every push.
+#
+# Plain English, because a founder may well read this file:
+#
+# Everything this project promises — the colour rules, the size budgets, the
+# seven security tests, the accessibility pass — is only a promise if something
+# checks it every time the code changes. This file is that something. It runs
+# one command, `npm run gates`, which is the same command anybody can run on
+# their own machine (`habitatspot/scripts/gates.mjs` decides the order).
+#
+# Two rules this file keeps:
+#
+#   1. **It never prints a secret.** No step echoes a setting, and nothing runs
+#      with tracing switched on. Where a step needs to know whether a secret
+#      exists, it is handed the answer (`true` or `false`), never the value.
+#   2. **Preview settings and live settings are separate.** This job runs in
+#      the `preview` environment, so it can only ever see preview values. The
+#      live site's settings live in the `production` environment, which only
+#      the deployment and the nightly backup use. If a key with full rights is
+#      ever visible here, the job stops and says so.
+#
+# The `preview` environment must have no required reviewers, or every push
+# would sit waiting for a human before the gates could run.
+
+name: Gates
+
+on:
+  push:
+  pull_request:
+
+# Read the code. Nothing else.
+permissions:
+  contents: read
+
+# A second push to the same branch cancels the first — no point gating code
+# that has already been replaced.
+concurrency:
+  group: gates-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  gates:
+    name: The gate line
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: preview
+    defaults:
+      run:
+        working-directory: habitatspot
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      # The version comes from the project's own package.json ("engines"), so
+      # the pipeline and a developer's machine can never drift apart.
+      - name: Node, at the version this project runs
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: habitatspot/package.json
+          cache: npm
+          cache-dependency-path: habitatspot/package-lock.json
+
+      - name: Install exactly what the lock file says
+        run: npm ci
+
+      # The last two gates (the audit and the review screenshots) drive a real
+      # browser. Only the one browser is installed; three would triple the wait.
+      - name: The browser the last two gates need
+        run: npx --no-install playwright install --with-deps chromium
+
+      # Defence in depth: the gates build the site and read the result. They
+      # have no reason to hold a key that can read anybody's data, and if one
+      # is visible here it means a live setting has been put where every push
+      # can see it. Only true/false crosses into this step — never a value.
+      - name: No key with full rights may be visible to the gates
+        env:
+          FULL_RIGHTS_DATABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
+          PAYMENT_SECRET: ${{ secrets.PAYMENTS_SECRET_KEY != '' }}
+          PAYMENT_WEBHOOK_SECRET: ${{ secrets.PAYMENTS_WEBHOOK_SECRET != '' }}
+          BACKUP_STORE_SECRET: ${{ secrets.BACKUPS_R2_SECRET_ACCESS_KEY != '' }}
+        run: |
+          set -eu
+          bad=""
+          if [ "$FULL_RIGHTS_DATABASE_KEY" = "true" ]; then bad="$bad SUPABASE_SERVICE_ROLE_KEY"; fi
+          if [ "$PAYMENT_SECRET" = "true" ]; then bad="$bad PAYMENTS_SECRET_KEY"; fi
+          if [ "$PAYMENT_WEBHOOK_SECRET" = "true" ]; then bad="$bad PAYMENTS_WEBHOOK_SECRET"; fi
+          if [ "$BACKUP_STORE_SECRET" = "true" ]; then bad="$bad BACKUPS_R2_SECRET_ACCESS_KEY"; fi
+          if [ -n "$bad" ]; then
+            echo "These settings are visible to the gate line and must not be:$bad"
+            echo "Move each one out of the repository's own secrets and into the production environment,"
+            echo "which only the deployment and the nightly backup use. The gates need none of them."
+            exit 1
+          fi
+          echo "ok  the gate line holds no key with rights over anybody's data"
+
+      # One command. It runs, in order: typecheck, eslint, build, the two
+      # checks on the build output (no key a browser could read, no review-only
+      # page in a live build), the media budget, the colour rule, the style
+      # rule, the tests including the seven security tests, and then the audit
+      # and the screenshots against a copy of the site it starts itself.
+      #
+      # Only settings that are safe in a browser are given to it. If one of
+      # these is not set in the preview environment, the fallback keeps the
+      # build honest without inventing a real address.
+      - name: npm run gates
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3100' }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL || 'https://preview-not-configured.supabase.co' }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+        run: npm run gates
+
+      # Screenshots, the audit report and the test output, kept for a fortnight
+      # so a failure can be looked at rather than guessed at.
+      - name: Keep what the gates wrote
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-reports-${{ github.run_id }}
+          path: habitatspot/reports
+          if-no-files-found: ignore
+          retention-days: 14

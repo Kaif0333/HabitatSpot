@@ -3,6 +3,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* =====================================================================
+   Tailwind exposure.
+   Plain English: a setting needs BOTH halves to be usable from a class.
+   The `--hs-…` line further down this file holds the value; the
+   `--color-hs-…` / `--radius-hs-…` / `--spacing-hs-…` line here turns it
+   into a class you can type, such as `bg-hs-accent` or `rounded-hs-card`.
+   `inline` means the class points straight at the `--hs-…` variable, so
+   when the mode or the theme changes the class changes with it.
+   If a token has no line in here, page code cannot reach it — and that is
+   how typed-in colours creep in. So: new token, new line here, same day.
+   ===================================================================== */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -24,6 +35,83 @@
   --color-hs-line: var(--hs-line);
   --color-hs-surface: var(--hs-surface);
   --color-hs-sage: var(--hs-sage);
+  /* the wash laid over hero footage so it matches the mode */
+  --color-hs-tint-video: var(--hs-tint-video);
+
+  /* fixed brand colours: these never follow the mode */
+  --color-hs-charcoal: var(--hs-charcoal);
+  --color-hs-cream: var(--hs-cream);
+  --color-hs-clay-cream: var(--hs-clay-cream);
+  --color-hs-spot-eye: var(--hs-spot-eye);
+  --color-hs-bezel: var(--hs-bezel);
+  --color-hs-here: var(--hs-here);
+  --color-hs-map-pin: var(--hs-map-pin);
+  --color-hs-map-pin-charcoal: var(--hs-map-pin-charcoal);
+  --color-hs-buy-olive: var(--hs-buy-olive);
+  --color-hs-buy-terracotta: var(--hs-buy-terracotta);
+
+  /* the eight locked avatar tints */
+  --color-hs-avatar-cream: var(--hs-avatar-cream);
+  --color-hs-avatar-ivory: var(--hs-avatar-ivory);
+  --color-hs-avatar-stone: var(--hs-avatar-stone);
+  --color-hs-avatar-sage: var(--hs-avatar-sage);
+  --color-hs-avatar-olive: var(--hs-avatar-olive);
+  --color-hs-avatar-terracotta: var(--hs-avatar-terracotta);
+  --color-hs-avatar-cool-grey: var(--hs-avatar-cool-grey);
+  --color-hs-avatar-charcoal: var(--hs-avatar-charcoal);
+
+  /* loading bars */
+  --color-hs-skeleton: var(--hs-skeleton);
+  --color-hs-skeleton-hi: var(--hs-skeleton-hi);
+
+  /* status — identical in all three modes, see the token block below */
+  --color-hs-success: var(--hs-success);
+  --color-hs-success-soft: var(--hs-success-soft);
+  --color-hs-success-ink: var(--hs-success-ink);
+  --color-hs-warning: var(--hs-warning);
+  --color-hs-warning-soft: var(--hs-warning-soft);
+  --color-hs-warning-ink: var(--hs-warning-ink);
+  --color-hs-danger: var(--hs-danger);
+  --color-hs-danger-soft: var(--hs-danger-soft);
+  --color-hs-danger-ink: var(--hs-danger-ink);
+  --color-hs-info: var(--hs-info);
+  --color-hs-info-soft: var(--hs-info-soft);
+  --color-hs-info-ink: var(--hs-info-ink);
+
+  /* chart ramp: five per mode, accent through sage to stone */
+  --color-hs-chart-1: var(--hs-chart-1);
+  --color-hs-chart-2: var(--hs-chart-2);
+  --color-hs-chart-3: var(--hs-chart-3);
+  --color-hs-chart-4: var(--hs-chart-4);
+  --color-hs-chart-5: var(--hs-chart-5);
+
+  /* corners — the concentric rule: card > photo > control > bar */
+  --radius-hs-card: var(--hs-radius-card);
+  --radius-hs-photo: var(--hs-radius-photo);
+  --radius-hs-control: var(--hs-radius-control);
+  --radius-hs-bar: var(--hs-radius-bar);
+  --radius-hs-pill: var(--hs-radius-pill);
+  --radius-hs-sheet: var(--hs-radius-sheet);
+
+  /* three shadow steps and no others: shadow-hs-rest / -lift / -float */
+  --shadow-hs-rest: var(--hs-shadow-rest);
+  --shadow-hs-lift: var(--hs-shadow-lift);
+  --shadow-hs-float: var(--hs-shadow-float);
+
+  /* sizes: py-hs-section, px-hs-gutter, min-h-hs-tap, h-hs-bar-top, … */
+  --spacing-hs-section: var(--hs-space-section);
+  --spacing-hs-gutter: var(--hs-space-gutter);
+  --spacing-hs-tap: var(--hs-tap-min);
+  --spacing-hs-bar-top: var(--hs-bar-top);
+  --spacing-hs-bar-bottom: var(--hs-bar-bottom);
+  --spacing-hs-safe-bottom: var(--hs-safe-bottom);
+  --spacing-hs-bar-bottom-total: var(--hs-bar-bottom-total);
+
+  /* the three content widths: max-w-hs-prose / -content / -wide */
+  --container-hs-prose: var(--hs-width-prose);
+  --container-hs-content: var(--hs-width-content);
+  --container-hs-wide: var(--hs-width-wide);
+
   --ease-hs-out: var(--hs-ease-out);
   --ease-hs-spring: var(--hs-ease-spring);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -63,6 +151,41 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 }
+
+/* ---------------------------------------------------------------------
+   Classes for the settings Tailwind has no ready-made family for:
+   stacking order, the keyboard focus ring, the 44px tap minimum and the
+   four speeds. Written as classes so nobody ever types the number.
+   --------------------------------------------------------------------- */
+
+/* Stacking order, fixed once: map < sticky bar < glass toggle < sheet <
+   dialog < toast. Never write a stacking number by hand. */
+@utility hs-z-map { z-index: var(--hs-z-map); }
+@utility hs-z-sticky { z-index: var(--hs-z-sticky); }
+@utility hs-z-toggle { z-index: var(--hs-z-toggle); }
+@utility hs-z-sheet { z-index: var(--hs-z-sheet); }
+@utility hs-z-dialog { z-index: var(--hs-z-dialog); }
+@utility hs-z-toast { z-index: var(--hs-z-toast); }
+
+/* Keyboard focus. One look on every control, on all 69 pages. Use it as
+   `focus-visible:hs-focus-ring`. The ring takes the mode's readable
+   accent, so it stands out on the ground in light and in dark. */
+@utility hs-focus-ring {
+  outline: var(--hs-focus-ring) solid var(--hs-focus-tint);
+  outline-offset: var(--hs-focus-offset);
+}
+
+/* The 44 x 44px minimum touch area, from the accessibility spec. */
+@utility hs-tap {
+  min-width: var(--hs-tap-min);
+  min-height: var(--hs-tap-min);
+}
+
+/* The four speeds, as classes, so no millisecond is typed into a page. */
+@utility hs-dur-fast { transition-duration: var(--hs-dur-fast); }
+@utility hs-dur-base { transition-duration: var(--hs-dur-base); }
+@utility hs-dur-slow { transition-duration: var(--hs-dur-slow); }
+@utility hs-dur-mode { transition-duration: var(--hs-dur-mode); }
 
 :root {
   --background: oklch(1 0 0);
@@ -152,6 +275,19 @@
    Light is the base; `.dark` overrides neutrals per mode.
    accent-ink = the accent used as ink on the ground; on-accent = the ink
    used on the accent (text on a solid accent fill). Same on-accent in dark.
+
+   Some of the newer colours are written as oklch(brightness colourfulness
+   hue). It is a way of writing a colour where the first number is how
+   bright it looks, so two colours with the same first number look equally
+   bright. That is what keeps the status set and the chart ramps even. The
+   approved brand colours keep their original hex values.
+
+   Where a block sits matters. Any element carrying data-mode gets the full
+   set, not only <html>, which is what lets one page show all three modes
+   side by side (see /tokens). So every value the dark theme changes is
+   restated in the `:root, [data-mode]` block below rather than in the
+   plain `:root` block — otherwise a light panel inside a dark page would
+   inherit the dark value.
    ===================================================================== */
 :root {
   /* shared neutrals (warm-biased, never pure grey) */
@@ -162,9 +298,6 @@
   --hs-bezel: #2b2b2b; /* phone bezel inside the cool-grey frame */
   --hs-here: #3a5bff; /* you-are-here dot: cobalt in every mode */
   --hs-map-pin-charcoal: #2b2b2b; /* charcoal pin variant for mini-maps and dark tiles */
-  --hs-sage: #9db39a; /* map water and parks, plants in Stay icons */
-  --hs-buy-olive: #7a8a5a; /* Buy land: slab tops and pasture */
-  --hs-buy-terracotta: #c9683f; /* Buy land: slab edges, roofs, turned soil */
   /* the eight locked avatar tints: never follow the mode or the theme */
   --hs-avatar-cream: #f5f5f3;
   --hs-avatar-ivory: #efe6da;
@@ -174,28 +307,122 @@
   --hs-avatar-terracotta: #c9683f;
   --hs-avatar-cool-grey: #e3e8f2;
   --hs-avatar-charcoal: #2b2b2b;
-  /* concentric radii: card, then the photo inside it, then the text bars */
-  --hs-radius-card: 24px;
+
+  /* Concentric radii. A rounded thing inside another rounded thing always
+     takes the smaller number, or the corners look wrong. */
+  --hs-radius-card: 24px; /* card, panel, map frame */
   --hs-radius-photo: 16px; /* image block inside a card */
+  --hs-radius-control: 12px; /* buttons, inputs, selects, dropdown panels */
   --hs-radius-bar: 6px; /* skeleton and text bars */
-  --hs-radius-pill: 999px;
+  --hs-radius-pill: 999px; /* chips, badges, avatars, the mode toggle */
+  --hs-radius-sheet: 28px; /* dialogs and bottom sheets: rounder than a card, so they read as sitting on top of the page */
+
   /* motion tokens */
   --hs-dur-fast: 150ms;
   --hs-dur-base: 250ms;
   --hs-dur-slow: 400ms;
   --hs-dur-mode: 600ms;
+  /* the interface spring, for code that animates with a spring rather than a
+     curve: how strong the pull is, and how quickly it settles. Same feel as
+     --hs-ease-spring below, expressed the other way round. */
+  --hs-spring-stiffness: 400;
+  --hs-spring-damping: 32;
   --hs-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --hs-ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001);
+
+  /* keyboard focus: one ring on every control, everywhere */
+  --hs-focus-ring: 3px; /* how thick the ring is */
+  --hs-focus-offset: 2px; /* the clear gap between the control and the ring */
+  --hs-focus-tint: var(--hs-accent-ink); /* the mode's readable accent, so the ring shows on the ground */
+
+  /* the smallest a tappable thing may be, from the accessibility spec */
+  --hs-tap-min: 44px;
+
+  /* Section rhythm (phone first; the two steps up are just below) and the
+     page gutter. Everything smaller uses Tailwind's ordinary 4px steps —
+     we do not need a second spacing scale. */
+  --hs-space-section: 64px;
+  --hs-space-gutter: 16px;
+
+  /* the three content widths, and nothing in between */
+  --hs-width-prose: 68ch; /* guides and legal pages: about 68 characters a line */
+  --hs-width-content: 1200px; /* ordinary page content */
+  --hs-width-wide: 1440px; /* results pages and the map view */
+
+  /* stacking order, decided once so nothing on /stay/search fights */
+  --hs-z-map: 10;
+  --hs-z-sticky: 20;
+  --hs-z-toggle: 30;
+  --hs-z-sheet: 40;
+  --hs-z-dialog: 50;
+  --hs-z-toast: 60;
+
+  /* the two fixed bars, and the strip a phone reserves at the bottom */
+  --hs-bar-top: 64px; /* desktop header */
+  --hs-bar-bottom: 72px; /* phone bottom bar */
+  --hs-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --hs-bar-bottom-total: calc(var(--hs-bar-bottom) + var(--hs-safe-bottom));
+
   /* liquid glass (controls only) */
   --hs-glass-blur: 12px; /* contact-chip default; .hs-glass--toggle raises it to 18px */
   --hs-glass-sat: 160%;
-  --hs-glass-fill: rgba(255, 255, 255, 0.55);
-  --hs-glass-edge: rgba(255, 255, 255, 0.65);
   --hs-glass-shadow: 0 1px 2px rgba(27, 26, 23, 0.06), 0 12px 32px -12px rgba(27, 26, 23, 0.25);
 }
 
+/* Section rhythm and page gutter grow with the screen. */
+@media (min-width: 48rem) {
+  :root { --hs-space-section: 96px; --hs-space-gutter: 24px; }
+}
+@media (min-width: 64rem) {
+  :root { --hs-space-gutter: 32px; }
+}
+
+/* ---- values the dark theme changes, in their LIGHT form ---------------
+   Restated on anything carrying data-mode so a light panel inside a dark
+   page is still light. `.dark` comes later in this file and wins on the
+   page itself. */
+:root, [data-mode] {
+  --hs-sage: #9db39a; /* map water and parks, plants in Stay icons */
+  --hs-buy-olive: #7a8a5a; /* Buy land: slab tops and pasture */
+  --hs-buy-terracotta: #c9683f; /* Buy land: slab edges, roofs, turned soil */
+  --hs-glass-fill: rgba(255, 255, 255, 0.55);
+  --hs-glass-edge: rgba(255, 255, 255, 0.65);
+
+  /* Status. THE SAME FOUR COLOURS IN ALL THREE MODES, on purpose: safety
+     must not change colour when the mode changes, and the mode accent is
+     never used for status. Colour is never the only signal — a status also
+     carries an icon and a word. The plain name is the dot, the icon and
+     the bar; `-soft` is the chip behind it; `-ink` is the text on that
+     chip, 4.5:1 or better on the chip and on all three mode grounds. */
+  --hs-success: oklch(0.560 0.120 148); /* live, published, paid, verified */
+  --hs-success-soft: oklch(0.955 0.030 148);
+  --hs-success-ink: oklch(0.470 0.110 148);
+  --hs-warning: oklch(0.720 0.140 72); /* under review, expiring, action needed */
+  --hs-warning-soft: oklch(0.955 0.030 72);
+  --hs-warning-ink: oklch(0.470 0.100 72);
+  --hs-danger: oklch(0.550 0.170 27); /* payment failed, form error, removed */
+  --hs-danger-soft: oklch(0.955 0.023 27);
+  --hs-danger-ink: oklch(0.470 0.150 27);
+  --hs-info: oklch(0.560 0.120 245); /* "Never pay" notices, tips, neutral states */
+  --hs-info-soft: oklch(0.955 0.023 245);
+  --hs-info-ink: oklch(0.470 0.110 245);
+
+  /* Three shadow steps and no others. Warm: mixed from the brand charcoal,
+     never pure black. rest = a card sitting still; lift = the 2px hover;
+     float = a dialog or a bottom sheet over the page. */
+  --hs-shadow-rest:
+    0 1px 2px -1px color-mix(in srgb, var(--hs-charcoal) 10%, transparent),
+    0 2px 6px -3px color-mix(in srgb, var(--hs-charcoal) 14%, transparent);
+  --hs-shadow-lift:
+    0 2px 4px -2px color-mix(in srgb, var(--hs-charcoal) 12%, transparent),
+    0 6px 16px -8px color-mix(in srgb, var(--hs-charcoal) 35%, transparent);
+  --hs-shadow-float:
+    0 8px 24px -12px color-mix(in srgb, var(--hs-charcoal) 24%, transparent),
+    0 32px 64px -32px color-mix(in srgb, var(--hs-charcoal) 45%, transparent);
+}
+
 /* ---- STAY: warm morning light --------------------------------------- */
-:root, :root[data-mode="stay"] {
+:root, [data-mode="stay"] {
   --hs-accent: #e76f51;
   --hs-accent-2: #f4a261;
   --hs-accent-soft: #fbe9e2;
@@ -212,9 +439,16 @@
   --hs-map-pin: #e76f51; /* pins keep the brand hex; buttons keep the accessible --hs-accent */
   --hs-skeleton: #efe6da; /* skeleton bars: the mode's neutral dark */
   --hs-skeleton-hi: #fbf7f2; /* shimmer band highlight */
+  /* charts: coral, amber, sage, olive, warm stone. Each is 3:1 or better
+     against the Stay ground, so a bar reads without reading its label. */
+  --hs-chart-1: oklch(0.572 0.150 35);
+  --hs-chart-2: oklch(0.642 0.130 68);
+  --hs-chart-3: oklch(0.576 0.075 142);
+  --hs-chart-4: oklch(0.508 0.075 123);
+  --hs-chart-5: oklch(0.467 0.020 89);
 }
 /* ---- BUY: grounded earth ------------------------------------------- */
-:root[data-mode="buy"] {
+[data-mode="buy"] {
   --hs-accent: #1f6f5f;
   --hs-accent-2: #2a9d8f;
   --hs-accent-soft: #e1f1ee;
@@ -231,9 +465,15 @@
   --hs-map-pin: #2a9d8f; /* pins keep the brand hex; buttons keep the accessible --hs-accent */
   --hs-skeleton: #d9d4c7; /* skeleton bars: the mode's neutral dark */
   --hs-skeleton-hi: #f0ede6; /* shimmer band highlight */
+  /* charts: deep teal, shallow teal, sage, olive, warm stone */
+  --hs-chart-1: oklch(0.527 0.095 176);
+  --hs-chart-2: oklch(0.608 0.090 196);
+  --hs-chart-3: oklch(0.562 0.075 142);
+  --hs-chart-4: oklch(0.491 0.075 123);
+  --hs-chart-5: oklch(0.452 0.020 89);
 }
 /* ---- JOBS: electric (bright, never dark) ---------------------------- */
-:root[data-mode="jobs"] {
+[data-mode="jobs"] {
   --hs-accent: #3a5bff;
   --hs-accent-2: #7b61ff;
   --hs-accent-soft: #e6e8ff;
@@ -250,6 +490,12 @@
   --hs-map-pin: #3a5bff; /* pins keep the brand hex; buttons keep the accessible --hs-accent */
   --hs-skeleton: #e3e8f2; /* skeleton bars: the mode's neutral dark */
   --hs-skeleton-hi: #f7f9fd; /* shimmer band highlight */
+  /* charts: cobalt, violet, sky, sage, cool stone */
+  --hs-chart-1: oklch(0.568 0.200 268);
+  --hs-chart-2: oklch(0.649 0.170 288);
+  --hs-chart-3: oklch(0.579 0.115 230);
+  --hs-chart-4: oklch(0.505 0.075 142);
+  --hs-chart-5: oklch(0.469 0.022 265);
 }
 
 /* ---- dark theme per mode: same accents, deep warm/earth/cool grounds -- */
@@ -268,6 +514,12 @@
   --hs-skeleton-hi: #46423a; /* shimmer band highlight */
   --hs-glass-fill: rgba(30, 27, 24, 0.55);
   --hs-glass-edge: rgba(255, 255, 255, 0.18);
+  /* the chart ramp lifts for the dark ground; same hues, same order */
+  --hs-chart-1: oklch(0.668 0.140 35);
+  --hs-chart-2: oklch(0.749 0.125 68);
+  --hs-chart-3: oklch(0.690 0.075 142);
+  --hs-chart-4: oklch(0.621 0.080 123);
+  --hs-chart-5: oklch(0.596 0.022 89);
 }
 .dark[data-mode="buy"] {
   /* accent / on-accent: same as light, see the stay block above */
@@ -282,6 +534,11 @@
   --hs-accent-soft: #163330;
   --hs-skeleton: #2b332e; /* ~11 L* above --hs-surface so the loading card is visible */
   --hs-skeleton-hi: #3d4741; /* shimmer band highlight */
+  --hs-chart-1: oklch(0.642 0.100 176);
+  --hs-chart-2: oklch(0.737 0.095 196);
+  --hs-chart-3: oklch(0.692 0.070 142);
+  --hs-chart-4: oklch(0.624 0.080 123);
+  --hs-chart-5: oklch(0.599 0.022 89);
 }
 .dark[data-mode="jobs"] {
   /* accent / on-accent: same as light, see the stay block above */
@@ -296,12 +553,43 @@
   --hs-accent-soft: #1e2150;
   --hs-skeleton: #2b2f42; /* ~11 L* above --hs-surface so the loading card is visible */
   --hs-skeleton-hi: #3c4159; /* shimmer band highlight */
+  --hs-chart-1: oklch(0.662 0.179 268);
+  --hs-chart-2: oklch(0.754 0.134 288);
+  --hs-chart-3: oklch(0.692 0.115 230);
+  --hs-chart-4: oklch(0.621 0.070 142);
+  --hs-chart-5: oklch(0.597 0.024 265);
 }
-/* Land and planting colours deepen in dark theme, in every mode. */
+
+/* Dark values that are the same in every mode: the land colours, the
+   status set (still identical across the three modes) and the shadows. */
 .dark {
   --hs-sage: #3f5a44;
   --hs-buy-olive: #4c5936;
   --hs-buy-terracotta: #8d4526;
+
+  --hs-success: oklch(0.680 0.130 148);
+  --hs-success-soft: oklch(0.290 0.045 148);
+  --hs-success-ink: oklch(0.800 0.115 148);
+  --hs-warning: oklch(0.680 0.130 72);
+  --hs-warning-soft: oklch(0.290 0.045 72);
+  --hs-warning-ink: oklch(0.800 0.115 72);
+  --hs-danger: oklch(0.680 0.130 27);
+  --hs-danger-soft: oklch(0.290 0.045 27);
+  --hs-danger-ink: oklch(0.800 0.115 27);
+  --hs-info: oklch(0.680 0.130 245);
+  --hs-info-soft: oklch(0.290 0.045 245);
+  --hs-info-ink: oklch(0.800 0.108 245);
+
+  /* deeper on a dark ground, or the shadow simply disappears */
+  --hs-shadow-rest:
+    0 1px 2px -1px color-mix(in srgb, var(--hs-charcoal) 40%, transparent),
+    0 2px 6px -3px color-mix(in srgb, var(--hs-charcoal) 55%, transparent);
+  --hs-shadow-lift:
+    0 2px 4px -2px color-mix(in srgb, var(--hs-charcoal) 45%, transparent),
+    0 6px 16px -8px color-mix(in srgb, var(--hs-charcoal) 70%, transparent);
+  --hs-shadow-float:
+    0 8px 24px -12px color-mix(in srgb, var(--hs-charcoal) 55%, transparent),
+    0 32px 64px -32px color-mix(in srgb, var(--hs-charcoal) 80%, transparent);
 }
 
 /* Map the shadcn primitives onto the mode so buttons/badges follow it. */
@@ -322,6 +610,14 @@
   --border: var(--hs-line);
   --input: var(--hs-line);
   --radius: 0.875rem;
+  /* Borrowed components now inherit our warm status red and our chart
+     ramp instead of the cold red and the five greys they ship with. */
+  --destructive: var(--hs-danger);
+  --chart-1: var(--hs-chart-1);
+  --chart-2: var(--hs-chart-2);
+  --chart-3: var(--hs-chart-3);
+  --chart-4: var(--hs-chart-4);
+  --chart-5: var(--hs-chart-5);
 }
 
 /* Mode switch: colour temperature crossfades, nothing jumps. */

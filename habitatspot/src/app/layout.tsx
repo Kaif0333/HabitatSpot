@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Bricolage_Grotesque } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import { ModeProvider } from "@/components/mode/ModeProvider";
+import { ConsentBar } from "@/features/consent";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -77,6 +79,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col bg-hs-ground text-hs-ink">
         <ModeProvider>{children}</ModeProvider>
+        {/*
+          The consent bar. It reads the request — who is signed in, which
+          country, and whether the browser sent a "do not sell or share"
+          signal — so it sits behind its own boundary and streams in after the
+          page. The fallback is deliberately nothing: the page must never wait
+          for it, and nothing on screen may move when it arrives.
+
+          Most visits render nothing here at all. A signed-out visitor is never
+          asked, because nothing is stored for them.
+        */}
+        <Suspense fallback={null}>
+          <ConsentBar />
+        </Suspense>
       </body>
     </html>
   );

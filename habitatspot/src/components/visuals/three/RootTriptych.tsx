@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
+import { href } from "@/lib/href";
 import { MODES, MODE_META, modeFromPath, type Mode } from "@/lib/mode";
 import { useMode } from "@/components/mode/ModeProvider";
 import { LoopVideo } from "@/components/media/LoopVideo";
@@ -32,10 +33,12 @@ export type ModeMediaSet = {
   objectPosition: { landscape: string; portrait: string };
   /**
    * The mode's hero loop, as folders made by scripts/video_prep.py. It is always a
-   * video with a poster still, never a frame sequence. Null until the loop exists;
-   * filling it in is one line per mode and the panels start moving.
+   * video with a poster still, never a frame sequence. Two cuts of the same scene,
+   * matching the two stills above: the wide one for the row layout and the tall one
+   * for the stacked layout. Null until a mode's loop exists, in which case that
+   * mode simply keeps its still.
    */
-  loop: { base: string; mobileBase?: string } | null;
+  loop: { landscape: string; portrait: string } | null;
 };
 
 /**
@@ -47,19 +50,19 @@ export const MODE_MEDIA: Record<Mode, ModeMediaSet> = {
     landscape: "/assets/stay/hero/stay-hero-16x9-start.webp",
     portrait: "/assets/shared/chooser/chooser-stay-9x16-start.webp",
     objectPosition: { landscape: "34% 46%", portrait: "50% 46%" },
-    loop: null,
+    loop: { landscape: "/media/stay/hero-loop", portrait: "/media/stay/hero-loop-9x16" },
   },
   buy: {
     landscape: "/assets/buy/hero/buy-hero-16x9-start.webp",
     portrait: "/assets/shared/chooser/chooser-buy-9x16-start.webp",
     objectPosition: { landscape: "38% 42%", portrait: "50% 44%" },
-    loop: null,
+    loop: { landscape: "/media/buy/hero-loop", portrait: "/media/buy/hero-loop-9x16" },
   },
   jobs: {
     landscape: "/assets/jobs/hero/jobs-hero-16x9-start.webp",
     portrait: "/assets/shared/chooser/chooser-jobs-9x16-start.webp",
     objectPosition: { landscape: "58% 44%", portrait: "50% 48%" },
-    loop: null,
+    loop: { landscape: "/media/jobs/hero-loop", portrait: "/media/jobs/hero-loop-9x16" },
   },
 };
 
@@ -72,10 +75,15 @@ export type ModeMediaProps = {
 };
 
 /**
- * The mode's hero media, filling its parent (which must be positioned). Until a mode's
- * hero loop exists this is its approved still; once the loop lands the house LoopVideo
- * plays it with that still as the poster. If a file has not been copied into public/
- * yet the panel falls back to the mode's own light rather than a broken image.
+ * The mode's hero media, filling its parent (which must be positioned). All three modes
+ * now have a hero loop, so this is the house LoopVideo with the loop's own poster still
+ * underneath; a mode with no loop yet falls back to its approved still. If a file has
+ * not been copied into public/ the panel shows the mode's own light, never a broken
+ * image.
+ *
+ * Note for whoever builds '/': three panels on screen means three loops, and the house
+ * rule is at most two videos playing at once. Deciding which panels move is the
+ * chooser's call, not this component's.
  */
 export function ModeMedia({ mode, portrait = false, priority, sizes = "100vw" }: ModeMediaProps) {
   const media = MODE_MEDIA[mode];
@@ -100,11 +108,11 @@ export function ModeMedia({ mode, portrait = false, priority, sizes = "100vw" }:
     // The loop goes through the house pipeline: AV1 with an H.264 fallback, the webp
     // poster underneath, paused while off screen, and no video at all under reduced
     // motion. A loop's framing is cut at export (video_prep.py), so it carries the same
-    // crop the objectPosition above describes.
+    // crop the objectPosition above describes — which is why the tall layout takes the
+    // 9:16 folder rather than squeezing the wide one.
     return (
       <LoopVideo
-        base={media.loop.base}
-        mobileBase={media.loop.mobileBase}
+        base={portrait ? media.loop.portrait : media.loop.landscape}
         sizes={sizes}
         className="absolute inset-0 h-full w-full"
         style={{ aspectRatio: "auto" }}
@@ -218,7 +226,10 @@ export function RootTriptych({ demo, onSelect, height = "100dvh", className }: R
           <MotionLink
             key={m}
             prefetch={false}
-            href={`/${m}`}
+            // Every internal address on the site is built by one helper, so a
+            // language prefix later is one file's change. /stay, /buy and /jobs
+            // are real pages now, so the typed-link check sees them.
+            href={href(`/${m}`)}
             ref={(el: HTMLAnchorElement | null) => {
               refs.current[m] = el;
             }}

@@ -28,7 +28,13 @@ import { MapChromeStyles, MapCredit, MapPlaceholder, mix, useMapTokens, type Lng
  * and rendered compact in the corner.
  */
 
-const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
+// Asked for through our own address, never the map company's. Our route at
+// /api/tiles/map fetches the map on the browser's behalf and rewrites every
+// address inside this style document to point back at itself, so the squares,
+// the symbols and the label typefaces all come from us too. That is the promise
+// on the privacy page, and it is also the only thing the site's own
+// content-security-policy allows: connect-src permits us and nobody else.
+const STYLE_URL = "/api/tiles/map/styles/positron";
 const ATTRIBUTION = "© OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
 
 // Manipal, Karnataka — the junction at the MIT campus gate.

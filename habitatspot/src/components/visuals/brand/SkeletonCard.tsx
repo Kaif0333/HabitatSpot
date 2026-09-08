@@ -33,10 +33,9 @@ export function SkeletonCard({ className, still, placeholder, silent }: Skeleton
       aria-busy={silent ? undefined : "true"}
       aria-hidden={silent ? true : undefined}
       className={cn(
-        "w-[240px] rounded-[var(--hs-radius-card)] border border-hs-line bg-hs-surface p-2",
+        "w-[240px] rounded-[var(--hs-radius-card)] border border-hs-line bg-hs-surface p-2 shadow-hs-rest",
         className,
       )}
-      style={{ boxShadow: "0 1px 2px rgba(27,26,23,0.04), 0 10px 30px -18px rgba(27,26,23,0.18)" }}
     >
       <style href="hs-skeleton" precedence="default">{`
         .hs-skel-block { --hs-skel-span: 240px; background: var(--hs-skeleton); position: relative; overflow: hidden; }

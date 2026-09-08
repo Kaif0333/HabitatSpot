@@ -18,8 +18,8 @@
 // Needs a running `next dev` (or `next start`) at baseUrl. See docs/icon-export.md.
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 
@@ -161,7 +161,10 @@ for (const stage of stages) {
   const webp = await stage.getAttribute("data-webp");
   const w = Number(await stage.getAttribute("data-w"));
   const h = Number(await stage.getAttribute("data-h"));
-  await stage.scrollIntoViewIfNeeded();
+  // Park the stage in the middle of the window. Scrolling it only "into view"
+  // leaves a tall stage flush with the bottom edge, where a fraction of a pixel
+  // of overhang costs the picture its last row.
+  await stage.evaluate((el) => el.scrollIntoView({ block: "center", inline: "center" }));
   await page.waitForTimeout(80);
   const box = await stage.boundingBox();
   if (!box) {
@@ -174,8 +177,11 @@ for (const stage of stages) {
     failed++;
     continue;
   }
-  // A WebP stage keeps its PNG out of public/: only the encoded file ships.
-  const shot = webp ? join(scratch, basename(file)) : join(publicDir, file);
+  // Every stage is shot into the scratch folder first. Nothing reaches public/
+  // until it has passed the size check below, so a failed stage cannot leave a
+  // wrong-sized picture behind. A WebP stage keeps its PNG out of public/ too:
+  // only the encoded file ships.
+  const shot = join(scratch, file.replace(/[\/]/g, "__"));
   mkdirSync(dirname(shot), { recursive: true });
   // Viewport-relative clip (the stage was scrolled into view above). omitBackground
   // keeps the page transparent so squircle icons get clear corners; splash stages
@@ -193,12 +199,11 @@ for (const stage of stages) {
     continue;
   }
 
-  const out = webp ? join(publicDir, webp) : shot;
+  const out = join(publicDir, webp ?? file);
   const budget = webp ? WEBP_BYTES : MAX_BYTES;
-  if (webp) {
-    mkdirSync(dirname(out), { recursive: true });
-    encodeWebp(shot, out, budget);
-  }
+  mkdirSync(dirname(out), { recursive: true });
+  if (webp) encodeWebp(shot, out, budget);
+  else copyFileSync(shot, out);
   const bytes = statSync(out).size;
   const ok = bytes <= budget;
   if (ok) written++;

@@ -68,8 +68,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
               <motion.span
                 layoutId={layoutId}
                 transition={reducedMotion ? { duration: 0 } : SPRING}
-                className="absolute inset-0 -z-10 rounded-full bg-hs-surface"
-                style={{ boxShadow: "0 1px 2px rgba(27,26,23,0.10), 0 4px 10px -6px rgba(27,26,23,0.25)" }}
+                className="absolute inset-0 -z-10 rounded-full bg-hs-surface shadow-hs-rest"
               />
             )}
             {o.label}

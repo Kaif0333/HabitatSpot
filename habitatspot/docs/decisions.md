@@ -86,6 +86,71 @@ Recorded after the founder's pass over the code visuals and the asset plan. Each
 | 2026-09-05 | The earlier-era icons, tiles, placeholders and lifestyle stills stay approved — the founder's judgement of 29 Aug is revised. The retired Stay hero clips are re-judged on their own merits. |
 | 2026-08-29 | Build order: code visuals first, in four gated stages (20 / 50 / 80 / 100), reviewed on a private `/gallery` page; then pages in five gated stages; generated assets integrated at code-visual Stage 3. |
 | 2026-08-29 (evening) | "Start Building the code assets" — build mode is on, scoped to code visuals. No page code until the gallery stages are approved. |
+| 2026-09-08 | The database is the founder's existing project **HabitatSpot**, reference `qejonbtwlpnmlgwgdkyt`, region **ap-northeast-1 (Tokyo)**, Postgres 17 — verified the same day with the founder's own access token (kept in `.env.local`, never committed). This supersedes the earlier Mumbai recommendation (D1): the project already exists and cannot move regions; Tokyo is acceptable because every public page is served from the edge cache and only signed-in actions pay the distance. Migrations 001 (public tables) and 002 (rate limits) were applied to it the same day and the database types were generated from it. |
+| 2026-09-08 | Migrations live at the **repository root**, in `supabase/`, not inside `habitatspot/`. That is where the hosting integration looks for them, so moving them would quietly stop deployments applying them. `supabase/config.toml` is initialised there with `project_id = "habitatspot"`. `habitatspot/scripts/db.mjs` is the only helper anybody needs: `list`, `new`, `push`, `types`, `status`. Nobody edits the live database by hand. |
+| 2026-09-08 | Three ways to reach the database, and no fourth. A browser client and a server client (both carrying the person's own session, so the database's own rules still apply), and one full-rights client that ignores those rules — allowed **only** from `src/app/api/**` and `src/server/jobs/**`, enforced by a style rule and by a guard that throws at run time. Every read and write for a signed-in person goes through `src/server/dal/`, where the first line of every function works out who is asking; a test calls each of them with nobody signed in and fails the build unless every one refuses. |
+| 2026-09-08 | **The service register (HS-095).** Every company outside HabitatSpot is named once, in `src/server/services/registry.ts`, with its region, what of a person's reaches it, and what it costs a month. Nothing else names one. The processors table on the privacy page is printed from that same file, so the page cannot fall behind what we actually use, and a service that is not in the register cannot be used because the page would not name it. Each service is one small interface with a stub that refuses out loud, naming the missing setting — so swapping a company is one file. |
+| 2026-09-08 | **The nine services, and what each costs.** Email: **Resend**, sending region European Union (Ireland) — free to 3,000 messages a month, about USD 20 a month above that. Street map: **OpenFreeMap** (Germany) — free, no key. Satellite: **Esri World Imagery** (United States) — free on the keyless review endpoint, and a keyed plan is still a launch blocker (see the 5 September row). Address lookup: **Photon**, by Komoot on OpenStreetMap data (Germany) — free. Bot check: **Cloudflare Turnstile** — free, no cap. Exchange rates: **frankfurter.app** (Europe, European Central Bank figures) — free. Error capture: **our own `error_log` table** — nothing, and no outside error service, so a stack trace with somebody's details in it cannot leave the building. Payments: **Razorpay** (India) — no monthly fee, about 2 % plus tax per payment. Backups: **Cloudflare R2** (Asia-Pacific) — free below 10 GB. **Total at launch: about USD 0 a month**, rising to about USD 20 for email at volume, plus Razorpay's per-payment fee; USD 45 more once the hosting and database move to their paid tiers on the day money is first taken. |
+| 2026-09-08 | **Resend's sending region is the European Union (Ireland).** The founder's answer 10 named the company but not the region. The European region is used because it is the strictest of the choices on offer and costs nothing extra; changing it is a setting on the account and one line in the register. |
+| 2026-09-08 | **The map and address lookup are proxied through our own domain**, at `/api/tiles/...` and `/api/geocode`, with cache headers and a rate-limit check on every request. A map or address request tells whoever answers it exactly which street somebody is looking at, and the privacy page promises that no outside company learns who is reading. The satellite picture is proxied the same way and, without a key, is refused outright on the live site rather than quietly breaking the licence. |
+| 2026-09-08 | **Fonts are our own files.** They are downloaded when the site is built and served from habitatspot.com, so no page ever asks a font company for a typeface. The security policy allows a typeface from our own domain and nowhere else, and a test fails the build if any file in the project names a font company's address. |
+| 2026-09-08 | **A missing setting names itself at start-up.** Every setting is listed in `.env.example` with a plain-English line above it; when one is missing, the server writes the company's name, the missing setting and the checkpoint it is needed by into its own log the moment it starts, and the service that needs it refuses with the same name the moment anything tries to use it. Nothing fails silently, and nothing fails for the first time in front of a visitor. |
+| 2026-09-08 | **One command runs every gate, and the pipeline runs that one command.** `npm run gates` (`habitatspot/scripts/gates.mjs`) runs, in order: typecheck, eslint, build, the two checks on the build output described in the next two rows, the media budget, the colour rule, the style rule, the tests including the seven security tests, then the audit and the review screenshots against a copy of the site the script starts on its own port and stops again. Any stage can be run alone (`--only=colours`), and `--self-test` proves the script's own two rules still bite without needing a broken build. `.github/workflows/gates.yml` runs that same command on every push and every pull request, on the Node version named in `habitatspot/package.json`. Nothing else is added to the pipeline: if a rule matters it goes into a gate script, where a developer can run it too. |
+| 2026-09-08 | **Preview settings and live settings are separate, and the gates hold neither of the dangerous ones.** The gates job runs in the pipeline's `preview` environment and is given only settings that are safe in a browser. The live site's settings live in a separate `production` environment, used only by the deployment and the nightly backup. The job refuses to start if a key with rights over anybody's data — the full-rights database key, the payment secret, the payment webhook secret or the backup store secret — is visible to it, and it is told only whether each one exists, never its value. No step in either pipeline file prints a setting. |
+| 2026-09-08 | **A key a browser could read fails the build.** After every build, `scripts/gates.mjs` reads every file a browser could be handed — everything under `.next/static`, and the finished pages under `.next/server/app` — and fails if it finds: the value of any server-only setting whose name says secret, a database token whose role is anything but `anon`, a new-style database secret key, a live payment secret, a payment webhook secret, a cloud storage access key, a private key file, or (on a preview build only) a live payment key. It also fails if any `NEXT_PUBLIC_` setting is named like a secret or holds one, because everything with that prefix is sent to the browser by definition. A finding names the setting and the file and never prints the value, so the pipeline's own log cannot become the leak. |
+| 2026-09-08 | **The seven review-only pages are cut from the live build, not merely hidden from search.** `/gallery`, `/icon-export`, `/og-export`, `/spot-export`, `/tokens`, `/motion` and `/primitives` exist so the founder can approve a stage. `next.config.ts` counts `page.preview.tsx` as a page only when the build is not the live site (`VERCEL_ENV`), so a page named that way is a preview page and does not exist at all on habitatspot.com; the gate line fails a live build that still contains one of the seven. **Outstanding:** the seven `page.tsx` files under `src/app/(export)/` have not yet been renamed to `page.preview.tsx` — that rename belongs to whoever owns those files, and until it happens the switch is built and enforced but not yet armed. |
+| 2026-09-08 | **What an error is allowed to remember.** A server error is written into our own `error_log` table through `src/server/log/error-log.ts`, and that file refuses three things whatever the caller passes: chat text, a contact detail, and a free-text report reason. Two nets do it — the scrubber blanks anything shaped like an address, a number, a link or a key, and then any extra fact whose name suggests a person wrote it (message, reason, comment, phone, email, address, search, and so on) or that runs longer than 80 characters is thrown away and counted. A row carries no account, no visitor address and no session: knowing *who* hit an error is not worth what it would cost if the log ever leaked. The table itself still has to be created by a migration, and the writer is handed in from our own API routes or the nightly jobs, because nowhere else may hold a database client with rights. |
+| 2026-09-08 | **The nightly backup is a pipeline job, not a cron route.** `.github/workflows/nightly-backup.yml` runs at 19:30 UTC — 01:00 in India — and can also be run by hand. It takes three dumps with the database tools (`--role-only`, the schema, then `--data-only`), tars them, seals the tar with `openssl enc -aes-256-cbc -pbkdf2 -iter 600000` using a passphrase only we hold, writes the sealed file to Cloudflare R2 under `YYYY-MM-DD/database.tar.gz.enc`, reads the listing back so a night that silently wrote nothing is visible, and deletes everything from the machine afterwards. It runs in the `production` environment and needs `SUPABASE_DB_URL`, `BACKUP_ENCRYPTION_PASSPHRASE`, `BACKUPS_R2_ACCOUNT_ID`, `BACKUPS_R2_ACCESS_KEY_ID` and `BACKUPS_R2_SECRET_ACCESS_KEY` as secrets there, plus `BACKUPS_R2_BUCKET` as a variable. A backup nobody can read is worthless, so the passphrase is also written down away from this machine — losing it loses every backup. |
+
+### The restore drill — PENDING
+
+A backup nobody has ever restored is a hope, not a backup. The drill below is
+the proof, and it is **not done yet**: no database is reachable from the
+machine this was written on, so the nightly job has never run and nothing has
+ever been restored. When it is done, write the date and the outcome in the
+"Done on" line and move this section's heading to "The restore drill — done".
+
+**Done on:** _pending_ — nobody has restored a nightly backup into a scratch
+project yet. Do it the first week the database is reachable, and again after
+any change to the backup job.
+
+The drill, exactly as it is to be run. It never touches the live database:
+everything goes into a throwaway project created for the purpose and deleted
+afterwards.
+
+```bash
+# 1 · Take the newest sealed file out of the store.
+#     ACCOUNT, BUCKET and the two keys come from the production environment.
+NIGHT=$(date -u +%F)                     # or the night being tested
+aws s3 cp "s3://$BUCKET/$NIGHT/database.tar.gz.enc" . \
+  --endpoint-url "https://$ACCOUNT.r2.cloudflarestorage.com"
+
+# 2 · Unseal it with the passphrase, and unpack the three files.
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+  -in database.tar.gz.enc -out database.tar.gz -pass env:BACKUP_PASSPHRASE
+tar -xzf database.tar.gz                 # roles.sql, schema.sql, data.sql
+
+# 3 · Put it into a NEW, EMPTY scratch project — never the live one.
+#     SCRATCH_DB_URL is that project's connection address.
+psql "$SCRATCH_DB_URL" -v ON_ERROR_STOP=1 -f roles.sql
+psql "$SCRATCH_DB_URL" -v ON_ERROR_STOP=1 -f schema.sql
+psql "$SCRATCH_DB_URL" -v ON_ERROR_STOP=1 -f data.sql
+
+# 4 · Prove it is really there. Every count must match the live figures, and
+#     the row-security tests must pass against the restored copy.
+psql "$SCRATCH_DB_URL" -c "select relname, n_live_tup from pg_stat_user_tables order by relname;"
+cd habitatspot && SUPABASE_DB_URL="$SCRATCH_DB_URL" npm run test:unit
+
+# 5 · Delete the scratch project and the local files.
+rm -f database.tar.gz database.tar.gz.enc roles.sql schema.sql data.sql
+```
+
+Three things the drill is really testing, in this order: that the passphrase we
+hold actually opens the file, that the dump is complete enough to stand a
+database up from nothing, and that the row-security rules survive the trip. A
+restore that produces tables but loses the rules would be worse than no
+restore, because it would look like success.
+
 
 ---
 

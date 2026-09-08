@@ -4,7 +4,8 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
 import { useMode } from "@/components/mode/ModeProvider";
-import { MODE_META, type Mode } from "@/lib/mode";
+import { MODE_META } from "@/lib/mode";
+import { OG_SIZES, type OgFormat, type OgVariant } from "./ogSizes";
 import { LogoMark } from "@/components/visuals/svg/LogoMark";
 import { SPOT_FIGURE_SHARE, SpotMascot } from "@/components/visuals/spot/SpotMascot";
 import { Segmented } from "@/components/visuals/shared/Segmented";
@@ -26,13 +27,9 @@ import { Segmented } from "@/components/visuals/shared/Segmented";
  * the mascot's window follow --hs-accent / --hs-accent-2. Dark theme therefore
  * composes on its own.
  */
-export type OgVariant = "root" | Mode;
-export type OgFormat = "og" | "email";
-
-export const OG_SIZES: Record<OgFormat, { w: number; h: number }> = {
-  og: { w: 1200, h: 630 },
-  email: { w: 600, h: 200 },
-};
+// The sizes and the two little type names live in ogSizes.ts so the server-rendered
+// /og-export sheet can read them too; this file only runs in the browser.
+export type { OgFormat, OgVariant };
 
 export const OG_HEADLINES: Record<OgVariant, string> = {
   root: "Stays, property and jobs — direct.",

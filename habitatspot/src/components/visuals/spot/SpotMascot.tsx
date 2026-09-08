@@ -50,11 +50,12 @@ export function spotSpriteSrc(expression: SpotExpression): string {
 }
 
 /**
- * TODO(asset): flip to true once `node scripts/export-spot.mjs` has written
- * public/spot/spot-{neutral,happy,curious,thinking,sleepy,oops}-1024.png from
- * /spot-export. Until then the flat SVG twin is the fallback, so nothing 404s.
+ * The six sprites are on disk: `node scripts/export-spot.mjs` screenshotted the live
+ * 3D scene on /spot-export into public/spot. So wherever the 3D scene cannot run —
+ * reduced motion, or a machine with no WebGL — Spot is the real clay mascot rather
+ * than the flat SVG twin. Set this back to false only if those files are removed.
  */
-const SPRITES_READY: boolean = false;
+const SPRITES_READY: boolean = true;
 
 export type SpotMascotProps = {
   expression?: SpotExpressionInput;
