@@ -15,9 +15,13 @@ What it does, in order:
         H.264  crf 24, faststart, no audio   -> desktop.mp4 / mobile.mp4
         AV1    crf 38, preset 6 (libsvtav1; libaom-av1 fallback)
                                              -> desktop.av1.mp4 / mobile.av1.mp4
+        Every loop must ship both codecs, so the run stops before it starts if
+        this ffmpeg has no AV1 encoder - unless you pass --no-av1 on purpose.
   4. writes poster.webp (desktop) and poster-mobile.webp from frame 0 (Pillow)
   5. writes manifest.json (sizes, bytes, duration, loop mode, posters, hash)
-  6. prints a summary table; a file over the budget (1.5 MB) is re-encoded a
+  6. with --pair FOLDER, records the 16:9 / 9:16 pairing in both manifests, so
+     one LoopVideo can serve the wide hero on desktop and the tall one on phones
+  7. prints a summary table; a file over the budget (1.5 MB) is re-encoded a
      little smaller until it fits ("squeezed"); exits 1 if it still does not fit
 
 Needs only Python + imageio-ffmpeg + Pillow (no system ffmpeg).
@@ -52,7 +56,7 @@ DEFAULT_BUDGET_MB = 1.5
 DEFAULT_CRF = 24        # H.264 quality (lower = better + bigger)
 DEFAULT_AV1_CRF = 38    # AV1 quality
 MAX_CRF, MAX_AV1_CRF = 32, 50  # how far the automatic squeeze may go
-POSTER_QUALITY = 82
+POSTER_QUALITY = 80   # the Blueprint's WebP q80 for every poster
 
 
 # --------------------------------------------------------------------------- #
@@ -101,6 +105,49 @@ def encoders() -> set[str]:
     proc = subprocess.run([FFMPEG, "-hide_banner", "-encoders"], capture_output=True, text=True,
                           encoding="utf-8", errors="replace")
     return {line.split()[1] for line in proc.stdout.splitlines() if re.match(r"\s*V", line) and len(line.split()) > 1}
+
+
+def pick_av1_encoder(enc: set[str]) -> tuple[str | None, str]:
+    """Choose the AV1 encoder this ffmpeg has. Returns (encoder or None, note)."""
+    if "libsvtav1" in enc:
+        return "libsvtav1", ""
+    if "libaom-av1" in enc:
+        return "libaom-av1", "libsvtav1 is not in this ffmpeg build; using libaom-av1 instead (same quality, slower)."
+    return None, ("No AV1 encoder in this ffmpeg build (libsvtav1 / libaom-av1). Every loop must ship "
+                  "H.264 AND AV1, so this run would leave a half-complete set that the 1.5 MB rule cannot "
+                  "check. Install an ffmpeg with AV1, or pass --no-av1 if you accept H.264 only.")
+
+
+def web_path(folder: Path) -> str:
+    """Turn public/media/stay/curtain-loop into the /media/stay/curtain-loop the site uses."""
+    parts = folder.resolve().parts
+    if "public" in parts:
+        i = len(parts) - 1 - parts[::-1].index("public")
+        return "/" + "/".join(parts[i + 1:])
+    return "/" + folder.as_posix().lstrip("/")
+
+
+def write_pair(a_dir: Path, b_dir: Path) -> str:
+    """Record the 16:9 / 9:16 pairing in BOTH manifests. The wider loop is the desktop one."""
+    pairs = []
+    for folder in (a_dir, b_dir):
+        mf = folder / "manifest.json"
+        if not mf.exists():
+            raise RuntimeError(f"--pair needs a finished folder; {mf} does not exist yet.")
+        pairs.append((folder, json.loads(mf.read_text(encoding="utf-8"))))
+    (a_folder, a_manifest), (b_folder, b_manifest) = pairs
+
+    def widest(m: dict) -> float:
+        d = m.get("sizes", {}).get("desktop", {})
+        return (d.get("width", 0) or 0) / max(1, d.get("height", 0) or 1)
+
+    if widest(a_manifest) < widest(b_manifest):
+        (a_folder, a_manifest), (b_folder, b_manifest) = (b_folder, b_manifest), (a_folder, a_manifest)
+    desktop, mobile = web_path(a_folder), web_path(b_folder)
+    for folder, manifest, role in ((a_folder, a_manifest, "desktop"), (b_folder, b_manifest, "mobile")):
+        manifest["pair"] = {"role": role, "desktop": desktop, "mobile": mobile}
+        (folder / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return f"{desktop} (16:9) + {mobile} (9:16)"
 
 
 def even(n: float) -> int:
@@ -170,7 +217,8 @@ def build_loop_filter(src: Probe, crop_pct: float, loop: str) -> tuple[str, floa
 
 
 def prep_one(src_path: Path, out_dir: Path, *, name: str, crop: float, loop: str,
-             budget_mb: float, av1: bool, enc: set[str], crf: int, av1_crf: int, fit: bool) -> tuple[dict, bool]:
+             budget_mb: float, av1_encoder: str | None, crf: int, av1_crf: int,
+             fit: bool) -> tuple[dict, bool]:
     t0 = time.time()
     budget = int(budget_mb * 1024 * 1024)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -179,21 +227,6 @@ def prep_one(src_path: Path, out_dir: Path, *, name: str, crop: float, loop: str
     print(f"  -> {out_dir}  (crop {crop:g}%, loop: {loop})")
 
     fc, _expected = build_loop_filter(src, crop, loop)
-
-    av1_encoder = None
-    av1_note = ""
-    if av1:
-        if "libsvtav1" in enc:
-            av1_encoder = "libsvtav1"
-        elif "libaom-av1" in enc:
-            av1_encoder = "libaom-av1"
-            av1_note = "libsvtav1 is not in this ffmpeg build; using libaom-av1 instead (same quality, slower)."
-        else:
-            av1_note = "No AV1 encoder in this ffmpeg build (libsvtav1 / libaom-av1); AV1 files skipped. H.264 covers every browser."
-    else:
-        av1_note = "AV1 skipped (--no-av1)."
-    if av1_note:
-        print(f"  note: {av1_note}")
 
     with tempfile.TemporaryDirectory(prefix="hs-video-") as tmp:
         tmp = Path(tmp)
@@ -324,6 +357,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-fit", action="store_true",
                     help="do not squeeze automatically when a file is over budget (then the run fails instead)")
     ap.add_argument("--name", help="name written into manifest.json (default: output folder name)")
+    ap.add_argument("--pair", metavar="FOLDER",
+                    help="the finished folder holding the other aspect of this hero (16:9 <-> 9:16); "
+                         "the pairing is written into both manifests so LoopVideo can serve one on "
+                         "desktop and the other on phones")
     args = ap.parse_args(argv)
 
     src = Path(args.input)
@@ -341,21 +378,44 @@ def main(argv: list[str] | None = None) -> int:
         jobs = [(src, out, args.name or out.name)]
 
     loop_mode = "none" if args.no_loop else ("pingpong" if args.pingpong else "xfade")
-    enc = encoders()
     print(f"ffmpeg: {FFMPEG}")
+
+    # Decide the AV1 encoder before any work starts. A missing encoder is a hard stop:
+    # a set without AV1 is half-complete and the 1.5 MB rule cannot be checked on it.
+    av1_encoder: str | None = None
+    if args.no_av1:
+        print("note: AV1 skipped (--no-av1).")
+    else:
+        av1_encoder, note = pick_av1_encoder(encoders())
+        if av1_encoder is None:
+            print(f"ERROR: {note}", file=sys.stderr)
+            return 1
+        if note:
+            print(f"note: {note}")
+
+    if args.pair and len(jobs) != 1:
+        print("--pair works on one clip at a time, not on a folder of clips.", file=sys.stderr)
+        return 2
 
     results: list[tuple[Path, dict, bool]] = []
     ok_all = True
     for src_path, out_dir, name in jobs:
         try:
             m, ok = prep_one(src_path, out_dir, name=name, crop=args.crop, loop=loop_mode,
-                             budget_mb=args.budget, av1=not args.no_av1, enc=enc,
+                             budget_mb=args.budget, av1_encoder=av1_encoder,
                              crf=args.crf, av1_crf=args.av1_crf, fit=not args.no_fit)
         except RuntimeError as e:
             print(f"\nERROR while preparing {src_path.name}:\n{e}", file=sys.stderr)
             return 1
         results.append((out_dir, m, ok))
         ok_all = ok_all and ok
+
+    if args.pair:
+        try:
+            print(f"\npaired: {write_pair(results[0][0], Path(args.pair))}")
+        except (RuntimeError, OSError, ValueError) as e:
+            print(f"\nERROR while pairing: {e}", file=sys.stderr)
+            return 1
 
     print_table(results, args.budget)
     return 0 if ok_all else 1

@@ -1,14 +1,35 @@
-import { LOGO_PATH, PIN_HEAD } from "@/components/visuals/svg/LogoMark";
+import { MODE_META } from "@/lib/mode";
+import { CARD_RADIUS_UV } from "./cardGeometry";
 import type { HsTokens } from "./useHsTokens";
 
 /**
- * Paints the two faces of the Buy "deed" card at runtime, so the artwork always
- * matches the live tokens (no texture file to keep in sync). Each face returns a
- * colour canvas (what you see) and a bump canvas (what the light feels): raised
- * areas are lighter than the flat 50% grey, so the rim light catches their edges.
+ * Paints the two faces of the Buy "deed" card at runtime. This is the PLACEHOLDER
+ * face: the real front is a generated 1024 x 1536 texture that arrives later and is
+ * swapped in through DeedCard3D's `faceTextureSrc` prop (see DEED_FACE_TEXTURE_SRC).
+ * Until then the artwork is painted here so the object is never a grey box.
+ *
+ * Each face returns a colour canvas (what you see) and a bump canvas (what the light
+ * feels): raised areas are lighter than the flat 50% grey, so the rim light catches
+ * their edges.
+ *
+ * Colours: the deed only ever appears in Buy, so the band, the rule and the seal are
+ * fixed Buy colours rather than the live mode's accent. The paper stays cream and the
+ * seal stays terracotta in dark theme too — it is a physical object; only the room
+ * light around it changes.
  */
 export const DEED_W = 1024;
-export const DEED_H = 640; // 1.6 : 1, same as the mesh
+export const DEED_H = 1536; // 1 : 1.5, same as the mesh
+
+/** Corner radius in texture pixels, taken from the mesh so the two agree exactly. */
+export const DEED_RADIUS = CARD_RADIUS_UV * DEED_W;
+/** Fixed Buy green for the inset band and the header rule. */
+const DEED_BAND = MODE_META.buy.accent;
+
+/** Distance from the trimmed edge to the inset border band. */
+const BAND_INSET = 46;
+const BAND_WIDTH = 5;
+/** Left and right margin for the rule, the bars and the seal. */
+const MARGIN = 118;
 
 export type DeedFace = "front" | "back";
 export type DeedPaint = { color: HTMLCanvasElement; bump: HTMLCanvasElement };
@@ -23,29 +44,6 @@ function rgba(ctx: Ctx, color: string, alpha: number) {
   if (!m) return color;
   const n = parseInt(m[1], 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
-}
-
-function parseRgb(ctx: Ctx, color: string): [number, number, number] | null {
-  ctx.fillStyle = color;
-  const m = /^#([0-9a-f]{6})$/i.exec(String(ctx.fillStyle));
-  if (!m) return null;
-  const n = parseInt(m[1], 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-/** Relative luminance 0..1 (sRGB approximation) — used to tell a dark ground from a light one. */
-function luminance(ctx: Ctx, color: string) {
-  const c = parseRgb(ctx, color);
-  if (!c) return 1;
-  return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
-}
-
-function mix(ctx: Ctx, a: string, b: string, t: number) {
-  const ca = parseRgb(ctx, a);
-  const cb = parseRgb(ctx, b);
-  if (!ca || !cb) return a;
-  const ch = ca.map((v, i) => Math.round(v + (cb[i] - v) * t));
-  return `rgb(${ch[0]},${ch[1]},${ch[2]})`;
 }
 
 function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
@@ -81,16 +79,40 @@ function raised(bump: Ctx, draw: (c: Ctx) => void, level: number, blur = 2) {
   bump.restore();
 }
 
-/** Thin accent rule along the top. */
-function rule(c: Ctx, b: Ctx, x: number, y: number, w: number, color: string) {
-  c.fillStyle = color;
+/**
+ * The thin inset border band, following the card's own corner radius so the band and
+ * the moulded edge are concentric. A generated face texture must use the same inset
+ * and the same radius.
+ */
+function band(c: Ctx, b: Ctx) {
+  const w = DEED_W - BAND_INSET * 2;
+  const h = DEED_H - BAND_INSET * 2;
+  const r = Math.max(6, DEED_RADIUS - BAND_INSET);
+  c.save();
+  c.strokeStyle = DEED_BAND;
+  c.lineWidth = BAND_WIDTH;
+  roundRect(c, BAND_INSET, BAND_INSET, w, h, r);
+  c.stroke();
+  c.restore();
+  b.save();
+  b.strokeStyle = "rgb(146,146,146)";
+  b.lineWidth = BAND_WIDTH;
+  b.filter = "blur(1px)";
+  roundRect(b, BAND_INSET, BAND_INSET, w, h, r);
+  b.stroke();
+  b.restore();
+}
+
+/** Thin accent rule under the head of the deed. */
+function rule(c: Ctx, b: Ctx, x: number, y: number, w: number) {
+  c.fillStyle = DEED_BAND;
   roundRect(c, x, y, w, 4, 2);
   c.fill();
   raised(b, (k) => roundRect(k, x, y, w, 4, 2), 150, 1);
 }
 
 /** A blank, softly raised bar: bright edge above, soft shadow below. */
-function bar(c: Ctx, b: Ctx, t: HsTokens, x: number, y: number, w: number, h: number, fill: string) {
+function bar(c: Ctx, b: Ctx, t: HsTokens, x: number, y: number, w: number, h: number) {
   // top highlight peeking out above the bar
   c.fillStyle = rgba(c, t.cream, 0.95);
   roundRect(c, x, y - 1.5, w, h, h / 2);
@@ -100,20 +122,35 @@ function bar(c: Ctx, b: Ctx, t: HsTokens, x: number, y: number, w: number, h: nu
   c.shadowColor = rgba(c, t.charcoal, 0.13);
   c.shadowBlur = 7;
   c.shadowOffsetY = 3;
-  c.fillStyle = fill;
+  c.fillStyle = t.stone;
   roundRect(c, x, y, w, h, h / 2);
   c.fill();
   c.restore();
   raised(b, (k) => roundRect(k, x, y, w, h, h / 2), 172, 2);
 }
 
-/** Round embossed seal in accent-2 with the HabitatSpot pin knocked out in cream. */
+/** An eight-pointed star, centred, as a path on the given context. */
+function starPath(c: Ctx, cx: number, cy: number, r: number) {
+  const inner = r * 0.44;
+  c.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const rad = i % 2 === 0 ? r : inner;
+    const a = (i * Math.PI) / 8 - Math.PI / 2;
+    const x = cx + Math.cos(a) * rad;
+    const y = cy + Math.sin(a) * rad;
+    if (i === 0) c.moveTo(x, y);
+    else c.lineTo(x, y);
+  }
+  c.closePath();
+}
+
+/** Round embossed seal in terracotta with an eight-pointed star pressed into it. */
 function seal(c: Ctx, b: Ctx, t: HsTokens, cx: number, cy: number, r: number) {
   c.save();
   c.shadowColor = rgba(c, t.charcoal, 0.22);
   c.shadowBlur = 14;
   c.shadowOffsetY = 5;
-  c.fillStyle = t.accent2;
+  c.fillStyle = t.terracotta;
   c.beginPath();
   c.arc(cx, cy, r, 0, Math.PI * 2);
   c.fill();
@@ -135,14 +172,14 @@ function seal(c: Ctx, b: Ctx, t: HsTokens, cx: number, cy: number, r: number) {
   c.arc(cx, cy, r * 0.86, 0, Math.PI * 2);
   c.stroke();
 
-  // the pin glyph, from the master logo path (24-unit grid)
-  const glyphH = r * 1.08;
-  const s = glyphH / (PIN_HEAD.grid - 1);
+  // the eight-pointed star, standing proud of the disc
   c.save();
-  c.translate(cx - (PIN_HEAD.grid / 2) * s, cy - (PIN_HEAD.grid / 2) * s - r * 0.02);
-  c.scale(s, s);
-  c.fillStyle = t.cream;
-  c.fill(new Path2D(LOGO_PATH), "evenodd");
+  c.shadowColor = rgba(c, t.charcoal, 0.2);
+  c.shadowBlur = 6;
+  c.shadowOffsetY = 3;
+  c.fillStyle = rgba(c, t.cream, 0.94);
+  starPath(c, cx, cy, r * 0.58);
+  c.fill();
   c.restore();
 
   raised(
@@ -151,9 +188,10 @@ function seal(c: Ctx, b: Ctx, t: HsTokens, cx: number, cy: number, r: number) {
       k.beginPath();
       k.arc(cx, cy, r, 0, Math.PI * 2);
     },
-    205,
+    198,
     3,
   );
+  raised(b, (k) => starPath(k, cx, cy, r * 0.58), 226, 2);
 }
 
 export function paintDeedFace(face: DeedFace, t: HsTokens): DeedPaint {
@@ -171,22 +209,16 @@ export function paintDeedFace(face: DeedFace, t: HsTokens): DeedPaint {
   grain(c);
   b.fillStyle = "#808080";
   b.fillRect(0, 0, DEED_W, DEED_H);
+  band(c, b);
 
-  // Bars take the mode's second neutral in light theme. In dark theme that token becomes a
-  // deep ground, which would read as black ink on the card, so the bars fall back to cream
-  // pressed with a little charcoal: the same object, only the room got darker.
-  const dark = luminance(c, t.ground) < 0.5;
-  const barFill = dark ? mix(c, t.cream, t.charcoal, 0.09) : t.ground2;
-
-  const inset = 76;
   if (face === "front") {
-    rule(c, b, inset, 62, DEED_W - inset * 2, t.accent);
-    bar(c, b, t, inset, 214, 536, 40, barFill);
-    bar(c, b, t, inset, 282, 392, 40, barFill);
-    seal(c, b, t, DEED_W - inset - 104, DEED_H - inset - 104, 104);
-  } else {
-    bar(c, b, t, inset, DEED_H / 2 - 20, 448, 40, barFill);
-    seal(c, b, t, DEED_W - inset - 70, DEED_H - inset - 70, 70);
+    // Head rule, then the two blank bars in the upper half.
+    rule(c, b, MARGIN, 150, DEED_W - MARGIN * 2);
+    bar(c, b, t, MARGIN, 330, 640, 48);
+    bar(c, b, t, MARGIN, 430, 470, 48);
+    // The seal sits in the lower-right third, clear of the band.
+    seal(c, b, t, DEED_W - MARGIN - 150, DEED_H - MARGIN - 150, 150);
   }
+  // The back is deliberately bare: its three bars are real geometry, not paint.
   return { color, bump };
 }

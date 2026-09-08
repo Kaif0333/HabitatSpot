@@ -4,21 +4,31 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { SpotExpression } from "./SpotMascot";
+import { SPOT_LIFT, SPOT_PROFILE, SPOT_TIP_R } from "./SpotFlat";
 import { useSpotTokens, type SpotTokens } from "./useSpotTokens";
 
 /**
- * Spot in 3D. The body is a lathe (a spun outline) of the exact logo pin,
- * head radius = 1, with a shallow round dent pressed into the front for the
- * window. Cream matte clay, one accent-2 glow in the window, two charcoal
+ * Spot in 3D. The body is a lathe (a spun outline) of the silhouette in
+ * SpotFlat: a sphere of radius 1 that is 60% of the total height, flowing into
+ * a blunt rounded tip, with a shallow round dent pressed into the front for the
+ * window. Cream matte clay, one steady glow in the window, two charcoal bean
  * eyes, a soft contact shadow. Everything animates through refs in useFrame;
  * React only re-renders on token / prop changes.
  */
 
-/* ---------- pin numbers (from LogoMark, normalised so head radius = 1) ---------- */
-const TIP_Y = -1.5; // tip sits 0.5 R below the head's bottom
-const BULGE = 6 / 9; // how long the sides stay vertical before curving in
-const NEAR_TIP = 2.6 / 9;
-const TIP_X = 2.4 / 9;
+/* ---------- silhouette (shared with the flat twin, y up here) ---------- */
+const TIP_Y = -SPOT_PROFILE.tip; // -2.33: sphere = 2 of 3.33 = 60% of the height
+const BODY_H = SPOT_PROFILE.headR + SPOT_PROFILE.tip; // 3.33
+const BULGE = SPOT_PROFILE.bulge;
+const NEAR_TIP = SPOT_PROFILE.nearTip;
+const TIP_SWEEP = SPOT_PROFILE.tipSweep; // the blunt tip cap's half-width is SPOT_PROFILE.tipX
+
+/* ---------- framing ----------
+   The figure is lifted so its silhouette centres in the square canvas; the
+   camera then frames frameHalf either side of that centre. Both twins use the
+   same box, so a sprite and a live canvas are interchangeable. */
+const CAM_FOV = 30;
+const CAM_Z = SPOT_PROFILE.frameHalf / Math.tan((CAM_FOV * Math.PI) / 360);
 
 const WINDOW_DIR = new THREE.Vector3(
   0,
@@ -30,12 +40,19 @@ const DENT_ANGLE = 0.29; // radians on the unit sphere, slightly wider than the 
 const DENT_DEPTH = 0.085;
 
 const EYE_R = 0.115;
+/* bean-shaped eyes: the sphere is scaled 1.0 x 1.25 x 0.42 and rolled inward */
+const EYE_TALL = 1.25;
+const EYE_FLAT = 0.42;
+const EYE_ROLL = 0.14; // radians, tops leaning toward each other
 const EYE_DIRS = [
   new THREE.Vector3(-0.3, 0.16, Math.sqrt(1 - 0.09 - 0.0256)).normalize(),
   new THREE.Vector3(0.3, 0.16, Math.sqrt(1 - 0.09 - 0.0256)).normalize(),
 ];
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
 const EYE_DIST = 0.982; // how far out from the head centre the eye group sits
+
+/* the whole figure breathes on one 4 s sine, in every expression */
+const BREATH_S = 4;
 
 /* happy: each eye becomes a thick ∩ arc (smiling eyes) drawn as a charcoal tube that hugs the head */
 const SMILE_W = 0.155; // half width of the dome
@@ -73,17 +90,35 @@ function smoothstep(a: number, b: number, x: number) {
   return t * t * (3 - 2 * t);
 }
 
-/** Outline from tip to top, ready for LatheGeometry (x = radius, y = height). */
+/**
+ * Outline from tip to top, ready for LatheGeometry (x = radius, y = height):
+ * a rounded cap across the blunt tip, a long cubic flowing up to the equator,
+ * then the quarter circle that closes the sphere.
+ */
 function buildProfile(): THREE.Vector2[] {
   const pts: THREE.Vector2[] = [];
-  // rounded tip → side: cubic from (0,TIP_Y) up to (1,0)
-  const p0 = new THREE.Vector2(0, TIP_Y);
-  const p1 = new THREE.Vector2(TIP_X, TIP_Y + NEAR_TIP);
+  // blunt tip: a circular cap the sides meet tangentially
+  const capY = TIP_Y + SPOT_TIP_R;
+  for (let i = 0; i <= 14; i++) {
+    const a = (i / 14) * TIP_SWEEP;
+    pts.push(
+      new THREE.Vector2(
+        SPOT_TIP_R * Math.sin(a),
+        capY - SPOT_TIP_R * Math.cos(a),
+      ),
+    );
+  }
+  // cap → equator: one cubic, leaving the cap along its tangent
+  const p0 = pts[pts.length - 1].clone();
+  const p1 = new THREE.Vector2(
+    p0.x + NEAR_TIP * Math.cos(TIP_SWEEP),
+    p0.y + NEAR_TIP * Math.sin(TIP_SWEEP),
+  );
   const p2 = new THREE.Vector2(1, -BULGE);
   const p3 = new THREE.Vector2(1, 0);
   const bez = new THREE.CubicBezierCurve(p0, p1, p2, p3);
-  for (let i = 0; i <= 44; i++) pts.push(bez.getPoint(i / 44));
-  // side → top: quarter circle, angle 0 → 90°
+  for (let i = 1; i <= 52; i++) pts.push(bez.getPoint(i / 52));
+  // equator → top: quarter circle, angle 0 → 90°
   for (let i = 1; i <= 56; i++) {
     const a = (i / 56) * (Math.PI / 2);
     pts.push(new THREE.Vector2(Math.cos(a), Math.sin(a)));
@@ -135,6 +170,7 @@ function makeShadowTexture(ink: string): THREE.CanvasTexture {
 /* ---------- expression poses ---------- */
 type Pose = {
   eyeScale: number; // overall eye size
+  eyeAsym: number; // extra size on the right eye only (curious)
   eyeOpen: number; // vertical openness 0..1
   lidY: number; // lid offset: negative = crescent from below, positive = from above
   lidOn: number; // 0 hidden, 1 shown
@@ -143,106 +179,96 @@ type Pose = {
   roll: number; // head roll (radians)
   pitch: number;
   yaw: number;
-  breath: number; // seconds per breath
+  liftY: number; // held lift as a fraction of the body height (happy)
   sway: number; // sway amplitude (radians)
   swaySpeed: number;
   squash: number; // 0..1: a 2% wide-and-short squash (oops)
   dots: number; // 0..1: the thinking dots are shown
-  smile: number; // 0..1: round eyes give way to ∩ smiling arcs (happy)
+  smile: number; // 0..1: bean eyes give way to ∩ smiling arcs (happy)
+};
+
+const NEUTRAL: Pose = {
+  eyeScale: 1,
+  eyeAsym: 1,
+  eyeOpen: 1,
+  lidY: 0,
+  lidOn: 0,
+  lookX: 0,
+  lookY: 0,
+  roll: 0,
+  pitch: 0,
+  yaw: 0,
+  liftY: 0,
+  sway: 0.018,
+  swaySpeed: 0.55,
+  squash: 0,
+  dots: 0,
+  smile: 0,
 };
 
 const POSES: Record<SpotExpression, Pose> = {
-  idle: {
-    eyeScale: 1,
-    eyeOpen: 1,
-    lidY: 0,
-    lidOn: 0,
-    lookX: 0,
-    lookY: 0,
-    roll: 0,
-    pitch: 0,
-    yaw: 0,
-    breath: 4,
-    sway: 0.018,
-    swaySpeed: 0.55,
-    squash: 0,
-    dots: 0,
-    smile: 0,
-  },
-  // happy: eyes curve into ∩ smiles, the window warms, one soft bounce, then a gentle sway
+  neutral: NEUTRAL,
+  // happy: eyes curve into ∩ smiles, one soft bounce, then a held 3% lift
   happy: {
-    eyeScale: 1,
-    eyeOpen: 1,
-    lidY: 0,
-    lidOn: 0,
-    lookX: 0,
-    lookY: 0,
-    roll: 0,
+    ...NEUTRAL,
     pitch: -0.03,
-    yaw: 0,
-    breath: 3.6,
+    liftY: 0.03,
     sway: 0.026,
     swaySpeed: 0.5,
-    squash: 0,
-    dots: 0,
     smile: 1,
   },
-  sleepy: {
-    eyeScale: 1,
-    eyeOpen: 0.6,
-    lidY: 0.078,
-    lidOn: 1,
-    lookX: 0,
-    lookY: -0.05,
-    roll: 0.09,
-    pitch: 0.06,
-    yaw: 0,
-    breath: 6.5,
-    sway: 0.012,
-    swaySpeed: 0.35,
-    squash: 0,
-    dots: 0,
-    smile: 0,
-  },
-  // oops: round, slightly bigger eyes, an 8° tilt that settles softly, a 2% squash
-  oops: {
-    eyeScale: 1.3,
-    eyeOpen: 1,
-    lidY: 0,
-    lidOn: 0,
-    lookX: 0,
-    lookY: 0.02,
-    roll: -0.15,
-    pitch: -0.06,
-    yaw: 0.05,
-    breath: 3.4,
-    sway: 0.008,
-    swaySpeed: 0.8,
-    squash: 1,
-    dots: 0,
-    smile: 0,
+  // curious: a 10° tilt with the raised eye a quarter larger
+  curious: {
+    ...NEUTRAL,
+    eyeAsym: 1.25,
+    lookX: 0.05,
+    lookY: 0.06,
+    roll: 0.175,
+    pitch: -0.02,
+    yaw: 0.04,
+    sway: 0.016,
+    swaySpeed: 0.45,
   },
   // thinking: eyes drift up-right, a 6° tilt the other way, three thought dots above-right
   thinking: {
-    eyeScale: 1,
-    eyeOpen: 1,
-    lidY: 0,
-    lidOn: 0,
+    ...NEUTRAL,
     lookX: 0.16,
     lookY: 0.2,
     roll: 0.105,
     pitch: -0.05,
     yaw: -0.06,
-    breath: 4.5,
     sway: 0.02,
     swaySpeed: 0.3,
-    squash: 0,
     dots: 1,
-    smile: 0,
+  },
+  // sleepy: thin lines and a 5° lean
+  sleepy: {
+    ...NEUTRAL,
+    eyeOpen: 0.6,
+    lidY: 0.078,
+    lidOn: 1,
+    lookY: -0.05,
+    roll: 0.0873,
+    pitch: 0.06,
+    sway: 0.012,
+    swaySpeed: 0.35,
+  },
+  // oops: small dots, a 15° tilt that settles softly, a 2% squash
+  oops: {
+    ...NEUTRAL,
+    eyeScale: 0.85,
+    eyeOpen: 1,
+    lookY: 0.02,
+    roll: -0.262,
+    pitch: -0.06,
+    yaw: 0.05,
+    sway: 0.008,
+    swaySpeed: 0.8,
+    squash: 1,
   },
 };
 
-/* thinking dots: a trail above-right of the head, small → medium → large (rig space, before the thinking shrink) */
+/* thinking dots: a trail above-right of the head, small → medium → large */
 const THINK_DOTS: {
   pos: [number, number, number];
   r: number;
@@ -252,21 +278,38 @@ const THINK_DOTS: {
   { pos: [0.94, 1.2, 0.25], r: 0.105, delay: 0.14 },
   { pos: [1.22, 1.46, 0.2], r: 0.15, delay: 0.28 },
 ];
-const THINK_SHRINK = 0.86; // the whole figure scales down (anchored at its tip) while thinking so the dots keep clear of the box edge
 
 /* ---------- materials ---------- */
+/**
+ * The clay reads as a soft subsurface by letting the emissive rise toward the
+ * silhouette instead of sitting flat across the whole body: a fresnel term
+ * multiplied into totalEmissiveRadiance, so the rim glows and the lit face
+ * stays matte.
+ */
+function clayFresnel(shader: { fragmentShader: string }) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <emissivemap_fragment>",
+    `#include <emissivemap_fragment>
+     float hsFresnel = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.2 );
+     totalEmissiveRadiance *= mix( 0.35, 1.7, hsFresnel );`,
+  );
+}
+const clayCacheKey = () => "hs-spot-clay";
+
 function ClayMaterial({ tokens }: { tokens: SpotTokens }) {
   return (
     <meshPhysicalMaterial
       color={tokens.cream}
-      roughness={0.86}
+      roughness={0.85}
       metalness={0}
       clearcoat={0}
       sheen={0.45}
       sheenRoughness={0.85}
       sheenColor="#ffffff"
       emissive={tokens.cream}
-      emissiveIntensity={tokens.isDark ? 0.09 : 0.05}
+      emissiveIntensity={tokens.isDark ? 0.16 : 0.1}
+      onBeforeCompile={clayFresnel}
+      customProgramCacheKey={clayCacheKey}
     />
   );
 }
@@ -276,21 +319,26 @@ type RigProps = {
   expression: SpotExpression;
   follow: boolean;
   still: boolean;
+  windowTint?: string;
   tokens: SpotTokens;
   hostRef: RefObject<HTMLDivElement | null>;
 };
 
-function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
+function SpotRig({
+  expression,
+  follow,
+  still,
+  windowTint,
+  tokens,
+  hostRef,
+}: RigProps) {
   const body = useRef<THREE.Group>(null);
   const breathGroup = useRef<THREE.Group>(null);
   const eyeRig = useRef<THREE.Group>(null);
   const eyes = useRef<(THREE.Mesh | null)[]>([null, null]);
   const lids = useRef<(THREE.Mesh | null)[]>([null, null]);
   const smiles = useRef<(THREE.Group | null)[]>([null, null]);
-  const windowMat = useRef<THREE.MeshStandardMaterial>(null);
-  const windowLight = useRef<THREE.PointLight>(null);
   const shadow = useRef<THREE.Mesh>(null);
-  const stage = useRef<THREE.Group>(null);
   const dots = useRef<(THREE.Mesh | null)[]>([null, null, null]);
 
   const geometry = useMemo(() => buildBody(), []);
@@ -300,6 +348,9 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
 
   const shadowTex = useMemo(() => makeShadowTexture(tokens.ink), [tokens.ink]);
   useEffect(() => () => shadowTex.dispose(), [shadowTex]);
+
+  // the window glow: the mode's second accent unless a composite overrides it
+  const glow = windowTint ?? tokens.accent2;
 
   const eyeQuats = useMemo(
     () =>
@@ -322,8 +373,8 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
   // All animation state lives here; nothing in React state.
   const anim = useRef({
     t: 0,
-    expr: "idle" as SpotExpression,
-    pose: { ...POSES.idle },
+    expr: "neutral" as SpotExpression,
+    pose: { ...NEUTRAL },
     pointer: new THREE.Vector2(),
     pointerTarget: new THREE.Vector2(),
     nextBlink: 2.2,
@@ -386,6 +437,7 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
     if (!still) a.t += dt;
     const p = a.pose;
     p.eyeScale += (target.eyeScale - p.eyeScale) * k;
+    p.eyeAsym += (target.eyeAsym - p.eyeAsym) * k;
     p.eyeOpen += (target.eyeOpen - p.eyeOpen) * k;
     p.lidY += (target.lidY - p.lidY) * k;
     p.lidOn += (target.lidOn - p.lidOn) * k;
@@ -393,7 +445,7 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
     p.lookY += (target.lookY - p.lookY) * k;
     p.pitch += (target.pitch - p.pitch) * k;
     p.yaw += (target.yaw - p.yaw) * k;
-    p.breath += (target.breath - p.breath) * k;
+    p.liftY += (target.liftY - p.liftY) * k;
     p.sway += (target.sway - p.sway) * k;
     p.swaySpeed += (target.swaySpeed - p.swaySpeed) * k;
     p.squash += (target.squash - p.squash) * k;
@@ -419,13 +471,13 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
       a.bounceY += a.bounceV * dt;
     }
 
-    // breathing + sway
+    // breathing (one 4 s sine, every expression) + sway
     const breathe = still
       ? 0.015
-      : 0.015 + 0.015 * Math.sin((a.t / p.breath) * Math.PI * 2);
+      : 0.015 + 0.015 * Math.sin((a.t / BREATH_S) * Math.PI * 2);
     const sway = still ? 0 : Math.sin(a.t * p.swaySpeed * Math.PI * 2) * p.sway;
 
-    // blink
+    // blink: every 4–7 s, in every expression
     let blink = 0;
     if (!still) {
       if (a.blinkStart < 0 && a.t >= a.nextBlink) {
@@ -436,25 +488,23 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
         const ph = (a.t - a.blinkStart) / a.blinkDur;
         if (ph >= 1) {
           a.blinkStart = -1;
-          const gap =
-            a.expr === "sleepy"
-              ? 2.2 + Math.random() * 2
-              : 3 + Math.random() * 3;
-          a.nextBlink = a.t + gap;
+          a.nextBlink = a.t + 4 + Math.random() * 3;
         } else {
           blink = Math.sin(ph * Math.PI);
         }
       }
     }
 
+    const roll = p.roll + sway;
+    const lift = a.bounceY * 0.22 + p.liftY * BODY_H;
     const b = body.current;
     if (b) {
       b.rotation.set(
         p.pitch - a.pointer.y * 0.14,
         p.yaw + a.pointer.x * 0.22,
-        p.roll + sway,
+        roll,
       );
-      b.position.y = a.bounceY * 0.22;
+      b.position.y = lift;
     }
     const bg = breathGroup.current;
     if (bg) {
@@ -464,12 +514,6 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
         s * (1 - 0.02 * p.squash),
         s * (1 + 0.01 * p.squash),
       );
-    }
-    const st = stage.current;
-    if (st) {
-      const s = 1 - (1 - THINK_SHRINK) * p.dots;
-      st.scale.set(s, s, s);
-      st.position.y = TIP_Y * (1 - s); // keep the tip on the ground while the figure shrinks
     }
     // thinking dots: pop in one after another, then bob gently out of step with each other
     for (let i = 0; i < THINK_DOTS.length; i++) {
@@ -506,18 +550,19 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
     }
     const open = Math.max(0.06, p.eyeOpen * (1 - 0.94 * blink));
     const sm = Math.min(1, Math.max(0, p.smile));
-    const round = 1 - sm; // the round eye gives way to the smile arc
+    const round = 1 - sm; // the bean eye gives way to the smile arc
     for (let i = 0; i < 2; i++) {
+      const asym = i === 1 ? p.eyeAsym : 1; // curious opens the raised eye
       const e = eyes.current[i];
       if (e) {
-        const rs = Math.max(0.0001, round);
-        e.scale.set(p.eyeScale * rs, p.eyeScale * open * rs, 0.42 * rs);
+        const rs = Math.max(0.0001, round) * p.eyeScale * asym;
+        e.scale.set(rs, rs * EYE_TALL * open, EYE_FLAT * Math.max(0.0001, round));
         e.visible = round > 0.002;
       }
       const l = lids.current[i];
       if (l) {
-        const ls = p.lidOn * (1 - blink) * round;
-        l.scale.set(ls, ls, ls * 0.3);
+        const ls = p.lidOn * (1 - blink) * round * asym;
+        l.scale.set(ls, ls * EYE_TALL, ls * 0.3);
         l.position.y = p.lidY * p.eyeScale;
       }
       const s = smiles.current[i];
@@ -528,15 +573,12 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
         s.visible = sm > 0.002;
       }
     }
-    // the window warms a touch (+15 %) while smiling
-    const wm = windowMat.current;
-    if (wm) wm.emissiveIntensity = (tokens.isDark ? 0.45 : 0.28) * (1 + 0.15 * sm);
-    const wl = windowLight.current;
-    if (wl) wl.intensity = (tokens.isDark ? 0.35 : 0.18) * (1 + 0.15 * sm);
     const sh = shadow.current;
     if (sh) {
-      const ss = (1 + breathe * 0.6) * (1 - Math.max(0, a.bounceY) * 0.35);
+      const ss = (1 + breathe * 0.6) * (1 - Math.max(0, lift) * 0.55);
       sh.scale.set(ss, ss, 1);
+      // stay under the tip when Spot leans, so the light direction still reads
+      sh.position.x = -TIP_Y * Math.sin(roll);
       (sh.material as THREE.MeshBasicMaterial).opacity = tokens.isDark
         ? 0.55
         : 0.8;
@@ -547,7 +589,7 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
   const lightRim = tokens.isDark ? 1.5 : 1.0;
 
   return (
-    <group position={[0, 0.28, 0]}>
+    <group position={[0, SPOT_LIFT, 0]}>
       {/* soft top light, a fill from the front, a cool rim from lower-left */}
       <hemisphereLight
         args={[
@@ -572,131 +614,129 @@ function SpotRig({ expression, follow, still, tokens, hostRef }: RigProps) {
         color="#cfd9e6"
       />
 
-      <group ref={stage}>
-        <group ref={body}>
-          <group ref={breathGroup}>
-            <mesh geometry={geometry} castShadow={false} receiveShadow={false}>
-              <ClayMaterial tokens={tokens} />
-            </mesh>
+      <group ref={body}>
+        <group ref={breathGroup}>
+          <mesh geometry={geometry} castShadow={false} receiveShadow={false}>
+            <ClayMaterial tokens={tokens} />
+          </mesh>
 
-            {/* the window: a softly lit disc at the floor of the dent + a whisper of spill onto the lip */}
-            <mesh position={windowPos} quaternion={windowQuat}>
-              <circleGeometry args={[WINDOW_R, 48]} />
-              <meshStandardMaterial
-                ref={windowMat}
-                color={tokens.accent2}
-                emissive={tokens.accent2}
-                emissiveIntensity={tokens.isDark ? 0.45 : 0.28}
-                roughness={0.55}
-                metalness={0}
-              />
-            </mesh>
-            <pointLight
-              ref={windowLight}
-              position={windowLightPos}
-              color={tokens.accent2}
-              intensity={tokens.isDark ? 0.35 : 0.18}
-              distance={0.75}
-              decay={2}
+          {/* the window: a softly lit disc at the floor of the dent + a whisper of
+              spill onto the lip. Its brightness never moves with the pose or the breath. */}
+          <mesh position={windowPos} quaternion={windowQuat}>
+            <circleGeometry args={[WINDOW_R, 48]} />
+            <meshStandardMaterial
+              color={glow}
+              emissive={glow}
+              emissiveIntensity={tokens.isDark ? 0.45 : 0.28}
+              roughness={0.55}
+              metalness={0}
             />
+          </mesh>
+          <pointLight
+            position={windowLightPos}
+            color={glow}
+            intensity={tokens.isDark ? 0.35 : 0.18}
+            distance={0.75}
+            decay={2}
+          />
 
-            {/* eyes ride on a rig so they slide across the surface together */}
-            <group ref={eyeRig}>
-              {EYE_DIRS.map((d, i) => (
-                <group
-                  key={i}
-                  position={d.clone().multiplyScalar(0.982)}
-                  quaternion={eyeQuats[i]}
+          {/* eyes ride on a rig so they slide across the surface together */}
+          <group ref={eyeRig}>
+            {EYE_DIRS.map((d, i) => (
+              <group
+                key={i}
+                position={d.clone().multiplyScalar(EYE_DIST)}
+                quaternion={eyeQuats[i]}
+              >
+                <mesh
+                  ref={(m) => {
+                    eyes.current[i] = m;
+                  }}
+                  rotation={[0, 0, i === 0 ? -EYE_ROLL : EYE_ROLL]}
                 >
-                  <mesh
-                    ref={(m) => {
-                      eyes.current[i] = m;
-                    }}
-                  >
-                    <sphereGeometry args={[EYE_R, 40, 28]} />
-                    <meshStandardMaterial
-                      color={tokens.charcoal}
-                      roughness={0.55}
-                      metalness={0}
-                    />
-                  </mesh>
-                  {/* body-coloured lid that carves a crescent (happy) or a half-close (sleepy) */}
-                  <mesh
-                    ref={(m) => {
-                      lids.current[i] = m;
-                    }}
-                    position={[0, 0, 0.026]}
-                    scale={[0, 0, 0]}
-                  >
-                    <sphereGeometry args={[EYE_R * 1.12, 40, 28]} />
-                    <ClayMaterial tokens={tokens} />
-                  </mesh>
-                  {/* happy: a thick charcoal ∩ stroke with round ends, in place of the round eye */}
-                  <group
-                    ref={(g) => {
-                      smiles.current[i] = g;
-                    }}
-                    position={[0, SMILE_CY + SMILE_H * 0.5, 0]}
-                    scale={[0.0001, 0.0001, 0.0001]}
-                    visible={false}
-                  >
-                    <group position={[0, -(SMILE_CY + SMILE_H * 0.5), 0]}>
-                      <mesh geometry={smile.tube}>
+                  <sphereGeometry args={[EYE_R, 40, 28]} />
+                  <meshStandardMaterial
+                    color={tokens.eye}
+                    roughness={0.55}
+                    metalness={0}
+                  />
+                </mesh>
+                {/* body-coloured lid that carves a crescent (happy) or a half-close (sleepy) */}
+                <mesh
+                  ref={(m) => {
+                    lids.current[i] = m;
+                  }}
+                  position={[0, 0, 0.026]}
+                  scale={[0, 0, 0]}
+                >
+                  <sphereGeometry args={[EYE_R * 1.12, 40, 28]} />
+                  <ClayMaterial tokens={tokens} />
+                </mesh>
+                {/* happy: a thick charcoal ∩ stroke with round ends, in place of the bean */}
+                <group
+                  ref={(g) => {
+                    smiles.current[i] = g;
+                  }}
+                  position={[0, SMILE_CY + SMILE_H * 0.5, 0]}
+                  scale={[0.0001, 0.0001, 0.0001]}
+                  visible={false}
+                >
+                  <group position={[0, -(SMILE_CY + SMILE_H * 0.5), 0]}>
+                    <mesh geometry={smile.tube}>
+                      <meshStandardMaterial
+                        color={tokens.eye}
+                        roughness={0.55}
+                        metalness={0}
+                      />
+                    </mesh>
+                    {smile.ends.map((p, j) => (
+                      <mesh key={j} position={p}>
+                        <sphereGeometry args={[SMILE_R, 20, 14]} />
                         <meshStandardMaterial
-                          color={tokens.charcoal}
+                          color={tokens.eye}
                           roughness={0.55}
                           metalness={0}
                         />
                       </mesh>
-                      {smile.ends.map((p, j) => (
-                        <mesh key={j} position={p}>
-                          <sphereGeometry args={[SMILE_R, 20, 14]} />
-                          <meshStandardMaterial
-                            color={tokens.charcoal}
-                            roughness={0.55}
-                            metalness={0}
-                          />
-                        </mesh>
-                      ))}
-                    </group>
+                    ))}
                   </group>
                 </group>
-              ))}
-            </group>
+              </group>
+            ))}
           </group>
         </group>
-
-        {/* thinking dots: three clay beads, not attached to the head so they never tilt with it */}
-        {THINK_DOTS.map((d, i) => (
-          <mesh
-            key={i}
-            ref={(m) => {
-              dots.current[i] = m;
-            }}
-            position={d.pos}
-            scale={[0.0001, 0.0001, 0.0001]}
-            visible={false}
-          >
-            <sphereGeometry args={[d.r, 32, 24]} />
-            <ClayMaterial tokens={tokens} />
-          </mesh>
-        ))}
-
-        {/* contact shadow */}
-        <mesh
-          ref={shadow}
-          position={[0, TIP_Y - 0.06, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-        >
-          <planeGeometry args={[2.3, 1.15]} />
-          <meshBasicMaterial
-            map={shadowTex}
-            transparent
-            depthWrite={false}
-            toneMapped={false}
-          />
-        </mesh>
       </group>
+
+      {/* thinking dots: three clay beads, not attached to the head so they never tilt with it */}
+      {THINK_DOTS.map((d, i) => (
+        <mesh
+          key={i}
+          ref={(m) => {
+            dots.current[i] = m;
+          }}
+          position={d.pos}
+          scale={[0.0001, 0.0001, 0.0001]}
+          visible={false}
+        >
+          <sphereGeometry args={[d.r, 32, 24]} />
+          <ClayMaterial tokens={tokens} />
+        </mesh>
+      ))}
+
+      {/* contact shadow */}
+      <mesh
+        ref={shadow}
+        position={[0, TIP_Y - 0.05, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      >
+        <planeGeometry args={[1.9, 0.95]} />
+        <meshBasicMaterial
+          map={shadowTex}
+          transparent
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
     </group>
   );
 }
@@ -710,6 +750,8 @@ export type SpotCanvasProps = {
   still: boolean;
   /** false when scrolled off screen: stop the render loop */
   active: boolean;
+  /** overrides the window glow colour, whatever mode the page is in */
+  windowTint?: string;
   hostRef: RefObject<HTMLDivElement | null>;
 };
 
@@ -719,6 +761,7 @@ export default function SpotCanvas({
   follow,
   still,
   active,
+  windowTint,
   hostRef,
 }: SpotCanvasProps) {
   const tokens = useSpotTokens();
@@ -726,10 +769,10 @@ export default function SpotCanvas({
   return (
     <Canvas
       frameloop={frameloop}
-      dpr={[1, 1.5]}
+      dpr={[1, 2]}
       flat
       gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
-      camera={{ fov: 30, position: [0, 0.1, 7.4], near: 0.5, far: 20 }}
+      camera={{ fov: CAM_FOV, position: [0, 0, CAM_Z], near: 0.5, far: CAM_Z + 8 }}
       style={{
         width: size,
         height: size,
@@ -742,6 +785,7 @@ export default function SpotCanvas({
         expression={expression}
         follow={follow}
         still={still}
+        windowTint={windowTint}
         tokens={tokens}
         hostRef={hostRef}
       />

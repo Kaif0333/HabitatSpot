@@ -42,3 +42,8 @@ next-env.d.ts
 
 # Python
 __pycache__/
+
+# gate output (scripts/shots.mjs, scripts/audit.mjs)
+/reports/
+/shots/
+/audit/

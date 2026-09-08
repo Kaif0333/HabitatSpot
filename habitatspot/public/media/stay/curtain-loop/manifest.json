@@ -62,5 +62,10 @@
   "av1": "libaom-av1",
   "budgetBytes": 1572864,
   "overBudget": [],
-  "generatedAt": "2026-09-01T06:47:11Z"
+  "generatedAt": "2026-09-01T06:47:11Z",
+  "pair": {
+    "role": "desktop",
+    "desktop": "/media/stay/curtain-loop",
+    "mobile": "/media/stay/curtain-loop-9x16"
+  }
 }

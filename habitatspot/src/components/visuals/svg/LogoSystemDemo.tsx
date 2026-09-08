@@ -1,4 +1,4 @@
-import { Favicon, LogoMark, Wordmark } from "./LogoMark";
+import { Favicon, LOGO_CHARCOAL, LOGO_WHITE, LogoMark, Wordmark } from "./LogoMark";
 
 /** Gallery stage for the logo system: tints, wordmark and favicon sizes. */
 export function LogoSystemDemo() {
@@ -8,10 +8,12 @@ export function LogoSystemDemo() {
         <Tile label="Mode accent" className="bg-hs-surface border border-hs-line text-hs-accent">
           <LogoMark size={56} title="HabitatSpot mark, accent" />
         </Tile>
-        <Tile label="Charcoal" className="bg-(--hs-cream) text-(--hs-charcoal)">
+        {/* The mono mark is the logo card's #2B2B2B — the same fill the tab icon
+            and the ICO carry, so this tile and the favicon strip below match. */}
+        <Tile label="Charcoal" className="bg-(--hs-cream)" style={{ color: LOGO_CHARCOAL }}>
           <LogoMark size={56} title="HabitatSpot mark, charcoal" />
         </Tile>
-        <Tile label="White on contrast" className="text-white" style={{ background: "var(--hs-charcoal)" }}>
+        <Tile label="White on contrast" style={{ background: "var(--hs-charcoal)", color: LOGO_WHITE }}>
           <LogoMark size={56} title="HabitatSpot mark, white" />
         </Tile>
       </div>
@@ -20,15 +22,37 @@ export function LogoSystemDemo() {
         <Wordmark size={32} />
       </div>
 
-      <div className="flex items-end gap-5 rounded-2xl border border-hs-line bg-hs-surface px-5 py-3 text-(--hs-charcoal) dark:text-white">
-        {[16, 32, 48].map((s) => (
-          <div key={s} className="flex flex-col items-center gap-2">
-            <Favicon size={s} title={`Favicon ${s} px`} />
-            <span className="hs-tabular text-[11px] text-hs-muted">{s}</span>
-          </div>
-        ))}
-        <span className="pb-4 text-[11px] text-hs-muted">favicon</span>
+      {/* The card's two test grounds: cream and cobalt, charcoal mark then white mark. */}
+      <div className="flex flex-wrap items-start justify-center gap-4">
+        <FaviconStrip
+          note="on cream"
+          style={{ background: "#faf6f0", color: LOGO_CHARCOAL }} /* the card's fixed cream test ground, in both themes */
+          className="border border-hs-line"
+        />
+        <FaviconStrip note="on cobalt" style={{ background: "var(--hs-here)", color: LOGO_WHITE }} />
       </div>
+    </div>
+  );
+}
+
+function FaviconStrip({
+  note,
+  className = "",
+  style,
+}: {
+  note: string;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <div className={`flex items-end gap-5 rounded-2xl px-5 py-3 ${className}`} style={style}>
+      {[16, 32, 48].map((s) => (
+        <div key={s} className="flex flex-col items-center gap-2">
+          <Favicon size={s} title={`Favicon ${s} px ${note}`} />
+          <span className="hs-tabular text-[12px]">{s}</span>
+        </div>
+      ))}
+      <span className="pb-4 text-[12px]">{note}</span>
     </div>
   );
 }

@@ -3,16 +3,23 @@
  * headwear silhouette (short crop, bun, curls, headscarf, cap, long hair,
  * beard, turban), drawn as plain filled shapes on a 32-unit grid.
  *
- * Colour comes only from tokens. The tile is --hs-accent-soft or --hs-ground-2
- * (alternating by seed). The whole figure is --hs-ink-2: hair, headwear and
- * shoulders at 85 %, the face at 70 %, so the face reads as the lit part of a
- * single clay material inside darker hair. One hair-thin white line on the
- * crown gives the clay light. No strokes on the shapes, no faces.
+ * Colour comes only from the eight LOCKED avatar tints, never from the mode:
+ * an avatar looks the same in Stay, Buy and Jobs, and the same in light and
+ * dark, because it is a clay object rather than a piece of UI. The head tint
+ * is picked from the hash; hair, headwear and shoulders carry it at 85 % and
+ * the face at 70 %, so the face reads as the lit part of one clay material.
+ * A hair-thin white line on the crown and a soft rim shadow lower-left give
+ * the clay its light. No strokes on the shapes, no faces.
+ *
+ * Tile pairing (measured, figure at 85 % over the tile):
+ *   cream 9.8 · ivory 8.7 · stone 7.4 · cool grey 8.8 · sage 5.0 ·
+ *   olive 3.2 · terracotta 3.1 on the charcoal tile, and charcoal 8.3 on the
+ *   cream tile. Every silhouette therefore clears 3:1 against its own tile.
  *
  * Nothing needs clipping: the shoulders and the headscarf end on an arc of
  * the tile circle itself, so there are no clipPaths or ids to collide.
  *
- * The variant and tile are picked deterministically from a hash of the seed
+ * The variant and the tint are picked deterministically from a hash of the seed
  * (name or user id), so the same person always gets the same avatar.
  */
 
@@ -24,8 +31,26 @@ export function hashSeed(seed: string): number {
 }
 
 const TILE_R = 16;
-const FIGURE_OPACITY = 0.85; // hair, headwear, shoulders -> 0.85 of ink-2
-const FACE_OPACITY = 0.82; // inside the group -> 0.85 * 0.82 = 0.70 of ink-2
+const FIGURE_OPACITY = 0.85; // hair, headwear, shoulders -> 0.85 of the tint
+const FACE_OPACITY = 0.82; // inside the group -> 0.85 * 0.82 = 0.70 of the tint
+
+/** The eight locked tints, each with the tile that keeps it above 3:1. */
+type Tint = { name: string; head: string; tile: string };
+
+const CHARCOAL_TILE = "var(--hs-avatar-charcoal)";
+const CREAM_TILE = "var(--hs-avatar-cream)";
+
+const TINTS: Tint[] = [
+  { name: "cream", head: "var(--hs-avatar-cream)", tile: CHARCOAL_TILE },
+  { name: "ivory", head: "var(--hs-avatar-ivory)", tile: CHARCOAL_TILE },
+  { name: "stone", head: "var(--hs-avatar-stone)", tile: CHARCOAL_TILE },
+  { name: "sage", head: "var(--hs-avatar-sage)", tile: CHARCOAL_TILE },
+  { name: "olive", head: "var(--hs-avatar-olive)", tile: CHARCOAL_TILE },
+  { name: "terracotta", head: "var(--hs-avatar-terracotta)", tile: CHARCOAL_TILE },
+  { name: "cool grey", head: "var(--hs-avatar-cool-grey)", tile: CHARCOAL_TILE },
+  // The one dark tint flips the pairing so the head still reads off its tile.
+  { name: "charcoal", head: "var(--hs-avatar-charcoal)", tile: CREAM_TILE },
+];
 
 type Circle = [cx: number, cy: number, r: number];
 
@@ -43,6 +68,8 @@ type Variant = {
   shoulders?: number;
   /** the crown light: a circle whose upper arc is traced, or a custom path */
   crown: Circle | string;
+  /** the head mass the lower-left rim shadow follows */
+  rim: Circle;
 };
 
 /** Shoulders: a soft dome that meets the tile circle and follows it round the bottom. */
@@ -65,6 +92,16 @@ function crownPath(crown: Circle | string): string {
   return `M${(cx - dx).toFixed(2)} ${(cy - dy).toFixed(2)}A${R.toFixed(2)} ${R.toFixed(2)} 0 0 1 ${(cx + dx).toFixed(2)} ${(cy - dy).toFixed(2)}`;
 }
 
+/** The rim shadow: the opposite quarter, 110deg to 200deg, 0.6 units inside the edge. */
+function rimPath([cx, cy, r]: Circle): string {
+  const R = r - 0.6;
+  const at = (deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return `${(cx + R * Math.cos(a)).toFixed(2)} ${(cy + R * Math.sin(a)).toFixed(2)}`;
+  };
+  return `M${at(110)}A${R.toFixed(2)} ${R.toFixed(2)} 0 0 1 ${at(200)}`;
+}
+
 // 32 x 32 grid, figure centred on x = 16, tile is the circle (16, 16, 16).
 const VARIANTS: Variant[] = [
   {
@@ -73,6 +110,7 @@ const VARIANTS: Variant[] = [
     hair: ["M9.9 13.1C9.9 8.2 12.4 6.3 16 6.3C19.6 6.3 22.1 8.2 22.1 13.1C22.1 11.3 19.8 10.1 16 10.1C12.2 10.1 9.9 11.3 9.9 13.1Z"],
     shoulders: 21.6,
     crown: [16, 12.4, 6.1],
+    rim: [16, 12.8, 5.9],
   },
   {
     name: "bun",
@@ -81,6 +119,7 @@ const VARIANTS: Variant[] = [
     knots: [[16, 5.4, 2.7]],
     shoulders: 22,
     crown: [16, 5.4, 2.7],
+    rim: [16, 13.2, 5.6],
   },
   {
     name: "curls",
@@ -97,6 +136,7 @@ const VARIANTS: Variant[] = [
     ],
     shoulders: 22.2,
     crown: [16, 6.4, 3.1],
+    rim: [16, 13.4, 5.4],
   },
   {
     name: "headscarf",
@@ -107,6 +147,7 @@ const VARIANTS: Variant[] = [
     ],
     faceOnTop: true,
     crown: [16, 12.6, 7.4],
+    rim: [16, 12.9, 7.3],
   },
   {
     name: "cap",
@@ -117,6 +158,7 @@ const VARIANTS: Variant[] = [
     ],
     shoulders: 21.8,
     crown: [16, 13, 6.4],
+    rim: [16, 13.6, 5.7],
   },
   {
     name: "long hair",
@@ -125,6 +167,7 @@ const VARIANTS: Variant[] = [
     hair: ["M8.6 24.2V13.2C8.6 8.4 11.4 5.7 16 5.7C20.6 5.7 23.4 8.4 23.4 13.2V24.2H20.6V13.4C20.6 10.9 18.8 9.6 16 9.6C13.2 9.6 11.4 10.9 11.4 13.4V24.2Z"],
     shoulders: 21.6,
     crown: [16, 12.9, 7.2],
+    rim: [16, 13.2, 7.1],
   },
   {
     name: "beard",
@@ -133,6 +176,7 @@ const VARIANTS: Variant[] = [
     hair: ["M10.2 12.6C9.8 18.4 12.2 21 16 21C19.8 21 22.2 18.4 21.8 12.6C21.4 15.2 19.2 16.2 16 16.2C12.8 16.2 10.6 15.2 10.2 12.6Z"],
     shoulders: 23.4,
     crown: [16, 12, 5.6],
+    rim: [16, 13.4, 6.1],
   },
   {
     name: "turban",
@@ -144,6 +188,7 @@ const VARIANTS: Variant[] = [
     shoulders: 22.4,
     // The light follows the wrap instead of the crown.
     crown: "M11.2 11C11.8 8.2 14 6.3 17.6 5.8",
+    rim: [16, 14, 5.4],
   },
 ];
 
@@ -160,7 +205,8 @@ export function DefaultAvatar({
 }) {
   const h = hashSeed(seed);
   const v = VARIANTS[h % VARIANTS.length];
-  const tile = (h >> 3) & 1 ? "var(--hs-ground-2)" : "var(--hs-accent-soft)";
+  // A second digit of the same hash, so silhouette and tint are not locked together.
+  const t = TINTS[Math.floor(h / VARIANTS.length) % TINTS.length];
   const [fx, fy, frx, fry] = v.face;
   const face = <ellipse cx={fx} cy={fy} rx={frx} ry={fry} fillOpacity={FACE_OPACITY} />;
 
@@ -174,9 +220,10 @@ export function DefaultAvatar({
       aria-hidden={label ? undefined : true}
       className={className}
       data-avatar={v.name}
+      data-avatar-tint={t.name}
     >
-      <circle cx={TILE_R} cy={TILE_R} r={TILE_R} fill={tile} />
-      <g fill="var(--hs-ink-2)" opacity={FIGURE_OPACITY}>
+      <circle cx={TILE_R} cy={TILE_R} r={TILE_R} fill={t.tile} />
+      <g fill={t.head} opacity={FIGURE_OPACITY}>
         {v.shoulders !== undefined ? <path d={shouldersPath(v.shoulders)} /> : null}
         {v.faceOnTop ? null : face}
         {v.hair.map((d) => (
@@ -187,6 +234,16 @@ export function DefaultAvatar({
         ))}
         {v.faceOnTop ? face : null}
       </g>
+      {/* clay light: highlight top-right on the crown, rim shadow lower-left */}
+      <path
+        d={rimPath(v.rim)}
+        fill="none"
+        stroke="var(--hs-charcoal)"
+        strokeOpacity={0.22}
+        strokeWidth={1.4}
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
       <path
         d={crownPath(v.crown)}
         fill="none"
@@ -203,10 +260,18 @@ export function DefaultAvatar({
 // Names chosen so the eight variants all appear once (the hash decides, not the order).
 const DEMO_NAMES = ["Aarav", "Nila", "Riya", "Zara", "Imran", "Tara", "Kabir", "Ravi Kumar"];
 
-/** Gallery stage: the eight variants at 56 with names, then the same eight at 40 and 32. */
+/** Gallery stage: the full 32-128 px range; the 32 px row is the judging row. */
 export function DefaultAvatars() {
   return (
     <div className="flex flex-col items-center gap-6">
+      <div className="flex flex-wrap justify-center gap-4">
+        {DEMO_NAMES.slice(0, 4).map((n) => (
+          <div key={n} className="flex flex-col items-center gap-1.5">
+            <DefaultAvatar seed={n} size={128} label={`Default avatar for ${n}`} />
+            <span className="text-[11px] text-hs-muted">{n}</span>
+          </div>
+        ))}
+      </div>
       <div className="flex flex-wrap justify-center gap-4">
         {DEMO_NAMES.map((n) => (
           <div key={n} className="flex flex-col items-center gap-1.5">
@@ -218,6 +283,11 @@ export function DefaultAvatars() {
       <div className="flex flex-col items-center gap-3">
         <div className="flex gap-2.5">
           {DEMO_NAMES.map((n) => (
+            <DefaultAvatar key={n} seed={n} size={96} />
+          ))}
+        </div>
+        <div className="flex gap-2.5">
+          {DEMO_NAMES.map((n) => (
             <DefaultAvatar key={n} seed={n} size={40} />
           ))}
         </div>
@@ -227,7 +297,9 @@ export function DefaultAvatars() {
           ))}
         </div>
       </div>
-      <span className="text-[11px] text-hs-muted">Same name, same avatar. Eight heads, no faces; tones follow the mode.</span>
+      <span className="text-[11px] text-hs-muted">
+        Same name, same avatar. Eight heads, eight locked tints; never a mode colour, in light or dark.
+      </span>
     </div>
   );
 }

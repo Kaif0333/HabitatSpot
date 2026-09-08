@@ -6,13 +6,15 @@ import { useEffect, useState } from "react";
  * Reads the brand tokens Spot needs straight from the live CSS variables on
  * <html>, and re-reads them whenever the mode (data-mode) or theme (.dark)
  * changes. Spot never hard-codes a mode colour: the only tint on the mascot is
- * the window glow, which follows --hs-accent-2.
+ * the window glow, which follows --hs-accent-2 (or a windowTint prop).
  */
 export type SpotTokens = {
   accent2: string;
   accentSoft: string;
   cream: string;
   charcoal: string;
+  /** Spot's eyes: locked to --hs-spot-eye, never the mode or the theme */
+  eye: string;
   ground: string;
   ink: string;
   line: string;
@@ -25,6 +27,7 @@ const FALLBACK: SpotTokens = {
   accentSoft: "#fbe9e2",
   cream: "#f5f5f3",
   charcoal: "#1b1a17",
+  eye: "#2b2b2b",
   ground: "#faf6f0",
   ink: "#1b1a17",
   line: "#e6dfd4",
@@ -51,6 +54,7 @@ export function readSpotTokens(): SpotTokens {
     accentSoft: read("--hs-accent-soft", FALLBACK.accentSoft),
     cream: read("--hs-cream", FALLBACK.cream),
     charcoal: read("--hs-charcoal", FALLBACK.charcoal),
+    eye: read("--hs-spot-eye", FALLBACK.eye),
     ground,
     ink: read("--hs-ink", FALLBACK.ink),
     line: read("--hs-line", FALLBACK.line),

@@ -33,6 +33,8 @@ export type MapTokens = {
   line: string;
   charcoal: string;
   cream: string;
+  /** Water, waterways, parks and landcover — one sage in every mode. */
+  sage: string;
   isDark: boolean;
 };
 
@@ -49,6 +51,7 @@ const FALLBACK: MapTokens = {
   line: "#e6dfd4",
   charcoal: "#1b1a17",
   cream: "#f5f5f3",
+  sage: "#9db39a",
   isDark: false,
 };
 
@@ -69,6 +72,7 @@ export function readMapTokens(): MapTokens {
     line: read("--hs-line", FALLBACK.line),
     charcoal: read("--hs-charcoal", FALLBACK.charcoal),
     cream: read("--hs-cream", FALLBACK.cream),
+    sage: read("--hs-sage", FALLBACK.sage),
     isDark: document.documentElement.classList.contains("dark"),
   };
 }
@@ -123,13 +127,6 @@ export function destination(origin: LngLat, distance: number, bearing: number): 
   return [lng + (dLng * 180) / Math.PI, lat + (dLat * 180) / Math.PI];
 }
 
-/** A circle polygon (GeoJSON) of `radius` metres around `center`. */
-export function circlePolygon(center: LngLat, radius: number, steps = 72): GeoJSON.Feature<GeoJSON.Polygon> {
-  const ring: LngLat[] = [];
-  for (let i = 0; i <= steps; i++) ring.push(destination(center, Math.max(radius, 0.01), (i * 360) / steps));
-  return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } };
-}
-
 /** Local flat projection used by the offline placeholders: metres east/north of `center`. */
 export function localOffset(center: LngLat, p: LngLat): { east: number; north: number } {
   const lat0 = (center[1] * Math.PI) / 180;
@@ -138,9 +135,17 @@ export function localOffset(center: LngLat, p: LngLat): { east: number; north: n
   return { east, north };
 }
 
-/** Web-Mercator metres per pixel at a latitude and zoom. */
+/**
+ * Web-Mercator metres per CSS pixel at a latitude and zoom.
+ *
+ * MapLibre's zoom is defined against a **512 px** world tile, not the 256 px
+ * one most Web-Mercator tables assume, so the constant is the equatorial
+ * circumference over 512 (40075016.686 / 512), i.e. half the familiar
+ * 156543.034. Using the 256 px figure drew the offline / no-WebGL boundary at
+ * twice its true size.
+ */
 export function metresPerPixel(lat: number, zoom: number): number {
-  return (156543.03392 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom);
+  return (78271.516964 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom);
 }
 
 /** Shoelace area in square metres of a ring of lng/lat points (small areas). */
@@ -178,8 +183,22 @@ const MAP_STYLES = `
 .hs-map::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
   box-shadow:inset 0 0 0 1px var(--hs-line);transition:box-shadow var(--hs-dur-fast) var(--hs-ease-out)}
 .hs-map:focus-within::after{box-shadow:inset 0 0 0 2px var(--hs-accent-2)}
-.hs-map .maplibregl-marker{will-change:transform}
-.hs-map-credit{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;align-items:center;justify-content:flex-end;gap:6px}
+/* Opt-in edge fade: the map dissolves into the page ground it sits on. A soft
+   dissolve into --hs-ground in both themes, never a photographic vignette, so
+   the middle of the frame is left untouched. */
+.hs-map--fade::after{background:radial-gradient(128% 118% at 50% 50%,transparent 52%,
+  color-mix(in oklab,var(--hs-ground) 55%,transparent) 80%,var(--hs-ground) 100%)}
+/* Markers sit above the grade and vignette layers: a colour grade belongs on the
+   tiles, not on the things we drew on top of them. */
+.hs-map .maplibregl-marker{will-change:transform;z-index:3}
+/* A dot dropped on a map marks a place; it is not a control, so no hover, no cursor.
+   HereDot paints itself in --hs-here (cobalt, the you-are-here marker everywhere
+   else). The neighbourhood card locks this one dot to the mode accent instead, so
+   the token is re-pointed for this subtree only — same dot, one source, no new hex. */
+.hs-map-dot{pointer-events:none;--hs-here:var(--hs-accent)}
+/* The app's own reduced-motion toggle, on top of the OS setting in MapPins. */
+.hs-map [data-hs-still="true"] .hs-pin-ring{animation:none;opacity:.22;transform:scale(.85)}
+.hs-map-credit{position:absolute;right:10px;bottom:10px;z-index:4;display:flex;align-items:center;justify-content:flex-end;gap:6px}
 .hs-map-credit>span{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:10px;line-height:1.2;letter-spacing:.01em;color:var(--hs-muted);
   background:color-mix(in oklab,var(--hs-surface) 90%,transparent);border-radius:999px;padding:4px 0;
   transition:max-width var(--hs-dur-base) var(--hs-ease-out),opacity var(--hs-dur-base) var(--hs-ease-out),padding var(--hs-dur-base) var(--hs-ease-out)}

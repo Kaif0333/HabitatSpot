@@ -1,0 +1,70 @@
+{
+  "name": "terraces-loop",
+  "source": "buy-terraces-loop-16x9-1080p.mp4",
+  "sourceHash": "f965e534195aa59f",
+  "durationSec": 9.96,
+  "fps": 24.1,
+  "loop": "pingpong",
+  "cropPct": 0,
+  "aspect": "1920:1080",
+  "sizes": {
+    "desktop": {
+      "width": 1280,
+      "height": 720
+    },
+    "mobile": {
+      "width": 640,
+      "height": 360
+    }
+  },
+  "files": {
+    "desktop.mp4": {
+      "codec": "h264",
+      "size": "desktop",
+      "bytes": 685252,
+      "type": "video/mp4",
+      "crf": 24
+    },
+    "desktop.av1.mp4": {
+      "codec": "av1",
+      "size": "desktop",
+      "bytes": 204323,
+      "type": "video/mp4; codecs=\"av01.0.05M.08\"",
+      "crf": 38
+    },
+    "mobile.mp4": {
+      "codec": "h264",
+      "size": "mobile",
+      "bytes": 186547,
+      "type": "video/mp4",
+      "crf": 24
+    },
+    "mobile.av1.mp4": {
+      "codec": "av1",
+      "size": "mobile",
+      "bytes": 149411,
+      "type": "video/mp4; codecs=\"av01.0.05M.08\"",
+      "crf": 38
+    },
+    "poster.webp": {
+      "codec": "webp",
+      "size": "desktop",
+      "bytes": 90800,
+      "type": "image/webp"
+    },
+    "poster-mobile.webp": {
+      "codec": "webp",
+      "size": "mobile",
+      "bytes": 32034,
+      "type": "image/webp"
+    }
+  },
+  "posters": {
+    "desktop": "poster.webp",
+    "mobile": "poster-mobile.webp"
+  },
+  "av1": "libaom-av1",
+  "budgetBytes": 1572864,
+  "overBudget": [],
+  "generatedAt": "2026-09-08T05:47:51Z"
+}

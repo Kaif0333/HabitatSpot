@@ -1,6 +1,6 @@
 # HabitatSpot — Product Requirements (PRD)
 
-Last updated: 2026-08-29 · Version 1.0 · Sources: Blueprint (sitemap, brand bible), Pre-Build Checklist, Director's Cut, founder decisions 26–29 Aug 2026.
+Last updated: 2026-08-29 · Version 1.0 · Sources: Blueprint (sitemap, brand bible), Pre-Build Checklist, founder decisions 26–29 Aug and 5 Sep 2026.
 
 Plain-English glossary used in this document:
 - **Mode** — one of the three sides of the site: Stay, Buy, Jobs.

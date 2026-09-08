@@ -1,51 +1,37 @@
 "use client";
 
-import { useCallback, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { LayoutGroup, motion } from "motion/react";
 import { MODES, type Mode } from "@/lib/mode";
 import { useMode } from "@/components/mode/ModeProvider";
 import { MODE_ICON, ToggleIcon } from "./ToggleIcons";
 
 export type LiquidGlassToggleProps = {
-  /** "hero" = large (max 440px wide, 56px tall). "docked" = compact bar version (44px). */
+  /** "hero" = large (58% of the container, max 420px wide, 56px tall). "docked" = compact bar version (44px). */
   size?: "hero" | "docked";
   className?: string;
 };
 
-const SPRING = { type: "spring", stiffness: 400, damping: 30 } as const;
+/** The thumb's layout spring, straight off the card: stiffness 400, damping 32. */
+const SPRING = { type: "spring", stiffness: 400, damping: 32 } as const;
 
-/** Chromium is the only engine that renders `backdrop-filter: url(#svgFilter)`. */
-const noopSubscribe = () => () => {};
-function detectChromiumRefraction(): boolean {
-  try {
-    const ua = navigator.userAgent;
-    const isChromium = /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS/.test(ua);
-    const supports = typeof CSS !== "undefined" && CSS.supports("backdrop-filter", "url(#x) blur(1px)");
-    return isChromium && supports;
-  } catch {
-    return false;
-  }
-}
-function useChromiumRefraction() {
-  return useSyncExternalStore(noopSubscribe, detectChromiumRefraction, () => false);
-}
+/** Icons render at 24 px inside the pill; 28 px is reserved for the mobile bottom bar. */
+const ICON_PX = 24;
 
 /**
  * The floating three-segment mode switcher (Stay / Buy / Jobs).
- * Glass pill, sliding liquid thumb (Motion layoutId spring), press squash, hover sheen,
- * keyboard tabs with arrow keys. Calls setMode() so the whole page re-tints.
+ * Glass pill at 18 px blur, a sliding thumb tinted 18% with the mode accent,
+ * a 1 px gradient rim that is brightest along the top edge, press squash and
+ * arrow-key tabs. Calls setMode() so the whole page re-tints.
  */
 export function LiquidGlassToggle({ size = "hero", className }: LiquidGlassToggleProps) {
   const { mode, setMode, reducedMotion } = useMode();
   const groupId = useId();
   const safeId = groupId.replace(/[^a-zA-Z0-9]/g, "");
-  const filterId = `hs-refract-${safeId}`;
-  const refraction = useChromiumRefraction();
   const tabRefs = useRef<Record<Mode, HTMLButtonElement | null>>({ stay: null, buy: null, jobs: null });
 
   const hero = size === "hero";
   const height = hero ? 56 : 44;
-  const iconPx = hero ? 28 : 22;
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLButtonElement>, current: Mode) => {
@@ -68,41 +54,16 @@ export function LiquidGlassToggle({ size = "hero", className }: LiquidGlassToggl
   return (
     <LayoutGroup id={safeId}>
       <div
-        className={`relative inline-block ${hero ? "w-full max-w-[440px]" : "w-auto"} ${className ?? ""}`}
+        className={`hs-toggle-rim relative inline-block ${hero ? "w-[58%] min-w-[300px] max-w-[420px]" : "w-auto"} ${className ?? ""}`}
         style={{ height }}
       >
-        {/* Refraction layer: SVG displacement behind the pill (Chromium only). Others: blur only from .hs-glass. */}
-        {refraction && (
-          <>
-            <svg width="0" height="0" aria-hidden="true" className="absolute">
-              <defs>
-                <filter id={filterId} x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
-                  <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="3" result="noise" />
-                  <feGaussianBlur in="noise" stdDeviation="2" result="soft" />
-                  <feDisplacementMap in="SourceGraphic" in2="soft" scale="5" xChannelSelector="R" yChannelSelector="G" />
-                </filter>
-              </defs>
-            </svg>
-            <motion.div
-              layout
-              transition={spring}
-              aria-hidden="true"
-              className="absolute inset-0 rounded-full pointer-events-none"
-              style={{
-                backdropFilter: `url(#${filterId}) blur(var(--hs-glass-blur)) saturate(var(--hs-glass-sat))`,
-                WebkitBackdropFilter: `url(#${filterId}) blur(var(--hs-glass-blur)) saturate(var(--hs-glass-sat))`,
-              }}
-            />
-          </>
-        )}
-
         <motion.div
           layout
           transition={spring}
           role="tablist"
           aria-label="Choose what you are looking for"
           aria-orientation="horizontal"
-          className="hs-glass hs-toggle-sheen relative grid grid-cols-3 rounded-full overflow-hidden"
+          className="hs-glass hs-glass--toggle relative grid grid-cols-3 rounded-full overflow-hidden"
           style={{ height, padding: hero ? 5 : 4, gap: 2 }}
         >
           {MODES.map((m) => {
@@ -131,14 +92,19 @@ export function LiquidGlassToggle({ size = "hero", className }: LiquidGlassToggl
                     layoutId={`${safeId}-thumb`}
                     transition={spring}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-full bg-hs-surface"
+                    className="absolute inset-0 rounded-full"
                     style={{
+                      // Stay #F4A261 / Buy #2A9D8F / Jobs #7B61FF, each at 18% over the surface.
+                      background: "color-mix(in srgb, var(--hs-accent-2) 18%, var(--hs-surface))",
+                      transitionProperty: "background-color",
+                      transitionDuration: reducedMotion ? "0ms" : "var(--hs-dur-base)",
+                      transitionTimingFunction: "var(--hs-ease-out)",
                       boxShadow:
                         "0 1px 2px rgba(27,26,23,0.10), 0 6px 16px -6px rgba(27,26,23,0.28), inset 0 1px 0 rgba(255,255,255,0.7)",
                     }}
                   />
                 )}
-                <ToggleIcon mode={m} selected={selected} size={iconPx} disc={hero} className="relative" />
+                <ToggleIcon mode={m} selected={selected} size={ICON_PX} disc={hero} className="relative" />
                 <span
                   className={`relative text-hs-ink ${hero ? "text-[15px]" : "text-[13px]"} font-medium tracking-[-0.01em] transition-opacity`}
                   style={{ opacity: selected ? 1 : 0.72, transitionDuration: "var(--hs-dur-fast)" }}
@@ -150,20 +116,29 @@ export function LiquidGlassToggle({ size = "hero", className }: LiquidGlassToggl
           })}
         </motion.div>
 
-        <style href="hs-toggle-sheen" precedence="default">{`
-          .hs-toggle-sheen::after {
-            content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
-            background: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.35) 50%, rgba(255,255,255,0) 70%);
-            transform: translateX(-120%);
-            opacity: 0;
-          }
-          .hs-toggle-sheen:hover::after {
-            opacity: 1;
-            transition: transform 700ms var(--hs-ease-out), opacity 150ms linear;
-            transform: translateX(120%);
-          }
-          @media (prefers-reduced-motion: reduce) {
-            .hs-toggle-sheen:hover::after { transition: none; transform: none; opacity: 0; }
+        <style href="hs-toggle-rim" precedence="default">{`
+          /* The card's edge refraction: a 1 px gradient ring, brightest along the top
+             edge so the light stays above, like the clay rig. It rides the wrapper, not
+             the pill, so it traces the outer rim rather than the inside of the padding.
+             Painted only where the mask can be cut out, so no engine ever fills the
+             pill with the gradient. */
+          @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+            .hs-toggle-rim::after {
+              content: ""; position: absolute; inset: 0; border-radius: var(--hs-radius-pill);
+              pointer-events: none; z-index: 2; padding: 1px;
+              background: linear-gradient(
+                180deg,
+                var(--hs-glass-edge) 0%,
+                color-mix(in srgb, var(--hs-glass-edge) 28%, transparent) 46%,
+                color-mix(in srgb, var(--hs-glass-edge) 10%, transparent) 100%
+              );
+              -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+              mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+              -webkit-mask-clip: content-box, border-box;
+              mask-clip: content-box, border-box;
+              -webkit-mask-composite: xor;
+              mask-composite: exclude;
+            }
           }
         `}</style>
       </div>
@@ -178,7 +153,7 @@ export function LiquidGlassToggleDemo() {
     <div
       className="relative w-full max-w-[720px] aspect-[16/9] rounded-[var(--hs-radius-card)] overflow-hidden grid place-items-center"
       style={{
-        backgroundImage: "url(/assets/stay/hero/stay-hero-first-16x9.png)",
+        backgroundImage: "url(/assets/stay/hero/stay-hero-16x9-start.webp)",
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}

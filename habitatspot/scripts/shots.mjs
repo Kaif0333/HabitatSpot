@@ -1,11 +1,12 @@
 // Screenshot gate: renders /gallery in 3 modes x 2 themes x 2 viewports.
-// Usage: node scripts/shots.mjs [baseUrl] [outDir]
+// Usage: node scripts/shots.mjs [baseUrl] [outDir]   (default outDir: habitatspot/reports/shots)   (default outDir: habitatspot/reports/shots)
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const base = process.argv[2] ?? "http://localhost:3000";
-const out = process.argv[3] ?? "shots";
+const out = process.argv[3] ?? resolve(dirname(fileURLToPath(import.meta.url)), "..", "reports", "shots");
 mkdirSync(out, { recursive: true });
 
 const modes = ["stay", "buy", "jobs"];
@@ -43,11 +44,30 @@ for (const [vpName, vp] of Object.entries(viewports)) {
       if (vpName === "desktop" && mode === "stay") {
         const cardsDir = join(out, `cards-${theme}`);
         mkdirSync(cardsDir, { recursive: true });
+        // The review bar is sticky, so it floats over whichever card is on screen and
+        // would be baked into every clip. Hide it for the close-up shots only.
+        await page.addStyleTag({ content: "header.sticky{visibility:hidden !important}" });
         const cards = await page.$$("article[id]");
         for (const card of cards) {
           const id = await card.getAttribute("id");
           await card.scrollIntoViewIfNeeded();
           await page.waitForTimeout(250);
+          // A card holding a map is blank until the tiles are drawn; wait for the
+          // component to mark itself ready (or failed) before clipping.
+          const maps = await card.$$("[data-hs-map]");
+          if (maps.length > 0) {
+            await page
+              .waitForFunction(
+                (cardId) =>
+                  [...document.querySelectorAll(`#${CSS.escape(cardId)} [data-hs-map]`)].every(
+                    (el) => el.getAttribute("data-hs-map") !== "loading",
+                  ),
+                id,
+                { timeout: 15000 },
+              )
+              .catch(() => console.log(`  ${id}: map still loading after 15 s`));
+            await page.waitForTimeout(600);
+          }
           // Clip from the page instead of element.screenshot: element captures can stall
           // the WebGL loop (Spot) in headless Chromium and return stale frames.
           const box = await card.boundingBox();

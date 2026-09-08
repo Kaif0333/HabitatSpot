@@ -18,6 +18,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Banned effects:** aurora, beams, meteors, sparkles, spotlight cards, glowing borders, 3D tilt cards, typewriter headlines, logo marquees, neon/dark-SaaS looks. Card hover = 2px lift + shadow.
 - **Gallery:** every code visual registers in `src/gallery/registries/<group>.tsx` (`entries: GalleryEntry[]`) with plain-English `usedWhere` / `technique` / `notes` for a non-technical founder. Components live in `src/components/visuals/<group>/`.
 - **Do NOT add:** separate backend server, Prisma/Drizzle, GraphQL/tRPC, Redis, Firebase, Clerk/NextAuth, Stream/Sendbird, Algolia, WhatsApp/SMS vendors, Google Maps on ordinary pages, React Native, Spline runtime, Storybook.
-- **Gates:** `npx tsc --noEmit`, `npx eslint`, `npm run build`, then `node scripts/shots.mjs` (Playwright screenshots), then a taste/anti-slop review, before the founder sees a stage. Founder approves each stage (20/50/80/100 %) in `/gallery`.
+- **Gates:** `npx tsc --noEmit`, `npx eslint`, `npm run build`, then `node scripts/shots.mjs` (Playwright screenshots) and `node scripts/audit.mjs` (JS budget, accessibility, reduced motion), then a taste/anti-slop review, before the founder sees a stage. Both gates write to `reports/`, which is never committed. Founder approves each stage (20/50/80/100 %) in `/gallery`.
 - **Docs:** `docs/goal.md`, `prd.md`, `specifications.md`, `roadmap.md`, `status.md`, `decisions.md` are the source of truth; update `status.md` at the end of every stage.
+- **Tools (not gates):** `scripts/export-icons.mjs` regenerates `public/icons` and `public/splash`; `scripts/video_prep.py` prepares every video loop.
+- **Static files:** `public/` holds only what the site serves. Never copy a master picture or clip into `public/` by hand — masters live in `../assets/` and are converted on the way in.
 - **Git:** author is Kaif0333; plain commit messages, no tool attribution or trailers.

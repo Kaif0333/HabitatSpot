@@ -1,23 +1,36 @@
-# dependencies / builds
+# dependencies and build output
 node_modules/
 .next/
 out/
 *.tsbuildinfo
 next-env.d.ts
-# env & secrets
+__pycache__/
+
+# environment and secrets
 .env
 .env.*
 !.env.example
+
+# planning documents stay on the working machine
+planning/
+
+# gate output (screenshots, audit reports)
+habitatspot/reports/
 habitatspot/shots/
-habitatspot/docs-src-code-visuals.json
-HabitatSpot-Blueprint/research-notes/
-# OS / editor
+habitatspot/audit/
+
+# assets: approved masters are committed, working folders are not
+assets/**/_*/
+assets/_review/
+assets/_superseded/
+assets/**/originals/
+assets/**/alternates/
+assets/**/*-candidate.*
+
+# OS and editors
 .DS_Store
 Thumbs.db
 desktop.ini
 *.log
 .vscode/
 .idea/
-# raw originals we do not need in git
-assets/**/originals/
-assets/stay/hero/alternates/

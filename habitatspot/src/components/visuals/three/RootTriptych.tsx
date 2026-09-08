@@ -2,10 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
-import { MODES, MODE_META, type Mode } from "@/lib/mode";
+import { MODES, MODE_META, modeFromPath, type Mode } from "@/lib/mode";
 import { useMode } from "@/components/mode/ModeProvider";
+import { LoopVideo } from "@/components/media/LoopVideo";
 import { ToggleIcon } from "@/components/visuals/brand/ToggleIcons";
 import { Segmented } from "@/components/visuals/shared/Segmented";
 
@@ -13,88 +15,119 @@ import { Segmented } from "@/components/visuals/shared/Segmented";
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 const GROW_SPRING = { type: "spring", stiffness: 300, damping: 32 } as const;
 const FEATHER = 48; // px of overlap where one panel's light fades into the next
+/** The crossfade and the select transition: 300 ms, the same figure in both places. */
+const CROSSFADE = 0.3;
+/** Every desktop panel windows into the same 1 : 2.4 slice of its still, at any width. */
+const PANEL_RATIO = 2.4;
+/** Below this the triptych stacks and the media switches to its 9:16 source. */
+const ROW_QUERY = "(min-width: 768px)";
 
 // ---- media per mode -------------------------------------------------------------
-/**
- * Where each mode's hero media comes from. Stay has a real still; Buy and Jobs are
- * slots for the video loops that do not exist yet, drawn from the tokens meanwhile.
- */
-export const MODE_MEDIA: Record<Mode, { src: string | null; objectPosition: string }> = {
-  stay: { src: "/assets/stay/hero/stay-hero-first-16x9.png", objectPosition: "50% 64%" },
-  buy: { src: null, objectPosition: "50% 50%" },
-  jobs: { src: null, objectPosition: "50% 50%" },
+export type ModeMediaSet = {
+  /** 16:9 poster still: desktop panels and the full-bleed backdrop. */
+  landscape: string;
+  /** 9:16 poster still: stacked panels and the backdrop under 768 px. */
+  portrait: string;
+  /** object-position tuned per file, so the calm lower third sits under the cards. */
+  objectPosition: { landscape: string; portrait: string };
+  /**
+   * The mode's hero loop, as folders made by scripts/video_prep.py. It is always a
+   * video with a poster still, never a frame sequence. Null until the loop exists;
+   * filling it in is one line per mode and the panels start moving.
+   */
+  loop: { base: string; mobileBase?: string } | null;
 };
 
-// A tiny grey noise tile, painted once on the client. Empty string on the server.
-let noiseTile: string | null = null;
-function getNoiseTile() {
-  if (noiseTile !== null) return noiseTile;
-  if (typeof document === "undefined") return "";
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const ctx = c.getContext("2d");
-  if (!ctx) return (noiseTile = "");
-  const img = ctx.createImageData(128, 128);
-  const d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const v = 120 + Math.floor(Math.random() * 80);
-    d[i] = d[i + 1] = d[i + 2] = v;
-    d[i + 3] = 255;
+/**
+ * Where each mode's hero media comes from. One world per mode: the root triptych, the
+ * mode landing hero and the OG image all point at these same files.
+ */
+export const MODE_MEDIA: Record<Mode, ModeMediaSet> = {
+  stay: {
+    landscape: "/assets/stay/hero/stay-hero-16x9-start.webp",
+    portrait: "/assets/shared/chooser/chooser-stay-9x16-start.webp",
+    objectPosition: { landscape: "34% 46%", portrait: "50% 46%" },
+    loop: null,
+  },
+  buy: {
+    landscape: "/assets/buy/hero/buy-hero-16x9-start.webp",
+    portrait: "/assets/shared/chooser/chooser-buy-9x16-start.webp",
+    objectPosition: { landscape: "38% 42%", portrait: "50% 44%" },
+    loop: null,
+  },
+  jobs: {
+    landscape: "/assets/jobs/hero/jobs-hero-16x9-start.webp",
+    portrait: "/assets/shared/chooser/chooser-jobs-9x16-start.webp",
+    objectPosition: { landscape: "58% 44%", portrait: "50% 48%" },
+    loop: null,
+  },
+};
+
+export type ModeMediaProps = {
+  mode: Mode;
+  /** Use the 9:16 source: stacked panels, and any backdrop under 768 px. */
+  portrait?: boolean;
+  priority?: boolean;
+  sizes?: string;
+};
+
+/**
+ * The mode's hero media, filling its parent (which must be positioned). Until a mode's
+ * hero loop exists this is its approved still; once the loop lands the house LoopVideo
+ * plays it with that still as the poster. If a file has not been copied into public/
+ * yet the panel falls back to the mode's own light rather than a broken image.
+ */
+export function ModeMedia({ mode, portrait = false, priority, sizes = "100vw" }: ModeMediaProps) {
+  const media = MODE_MEDIA[mode];
+  const src = portrait ? media.portrait : media.landscape;
+  const objectPosition = portrait ? media.objectPosition.portrait : media.objectPosition.landscape;
+  const [failed, setFailed] = useState<string | null>(null);
+
+  if (failed === src) {
+    const meta = MODE_META[mode];
+    return (
+      <div
+        className="absolute inset-0"
+        aria-hidden="true"
+        style={{
+          background: `linear-gradient(180deg, ${meta.ground} 0%, color-mix(in oklab, ${meta.ground} 82%, ${meta.accent2}) 100%)`,
+        }}
+      />
+    );
   }
-  ctx.putImageData(img, 0, 0);
-  return (noiseTile = c.toDataURL("image/png"));
-}
-const noop = () => () => {};
 
-/** Placeholder for a hero video that has not been shot yet: mode-tinted gradient, faint grain, a horizon. */
-export function ModePlaceholder({ mode, label = true }: { mode: Mode; label?: boolean }) {
-  const meta = MODE_META[mode];
-  const noise = useSyncExternalStore(noop, getNoiseTile, () => "");
-  return (
-    <div
-      className="absolute inset-0"
-      aria-hidden="true"
-      style={{
-        background: `linear-gradient(180deg, color-mix(in oklab, ${meta.ground} 82%, ${meta.accent2}) 0%, ${meta.ground} 46%, color-mix(in oklab, ${meta.ground} 76%, ${meta.accent}) 100%)`,
-      }}
-    >
-      {/* the horizon: a hairline where floor meets wall */}
-      <div className="absolute inset-x-0 top-[61%] h-px" style={{ background: `color-mix(in srgb, ${meta.accent} 26%, transparent)` }} />
-      {noise && (
-        <div
-          className="absolute inset-0 opacity-[0.07] mix-blend-multiply"
-          style={{ backgroundImage: `url(${noise})`, backgroundSize: "128px 128px" }}
-        />
-      )}
-      {label && (
-        <span className="absolute right-4 top-4 text-[11px] font-medium tracking-wide text-hs-muted">
-          Video loop slot · {meta.short} hero
-        </span>
-      )}
-    </div>
-  );
-}
+  if (media.loop) {
+    // The loop goes through the house pipeline: AV1 with an H.264 fallback, the webp
+    // poster underneath, paused while off screen, and no video at all under reduced
+    // motion. A loop's framing is cut at export (video_prep.py), so it carries the same
+    // crop the objectPosition above describes.
+    return (
+      <LoopVideo
+        base={media.loop.base}
+        mobileBase={media.loop.mobileBase}
+        sizes={sizes}
+        className="absolute inset-0 h-full w-full"
+        style={{ aspectRatio: "auto" }}
+      />
+    );
+  }
 
-/** The mode's hero media, filling its parent (which must be positioned). */
-export function ModeMedia({ mode, priority, sizes = "100vw", label }: { mode: Mode; priority?: boolean; sizes?: string; label?: boolean }) {
-  const m = MODE_MEDIA[mode];
-  if (!m.src) return <ModePlaceholder mode={mode} label={label} />;
   return (
     <Image
-      src={m.src}
+      src={src}
       alt=""
       fill
       priority={priority}
       sizes={sizes}
       draggable={false}
       className="select-none"
-      style={{ objectFit: "cover", objectPosition: m.objectPosition }}
+      style={{ objectFit: "cover", objectPosition }}
+      onError={() => setFailed(src)}
     />
   );
 }
 
 // ---- layout query ------------------------------------------------------------------
-const ROW_QUERY = "(min-width: 768px)";
 function subscribeRow(cb: () => void) {
   const mq = matchMedia(ROW_QUERY);
   mq.addEventListener("change", cb);
@@ -116,20 +149,40 @@ export type RootTriptychProps = {
 const MotionLink = motion.create(Link);
 
 /**
- * The root '/' mode chooser: three tall panels, Stay / Buy / Jobs. Hover or focus
- * grows a panel from flex 1 to 1.35 on a spring while its mode tint deepens; the
- * seams are 48 px feathers so the change of light does the dividing. Click goes to
- * /stay, /buy or /jobs (and applies the mode). Arrow keys move between panels.
- * Under 768 px the panels stack, each a third of the viewport tall.
+ * The root '/' mode chooser: three tall panels, Stay / Buy / Jobs, each windowing into
+ * a fixed 1 : 2.4 slice of its hero still so the composition is the same on every
+ * screen. Hover or focus grows a panel from flex 1 to 1.35 on a spring while its mode
+ * tint deepens; the seams are 48 px feathers so the change of light does the dividing.
+ * Choosing a panel grows it to full bleed in 300 ms while the other two fade, and the
+ * still carries its view-transition name into the page backdrop, so the same picture
+ * simply stays. Arrow keys move between panels. Under 768 px the panels stack, each a
+ * third of the viewport tall, and switch to the 9:16 source.
+ * Reduced motion: no hover growth at all, and the choice is instant.
  */
 export function RootTriptych({ demo, onSelect, height = "100dvh", className }: RootTriptychProps) {
   const { mode, setMode, reducedMotion } = useMode();
+  const routeMode = modeFromPath(usePathname());
   const isRow = useSyncExternalStore(subscribeRow, getRow, () => true);
   const [hot, setHot] = useState<Mode | null>(null);
   const [focused, setFocused] = useState<Mode | null>(null);
+  const [chosen, setChosen] = useState<Mode | null>(null);
   const refs = useRef<Partial<Record<Mode, HTMLAnchorElement | null>>>({});
 
-  const grown = isRow ? (hot ?? focused) : null;
+  // Reduced motion changes no sizes: the tint may deepen, the panel must not move.
+  const grown = isRow && !reducedMotion ? (hot ?? focused) : null;
+  // Hover is a spring; the choice is a 300 ms ease-out; reduced motion is instant.
+  const panelTransition = reducedMotion
+    ? { duration: 0 }
+    : chosen !== null
+      ? { duration: CROSSFADE, ease: EASE_OUT }
+      : GROW_SPRING;
+
+  // In the gallery nothing navigates away, so the panel comes back on its own.
+  useEffect(() => {
+    if (!demo || !chosen) return;
+    const t = setTimeout(() => setChosen(null), 900);
+    return () => clearTimeout(t);
+  }, [demo, chosen]);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const current = focused ?? mode;
@@ -156,7 +209,10 @@ export function RootTriptych({ demo, onSelect, height = "100dvh", className }: R
         const meta = MODE_META[m];
         const isGrown = grown === m;
         const active = mode === m;
+        const isChosen = chosen === m;
+        const leaving = chosen !== null && !isChosen;
         const feather = index > 0;
+        const feathered = feather && !isChosen;
         const maskDir = isRow ? "to right" : "to bottom";
         return (
           <MotionLink
@@ -167,12 +223,16 @@ export function RootTriptych({ demo, onSelect, height = "100dvh", className }: R
               refs.current[m] = el;
             }}
             aria-label={`${meta.label}. ${meta.tagline}`}
-            aria-current={active ? "page" : undefined}
+            aria-current={routeMode === m ? "page" : undefined}
             className="group relative block min-w-0 basis-0 outline-none"
-            style={{ zIndex: index + 1, minHeight: isRow ? undefined : "33vh" }}
+            style={{
+              zIndex: isChosen ? MODES.length + 1 : index + 1,
+              minHeight: isRow ? undefined : "33vh",
+              pointerEvents: leaving ? "none" : undefined,
+            }}
             initial={false}
-            animate={{ flexGrow: isGrown ? 1.35 : 1 }}
-            transition={reducedMotion ? { duration: 0 } : GROW_SPRING}
+            animate={{ flexGrow: leaving ? 0 : isChosen ? 1 : isGrown ? 1.35 : 1, opacity: leaving ? 0 : 1 }}
+            transition={panelTransition}
             onHoverStart={() => setHot(m)}
             onHoverEnd={() => setHot((h) => (h === m ? null : h))}
             onFocus={() => setFocused(m)}
@@ -180,26 +240,42 @@ export function RootTriptych({ demo, onSelect, height = "100dvh", className }: R
             onClick={(e: React.MouseEvent) => {
               if (demo) e.preventDefault();
               setMode(m);
+              if (!reducedMotion) setChosen(m);
               onSelect?.(m);
             }}
           >
             {/* media, reaching 48 px into the previous panel and feathered so the seam is only light */}
             <div
-              className="absolute"
+              className="absolute overflow-hidden"
               aria-hidden="true"
               style={{
                 inset: isRow ? `0 0 0 ${feather ? -FEATHER : 0}px` : `${feather ? -FEATHER : 0}px 0 0 0`,
-                maskImage: feather ? `linear-gradient(${maskDir}, transparent, #000 ${FEATHER}px)` : undefined,
-                WebkitMaskImage: feather ? `linear-gradient(${maskDir}, transparent, #000 ${FEATHER}px)` : undefined,
+                // the seam feather goes once the panel is on its way to full bleed
+                maskImage: feathered ? `linear-gradient(${maskDir}, transparent, #000 ${FEATHER}px)` : undefined,
+                WebkitMaskImage: feathered ? `linear-gradient(${maskDir}, transparent, #000 ${FEATHER}px)` : undefined,
+                // the panel is the query container for its own 1 : 2.4 crop below
+                containerType: isRow ? "size" : undefined,
+                // the still keeps its name into the mode page, so the backdrop is visibly the same picture
+                viewTransitionName: demo ? undefined : `hs-mode-${m}`,
               }}
             >
-              <ModeMedia mode={m} priority={index === 0} sizes="(min-width: 768px) 45vw, 100vw" label={false} />
+              {/* a fixed 1 : 2.4 window on the still: the panel widens, the composition does not move */}
+              <div
+                className="absolute left-1/2 top-1/2"
+                style={{
+                  width: isRow ? `max(100cqw, calc(100cqh / ${PANEL_RATIO}))` : "100%",
+                  height: isRow ? `max(100cqh, calc(100cqw * ${PANEL_RATIO}))` : "100%",
+                  transform: "translate(-50%, -50%)",
+                }}
+              >
+                <ModeMedia mode={m} portrait={!isRow} priority={index === 0} sizes="(min-width: 768px) 45vw, 100vw" />
+              </div>
               {/* the mode's colour temperature, deeper while grown */}
               <motion.div
                 className="absolute inset-0"
                 initial={false}
                 animate={{ opacity: isGrown ? 1 : 0.45 }}
-                transition={reducedMotion ? { duration: 0 } : { duration: 0.6, ease: EASE_OUT }}
+                transition={reducedMotion ? { duration: 0 } : { duration: CROSSFADE, ease: EASE_OUT }}
                 style={{ background: `color-mix(in srgb, ${meta.accent2} 24%, transparent)` }}
               />
               {/* legibility for the label, only where the text sits */}
@@ -211,16 +287,6 @@ export function RootTriptych({ demo, onSelect, height = "100dvh", className }: R
                 }}
               />
             </div>
-
-            {/* slot label for a hero video that is not shot yet; kept clear of the next panel's feather */}
-            {!MODE_MEDIA[m].src && (
-              <span
-                className="absolute top-4 text-[11px] font-medium tracking-wide text-hs-muted"
-                style={{ right: isRow && index < MODES.length - 1 ? FEATHER + 16 : 16 }}
-              >
-                Video loop slot · {meta.short} hero
-              </span>
-            )}
 
             {/* the words: real text, never baked into the image */}
             <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-6 md:p-7" style={{ color: "var(--hs-cream)" }}>
@@ -249,38 +315,55 @@ export type ModeSwitchBackdropProps = {
   mode?: Mode;
   /** Lay the current mode's video tint (--hs-tint-video) on top. */
   tint?: boolean;
+  /**
+   * Carry the same view-transition name as the triptych panel. Off in the gallery,
+   * where the panels and the backdrop share one page and the names would collide.
+   */
+  viewTransition?: boolean;
   className?: string;
 };
 
 /**
- * Full-bleed backdrop behind the heroes. All three media layers stay mounted;
- * when the mode changes the incoming one fades in over the outgoing one
- * (600 ms, ease-out), so there is never a dip to the page colour in between.
+ * Full-bleed backdrop behind the heroes. Only two media layers ever exist: the mode
+ * showing now and the one it replaced, so a page never downloads a hero nobody sees.
+ * On a mode change the incoming layer fades in over the outgoing one (300 ms, ease-out),
+ * so there is never a dip to the page colour in between. Under 768 px it shows the 9:16
+ * source instead of the 16:9 one.
  */
-export function ModeSwitchBackdrop({ mode, tint = true, className }: ModeSwitchBackdropProps) {
+export function ModeSwitchBackdrop({ mode, tint = true, viewTransition = true, className }: ModeSwitchBackdropProps) {
   const ctx = useMode();
   const current = mode ?? ctx.mode;
+  const isRow = useSyncExternalStore(subscribeRow, getRow, () => true);
   // Remember the outgoing mode so it stays opaque underneath while the new one fades in.
-  const [track, setTrack] = useState({ last: current, prev: current });
-  if (track.last !== current) setTrack({ last: current, prev: track.last });
-  const prev = track.last !== current ? track.last : track.prev;
+  // The counter keeps the incoming layer a fresh element, even when a mode comes back.
+  const [track, setTrack] = useState({ current, prev: current, n: 0 });
+  const changing = track.current !== current;
+  if (changing) setTrack({ current, prev: track.current, n: track.n + 1 });
+  const prev = changing ? track.current : track.prev;
+  const n = changing ? track.n + 1 : track.n;
+
+  const layers = n === 0 ? [{ mode: current, key: `${current}-0`, incoming: false }] : [
+    { mode: prev, key: `${prev}-${n - 1}`, incoming: false },
+    { mode: current, key: `${current}-${n}`, incoming: true },
+  ];
+
   return (
     <div className={`absolute inset-0 overflow-hidden ${className ?? ""}`} aria-hidden="true">
-      {MODES.map((m) => {
-        const z = m === current ? 3 : m === prev ? 2 : 1;
-        return (
-          <motion.div
-            key={m}
-            className="absolute inset-0"
-            style={{ zIndex: z }}
-            initial={false}
-            animate={{ opacity: m === current || m === prev ? 1 : 0 }}
-            transition={ctx.reducedMotion ? { duration: 0 } : { duration: 0.6, ease: EASE_OUT }}
-          >
-            <ModeMedia mode={m} sizes="100vw" label={false} />
-          </motion.div>
-        );
-      })}
+      {layers.map((layer) => (
+        <motion.div
+          key={layer.key}
+          className="absolute inset-0"
+          style={{
+            zIndex: layer.incoming ? 3 : 2,
+            viewTransitionName: viewTransition && layer.mode === current ? `hs-mode-${layer.mode}` : undefined,
+          }}
+          initial={{ opacity: layer.incoming ? 0 : 1 }}
+          animate={{ opacity: 1 }}
+          transition={ctx.reducedMotion ? { duration: 0 } : { duration: CROSSFADE, ease: EASE_OUT }}
+        >
+          <ModeMedia mode={layer.mode} portrait={!isRow} sizes="100vw" />
+        </motion.div>
+      ))}
       {tint && <div className="absolute inset-0 z-[4]" style={{ background: "var(--hs-tint-video)" }} />}
     </div>
   );
@@ -297,7 +380,7 @@ export function RootTriptychDemo() {
       <RootTriptych demo height={isRow ? 320 : undefined} className="rounded-[20px]" />
       <div className="flex flex-wrap items-center gap-4">
         <div className="relative h-[112px] min-w-[240px] flex-1 overflow-hidden rounded-[16px]">
-          <ModeSwitchBackdrop />
+          <ModeSwitchBackdrop viewTransition={false} />
           <span
             className="absolute bottom-3 left-4 z-10 text-[11px] font-medium tracking-wide"
             style={{ color: "var(--hs-cream)", textShadow: "0 1px 2px rgba(27,26,23,0.45)" }}

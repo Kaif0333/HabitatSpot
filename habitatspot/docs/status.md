@@ -2,13 +2,15 @@
 
 Living tracker. Updated by the assistant at every stage gate and whenever the founder decides something.
 
-Last updated: **2026-09-02**
+Last updated: **2026-09-05**
 
 ---
 
 ## Where we are
 
-**Stage 4 (100 %) approved by the founder on 2 Sep 2026 — Phase A (code visuals) is complete.** Order change, founder decision 2 Sep: **Phase C (generated assets via Higgsfield) now comes BEFORE Phase B (pages)**; no website building until every asset is ready. Higgsfield Pro expected 3 Sep. Built on 1 Sep 2026 together with the three Stage 3 review fixes (Spot's Happy face now has smiling ∩ eyes; the Night moon is a shaded clay crescent with a small star field; the Jobs hero backdrop has a real left-aligned hero composition and a visibly drifting, breathing background). Stage 4 added: PNG app icons (1024/512/192/180/maskable), 12 iOS splash images and `public/manifest.webmanifest` exported from the same AppIcon component by `scripts/export-icons.mjs`, all linked from the root layout; `scripts/video_prep.py` (crop, seamless loop or ping-pong, H.264 + AV1 at desktop and phone sizes, poster.webp, manifest.json, 1.5 MB budget check) with a plain-English README; the `LoopVideo` component; the "Hero loop: poster, sizes and manifest" gallery card running the real Stay curtain loops from `public/media/stay/`. Gates passed: type-check, lint, production build, Playwright screenshots in 3 modes × 2 themes × 2 viewports with zero page errors.
+**Stage 4 (100 %) approved by the founder on 2 Sep 2026 — Phase A (code visuals) is complete.** Order change, founder decision 2 Sep: **Phase C (generated assets) now comes BEFORE Phase B (pages)**; no website building until every asset is ready. Built on 1 Sep 2026 together with the three Stage 3 review fixes (Spot's Happy face now has smiling ∩ eyes; the Night moon is a shaded clay crescent with a small star field; the Jobs hero backdrop has a real left-aligned hero composition and a visibly drifting, breathing background). Stage 4 added: PNG app icons (1024/512/192/180/maskable), 12 iOS splash images and `public/manifest.webmanifest` exported from the same AppIcon component by `scripts/export-icons.mjs`, all linked from the root layout; `scripts/video_prep.py` (crop, seamless loop or ping-pong, H.264 + AV1 at desktop and phone sizes, poster.webp, manifest.json, 1.5 MB budget check) with a plain-English README; the `LoopVideo` component; the "Hero loop: poster, sizes and manifest" gallery card running the real Stay curtain loops from `public/media/stay/`. Gates passed: type-check, lint, production build, Playwright screenshots in 3 modes × 2 themes × 2 viewports with zero page errors.
+
+**Assets, 5 Sep 2026.** The original Blueprint is the final plan. All 38 generated items have now been settled one by one: each is either reused from what already existed, generated fresh, or dropped as a nice-to-have. The hero loops for Stay, Buy and Jobs are cut, encoded and filed in both shapes — 16:9 and 9:16 — under `public/media/stay`, `public/media/buy` and `public/media/jobs`, each folder holding the four videos, both posters and its manifest, with the two shapes paired to each other. The icons, category tiles, no-photo placeholders, chooser panels, hero start stills and the deed face are filed under the repository's `assets/` folder as masters, and `scripts/derive-assets.py` writes the web copies into `public/assets` (WebP, longest edge per card, **Lanczos** downscale — which is also how the 256 and 512 px icon WebPs come off the 1254 px masters, so the Blueprint's Lanczos rule is verifiable in the repo). About **270 of the plan's 563 credits are still unspent**, which covers the remaining nice-to-have loops and any reroll.
 
 **Earlier:** Stage 1 (20 %) approved 29 Aug. Stage 2 (50 %) reviewed 29 Aug (17 approved, 5 changes) — fixes accepted. Stage 3 (80 %) reviewed 1 Sep (26 approved, 3 changes; `docs/reviews/2026-09-01-stage3-review.md`) — fixes included in the Stage 4 push.
 
@@ -17,51 +19,40 @@ Last updated: **2026-09-02**
 |---|---|---|
 | A — Code visuals | **Stage 1 (20%) — Foundation, brand, glass, controls** | **Approved 2026-08-29** (built, gated, pushed as commit 95b816f) |
 | A — Code visuals | Stage 2 (50%) — Spot mascot + scenes, Stay/Buy/Jobs pieces | **Approved 2026-08-29** (commits 42db40b, d0de486) |
-| A — Code visuals | Stage 3 (80%) — maps, 3D deed card, triptych/backdrops, Jobs backdrop + phone, OG composer | **In progress** (2026-08-29) |
+| A — Code visuals | Stage 3 (80%) — maps, 3D deed card, triptych/backdrops, Jobs backdrop + phone, OG composer | **Reviewed 2026-09-01** (26 approved, 3 changes; fixed in Stage 4) |
 | A — Code visuals | Stage 4 (100%) — icon/splash exports + PWA manifest, video poster/manifest tooling, polish | **Approved 2026-09-02** (commits 32f4c36, ede0927) |
-| C — Generated assets (moved ahead of B) | Batch 1–5 | **Pre-production complete 2026-09-03** — all 60 shots (11 cuts restored) prompted, budgeted 489.22 + 110.78 reserve, critic-gated; awaiting the Higgsfield purchase |
+| C — Generated assets (moved ahead of B) | Gated batches | **In progress 2026-09-05** — the original Blueprint plan: 38 generated items and 31 code visuals. Every item is now settled (reused, generated, or dropped as nice-to-have); the three mode hero loops are encoded in both shapes; about 270 of 563 credits remain |
 | B — Pages (after ALL assets are ready) | P1–P5 | Not started |
 | D — Launch | — | Not started |
 
 ---
 
-## Stage 1 — what is being built today
 
-**Foundation (done or in progress)**
+
+## Foundation and code visuals — current state
 
 | Item | State |
 |---|---|
-| Next.js 16 app at `C:\Name Not Decided Yet\habitatspot` with TypeScript, Tailwind v4, shadcn, motion, gsap, React Three Fiber, MapLibre | Scaffolded |
-| shadcn base components (button, card, badge, dialog, input, sheet, skeleton, sonner, tabs, tooltip, separator) | Installed |
+| Next.js 16 app in `habitatspot/` (repository root) with TypeScript, Tailwind v4, motion, gsap, React Three Fiber, MapLibre | Built |
+| shadcn base components | Only `button` is kept; the other ten were never imported and were deleted on 5 Sep (re-add on demand with one command) |
 | Mode provider (`data-mode` on `<html>`, mode from URL, reduced-motion flag, light/dark) | In place |
-| Design tokens for three modes (accent, warm/second accent, ground) and dark theme | In place; to be reviewed against the brand bible hexes |
-| `/gallery` review page with Approve / Changes per visual, notes, export to JSON | In place; registries are empty and waiting for visuals |
-| Approved generated assets copied to `public/assets/` (9 shared icons, 7 Stay icons, 6 Stay tiles, Stay hero stills, handover-hands still, parents-visiting still, house illustration) | Done |
-| These six documents in `docs/` | Done (this pass) |
+| Design tokens for three modes (accent, second accent, grounds, on-accent, accent-ink, skeleton, radii, motion) and dark theme | In place; contrast checked, zero axe violations on `/gallery` |
+| `/gallery` review page with Approve / Changes per visual, notes, export to JSON | In place; **33 cards** across the eight groups |
+| Every code visual from the Blueprint | Built and reviewable in `/gallery`; Stage 4 approved 2 Sep |
+| Approved generated assets in `public/assets/` (icons, tiles, placeholders, hero and chooser stills, lifestyle stills, deed face) | Done; masters live in `assets/`, web copies written by `scripts/derive-assets.py` |
+| Hero and section loops in `public/media/{stay,buy,jobs}` | Done; four videos, two posters and a manifest per folder, 16:9 paired with 9:16 |
+| Tools: `scripts/export-icons.mjs` (icons, splash, favicon.ico, map sprites), `scripts/export-og.mjs` (share images and email banners), `scripts/export-spot.mjs`, `scripts/video_prep.py`, `scripts/check-media.mjs` | In place |
+| These documents in `docs/` | Kept current |
 
-**Visuals being built in Stage 1** (group "Brand, glass & controls" in the gallery)
+**Added on 5 Sep, after the fix pass:** a 3D face for the app icon (reviewable on `/icon-export`, flat icon still the fallback and still the source of the exports), and two extra gallery cards so the second layout of the 'Never pay' safety visual and of the employer illustration can be reviewed as well.
 
-| Blueprint id | Visual | State |
-|---|---|---|
-| shared-logo-system | Logo mark (SVG master, currentColor tint per mode), favicon with light/dark switch, PNG exports | To build |
-| shared-app-icon-splash | 3D-rendered app icon from the logo path; PWA splash screens | To build |
-| shared-og-email-set | OG image and email header composer (root + three modes) | To build (uses placeholder stills until hero stills exist) |
-| shared-glass-toggle | Liquid-glass mode toggle (spring thumb, tint crossfade, backdrop crossfade, reduced-motion and no-blur fallbacks) | To build |
-| shared-toggle-icons | House / pin / briefcase states inside the toggle and bottom bar | To build |
-| shared-masked-contact-chip | Frosted chip with five blank bars; blur-to-sharp unhide | To build |
-| shared-skeleton-shimmer | Skeleton blocks with shimmer; reduced-motion pulse | To build |
-| shared-default-avatars | Eight faceless clay-head avatars, deterministic per user | To build |
-| shared-no-photo-placeholders | Three tinted tiles with the mode icon | To build |
-| shared-root-triptych | Three-panel chooser with hover growth and mode-switch crossfade (stills now, loops later) | To build |
-| shared-poster-and-manifest-rule | ffmpeg build step and CI size check | To script |
-
-Stage 1 gate: founder opens `/gallery`, switches modes and dark/light, marks each visual Approve or Changes, and approves the docs.
+**Still open, and named on the cards themselves:** the nine Jobs icons (the hero uses six shared icons as stand-ins), the clay tree and survey-stake renders (the compare-plots and plot-outline visuals draw stand-ins), Spot's PNG sprites (the export route and script exist; no sprites are committed, so the flat drawing is the stand-in), and a keyed satellite provider for the public Buy page.
 
 ---
 
 ## Generated-asset inventory (summary)
 
-Full per-file review is in `C:\Name Not Decided Yet\assets\INVENTORY.md`.
+Full per-file review is in `assets/INVENTORY.md` at the repository root.
 
 | Set | Count | State | Note |
 |---|---|---|---|
@@ -70,16 +61,16 @@ Full per-file review is in `C:\Name Not Decided Yet\assets\INVENTORY.md`.
 | Stay category tiles (4:5) | 6 | Approved | Warm grade consistent. |
 | Stay listing placeholder photos (5 subjects × 4:5 and 16:9) | 10 | Approved | Honest daylight look. |
 | Stay lifestyle stills (handover hands, parents visiting) | 2 + alternates | Approved | Full-face handover variants kept but not used. |
-| Stay hero stills (first / mid / last, 16:9 and 9:16) | 6 | Approved, **superseded** | The room-assembling concept was judged "AI look" on 2026-08-29. Stills kept for OG fallbacks only. |
-| Stay hero clips A/B (16:9 and 9:16) | 4 | **Retired** | All four director passes said replace. Files kept, not used. |
+| Stay hero start stills (16:9 and 9:16) | 2 | Approved | The approved start still is the one the triptych, the toggle demo and the share composer use, and the first frame of the Stay hero loop. |
+| Stay hero clips A/B (16:9 and 9:16) | 4 | Not used | The room-assembling concept was dropped; the files stay in `assets/_superseded`. |
 | Stay curtain loops (16:9, 9:16) + posters | 4 | Approved | Kept as a small accent (how-it-works step 1). 9:16 plays ping-pong. |
-| Stay bed + lamp turntable | 2 | Retired | Frame-scrub and turntables dropped. |
-| Stay house illustration | 1 | Kept, off-style | Candidate hero object for the owner section. |
-| Buy set | 0 | Not started | Entire set comes from the Pro-600 plan. |
-| Jobs set | 0 | Not started | Entire set comes from the Pro-600 plan. |
-| Shared chooser loops, Spotlight clips, mode-switch stills, OG composites | 0 | Not started | Pro-600 plan. |
+| Stay hero loops (16:9, 9:16) + posters | 4 | Approved | In `public/media/stay/hero-loop` and `hero-loop-9x16`, paired to each other. |
+| Stay bed + lamp sway loop | 1 | Kept, secondary | In `public/media/stay/bed-lamp-sway`; a nice-to-have, not on a page yet. |
+| Buy set (hero start stills, hero loops 16:9 + 9:16, terraces still, 6 tiles, 5 placeholders, deed face) | 16 files in `public/assets/buy` + 2 loop folders | Approved | The deed face is generated and filed; the card still paints its placeholder face until the constant is switched on. |
+| Jobs set (hero start stills, hero loops 16:9 + 9:16, 8 tiles, 5 placeholders) | 15 files in `public/assets/jobs` + 2 loop folders | Approved | The nine Jobs clay icons are the one Jobs set still missing. |
+| Shared chooser panels (Stay, Buy, Jobs, 9:16) | 3 | Approved | Start stills filed; the three chooser loops are the next nice-to-have. |
 
-**Pro-600 plan at a glance:** 60 shots planned, 47 kept, 13 cut to fit. First takes about 500 credits (Stay 127, Buy 174, Jobs 121, Shared 78); about 100 in reserve. Five approval batches (see roadmap Phase C). Prompt fixes from the critic pass (drop end-image loops, remove golden-hour words, state one flaw + one practical light + one occluder per prompt, split multi-photo prompts, move duplicate settings) are to be applied before Batch 1 runs.
+**The plan at a glance (5 Sep):** the original Blueprint list of 38 generated items is the plan, and every item on it is now settled — reused, generated, or dropped as a nice-to-have. About 270 of the 563 credits are unspent and cover the remaining nice-to-haves and any reroll. Everything still open is named on the gallery card that needs it.
 
 ---
 
@@ -87,14 +78,18 @@ Full per-file review is in `C:\Name Not Decided Yet\assets\INVENTORY.md`.
 
 Short list. The full grouped list with recommendations is in `decisions.md`.
 
-**Needed before Stage 2**
-- [ ] Approve Stage 1 visuals and these docs.
+**Code visuals (all four stages approved)**
+- [x] Stage 1–4 visuals and the docs approved (29 Aug, 29 Aug, 1 Sep, 2 Sep).
 - [ ] Confirm Skiper UI Premium purchase (USD 129) or accept a footer credit.
 - [ ] Confirm the banned-effects list as a written rule.
 
-**Needed before Batch 1 (assets)**
-- [ ] Buy Higgsfield Pro (one month) and confirm prices on day 0.
-- [ ] Confirm S03 moves from Hyderabad to Kuala Lumpur, BUY-B1 to Dar es Salaam, J09 to Kigali, S07 to Accra (duplicate-setting fixes).
+**Assets**
+- [x] The one-month generation plan is active; prices confirmed on day 0.
+- [x] The original Blueprint list is the final plan; every one of the 38 items is settled (5 Sep).
+- [ ] The nine Jobs clay icons, the clay tree and survey stake, and Spot's PNG sprites — the four sets the gallery cards still call stand-ins.
+
+**Before the Buy page goes public**
+- [ ] Move the satellite imagery to a keyed provider (Google Map Tiles satellite, or Esri Location Platform with our own key) and check the licence and cost. Today's endpoint is for the private gallery only.
 
 **Needed before P2 (results and listing)**
 - [ ] Supabase region: Mumbai (recommended) or Singapore. Cannot be changed later.
@@ -135,10 +130,11 @@ Short list. The full grouped list with recommendations is in `decisions.md`.
 
 | Date | Change |
 |---|---|
+| 2026-09-05 | Fix pass over all 31 code visuals, then the registries and docs rewritten to describe what actually ships. Assets: the original Blueprint is the final plan, all 38 items settled, the three mode hero loops encoded in both shapes, about 270 of 563 credits left. Twelve founder decisions recorded in `decisions.md` (calm Jobs backdrop, single-dot neighbourhood map, Spot's 60 % sphere versus the app-icon pin, the 3D app icon with the flat fallback, 24 px card radius, the generated deed face behind one constant, charcoal #2B2B2B only where the cards say, CSS-first mode tints, the Buy accent on fills, the crescent moon, Stay-neutral splash screens, and the keyed satellite provider as a launch blocker). |
 | 2026-08-26 | Project brief; v2 decisions (no WhatsApp, on-site chat, email code once); round-3 decisions (global, three modes at launch, free tiers, Google + email/password, automation, text-only chat, asset-first). |
 | 2026-08-27 | Blueprint moved to local files only; hosted artifact blanked. |
 | 2026-08-28 | Asset review: shared icons, Stay icons, tiles, placeholders, lifestyle stills approved; Stay clip A 9:16 redone. |
-| 2026-09-02 | Founder approved Stage 4. Order change: assets (Phase C) before pages (Phase B). Prep started: Higgsfield mastery, SEO/AEO/GEO master plan, first-users launch playbook; OpenSEO MCP registered (needs one-time login via /mcp). |
+| 2026-09-02 | Founder approved Stage 4. Order change: assets (Phase C) before pages (Phase B). Prep started: generation-craft notes, SEO/AEO/GEO master plan, first-users launch playbook; an SEO data connector registered (needs a one-time login). |
 | 2026-09-01 (late) | Text on the accent colour decided (founder delegated): per-mode `--hs-on-accent` token — charcoal on the Stay coral, white on Buy/Jobs — rolled out to every accent-filled button, chip, badge and numeral; hover lifts instead of darkening; `tonal` button variant added. axe: zero contrast violations on /gallery in light and dark. |
 | 2026-09-01 | Stage 3 pushed and reviewed (26 approved, 3 changes). Stage 4 built the same day with the three fixes: icon/splash/manifest exports, video prep tooling + LoopVideo, stale notes and scaffold files cleaned. All 31 code visuals now in `/gallery`, awaiting approval. |
-| 2026-08-29 | Direction v4: no frame-scrub; realism mandate; Stay hero clips retired; Higgsfield Pro 600 (one month) plan fitted; pre-build checklists and inspiration verdicts finalised; founder said "Start Building the code assets"; app scaffolded; gallery page and these docs created. |
+| 2026-08-29 | Direction v4: no frame-scrub; realism mandate; Stay hero clips retired; the one-month generation plan fitted; pre-build checklists and inspiration verdicts finalised; founder said "Start Building the code assets"; app scaffolded; gallery page and these docs created. |

@@ -2,9 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "motion/react";
-import { Check, Lock, MapPin, Phone } from "lucide-react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import { Check, MapPin } from "lucide-react";
 import { useMode } from "@/components/mode/ModeProvider";
 import { Badge } from "@/components/visuals/svg/Badges";
+import { MaskedContactChip } from "@/components/visuals/brand/MaskedContactChip";
+
+gsap.registerPlugin(ScrollTrigger);
 
 /**
  * "Apply in 3 taps": a matte CSS phone (rounded slab, no notch, no brand look)
@@ -12,9 +18,11 @@ import { Badge } from "@/components/visuals/svg/Badges";
  *   tap 1 Apply     -> the job card gives way to a short profile-confirm sheet
  *   tap 2 Send      -> chat opens with an "Application sent" bubble and the masked-contact chip
  *   tap 3 Open chat -> the employer's first reply and the composer appear
- * The three taps auto-play on a loop with a visible ripple; the three dots step
- * manually and stop the loop. The phone bobs on a 5 s cycle and leans up to 6
- * degrees toward the cursor on desktop. Reduced motion: final state, no float.
+ * On the page the section is pinned and the three steps are driven by scroll;
+ * in the gallery they auto-play on a loop with a visible ripple. The three dots
+ * step by hand and stop the loop, and the in-phone buttons advance it too.
+ * Each step also leans the phone 3 degrees, on top of a pointer lean of up to 6
+ * degrees on desktop. Reduced motion: step 2, no float, dots still work.
  */
 
 type Phase = 0 | 1 | 2 | 3;
@@ -22,20 +30,27 @@ type Phase = 0 | 1 | 2 | 3;
 const SOFT = { type: "spring", stiffness: 260, damping: 28 } as const;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-// Screen designed at 180 x 360 and scaled to fit the 300 px frame: crisp text, sane sizes.
-const SCREEN_W = 180;
-const SCREEN_H = 360;
-const SCALE = 0.8;
-const BEZEL = 6;
+// The screen is designed at a true 9:16 (198 x 352) and scaled to whatever
+// height the section gives the phone, so the frame's visible screen is exactly
+// SCREEN_W x SCREEN_H at that scale and nothing is clipped.
+const SCREEN_W = 198;
+const SCREEN_H = 352;
+const BEZEL = 8; // cool-grey frame around the screen
+const PAD = 2; // charcoal bezel inside it
+const INSET = BEZEL + PAD;
+const FALLBACK_H = 520; // used for the first paint, before the box is measured
 
-// Auto-play: hold on a screen, ripple, then advance.
+// Tilt: 3 degrees of change per step, added to the pointer lean.
+const STEP_TILT = 3;
+
+// Auto-play (gallery only): hold on a screen, ripple, then advance.
 const HOLD: Record<Phase, number> = { 0: 1700, 1: 1700, 2: 1900, 3: 2600 };
 const RIPPLE_MS = 520;
-// Where each tap lands, in screen coordinates.
+// Where each tap lands, in screen coordinates: the primary button, bottom centre.
 const TAP: Record<Exclude<Phase, 3>, { x: number; y: number }> = {
-  0: { x: 90, y: 318 },
-  1: { x: 90, y: 318 },
-  2: { x: 90, y: 318 },
+  0: { x: SCREEN_W / 2, y: SCREEN_H - 30 },
+  1: { x: SCREEN_W / 2, y: SCREEN_H - 30 },
+  2: { x: SCREEN_W / 2, y: SCREEN_H - 30 },
 };
 
 /* ------------------------------------------------------------------ pieces */
@@ -54,6 +69,7 @@ function Header({ title, sub }: { title: string; sub?: string }) {
   );
 }
 
+/** The in-phone primary button. It really advances the flow, so it is a real stop for the keyboard. */
 function PrimaryButton({ label, onClick }: { label: string; onClick?: () => void }) {
   return (
     <button
@@ -67,9 +83,9 @@ function PrimaryButton({ label, onClick }: { label: string; onClick?: () => void
 }
 
 /** Screen 1: the job card. */
-function JobCard() {
+function JobCard({ onStep }: { onStep: () => void }) {
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-hs-ground">
       <Header title="Jobs near you" sub="Indiranagar, 2 km" />
       <div className="mx-3 mt-1 rounded-[14px] border border-hs-line bg-hs-surface p-3 shadow-[0_1px_2px_rgba(27,26,23,0.05)]">
         <div className="hs-display text-[14px] leading-tight font-semibold text-hs-ink">Barista, morning shift</div>
@@ -84,20 +100,20 @@ function JobCard() {
         </div>
       </div>
       <div className="mx-3 mt-2.5 space-y-1.5" aria-hidden="true">
-        <div className="h-2 w-[86%] rounded-full bg-hs-ground-2" />
-        <div className="h-2 w-[64%] rounded-full bg-hs-ground-2" />
+        <div className="h-2 w-[86%] rounded-[var(--hs-radius-bar)] bg-hs-ground-2" />
+        <div className="h-2 w-[64%] rounded-[var(--hs-radius-bar)] bg-hs-ground-2" />
       </div>
       <div className="mt-auto px-3 pb-3">
-        <PrimaryButton label="Apply" />
+        <PrimaryButton label="Apply" onClick={onStep} />
       </div>
     </div>
   );
 }
 
 /** Screen 2: confirm sheet slides over the card. */
-function ConfirmSheet() {
+function ConfirmSheet({ onStep }: { onStep: () => void }) {
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-hs-ground">
       <Header title="Apply" sub="Barista, morning shift" />
       <div className="mt-auto rounded-t-[18px] border-t border-hs-line bg-hs-surface px-3.5 pt-3 pb-3 shadow-[0_-8px_24px_-12px_rgba(27,26,23,0.25)]">
         <div className="mx-auto mb-3 h-1 w-8 rounded-full bg-hs-line" aria-hidden="true" />
@@ -114,36 +130,18 @@ function ConfirmSheet() {
         </div>
         <p className="mt-2.5 text-[10px] leading-snug text-hs-muted">The employer sees your profile, not your number.</p>
         <div className="mt-3">
-          <PrimaryButton label="Send" />
+          <PrimaryButton label="Send" onClick={onStep} />
         </div>
       </div>
     </div>
   );
 }
 
-/** Masked-contact chip, chat-bubble size. */
-function MiniChip() {
-  return (
-    <span className="hs-glass inline-flex h-7 items-center gap-1.5 rounded-full pl-2.5 pr-1.5">
-      <Phone size={11} strokeWidth={2} className="relative z-[1] text-hs-ink-2" aria-hidden="true" />
-      <span className="hs-tabular relative z-[1] text-[11px] font-medium text-hs-ink">+91 98</span>
-      <span className="relative z-[1] flex items-center gap-[3px]" style={{ filter: "blur(1px)" }} aria-hidden="true">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <span key={i} className="size-1.5 rounded-full bg-hs-ink-2" style={{ opacity: 0.55 }} />
-        ))}
-      </span>
-      <span className="relative z-[1] grid size-4.5 place-items-center rounded-full bg-hs-accent-soft text-hs-ink">
-        <Lock size={9} strokeWidth={2.2} aria-hidden="true" />
-      </span>
-    </span>
-  );
-}
-
 /** Screens 3 and 4: chat with the sent bubble, then the open conversation. */
-function Chat({ open, reduced }: { open: boolean; reduced: boolean }) {
+function Chat({ open, reduced, onStep }: { open: boolean; reduced: boolean; onStep: () => void }) {
   const pop = reduced ? { duration: 0 } : SOFT;
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-hs-ground">
       <Header title="Third Wave Roasters" sub="Replies within a day" />
       <div className="flex flex-1 flex-col gap-2 px-3 pt-1">
         <motion.div
@@ -153,8 +151,10 @@ function Chat({ open, reduced }: { open: boolean; reduced: boolean }) {
           transition={pop}
         >
           <div className="rounded-[14px] rounded-br-[4px] bg-hs-accent px-3 py-2 text-[11px] leading-snug text-hs-on-accent">Application sent</div>
+          {/* The masked chip has one source: the shared component at its
+              chat-bubble size. Glass belongs to it and to the mode toggle. */}
           <div className="mt-1.5 flex justify-end">
-            <MiniChip />
+            <MaskedContactChip size="sm" />
           </div>
           <div className="mt-1 text-right text-[9px] text-hs-muted">Your number stays hidden</div>
         </motion.div>
@@ -191,7 +191,7 @@ function Chat({ open, reduced }: { open: boolean; reduced: boolean }) {
             </motion.div>
           ) : (
             <motion.div key="open" initial={false} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-              <PrimaryButton label="Open chat" />
+              <PrimaryButton label="Open chat" onClick={onStep} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -204,16 +204,30 @@ function Chat({ open, reduced }: { open: boolean; reduced: boolean }) {
 
 const DOTS = ["Apply", "Send", "Open chat"] as const;
 
-export function ApplyPhone({ demo = true, className = "" }: { demo?: boolean; className?: string }) {
+export type ApplyPhoneProps = {
+  demo?: boolean;
+  className?: string;
+  /**
+   * Phone height. Defaults to 60vh under md and clamp(420px, 70vh, 760px) above
+   * it; a section can pass its own (a number in px, or any CSS length).
+   */
+  height?: number | string;
+  /** The section to pin on the page. Defaults to the component's own root. */
+  pinTarget?: HTMLElement | null;
+};
+
+export function ApplyPhone({ demo = true, className = "", height, pinTarget }: ApplyPhoneProps) {
   const { reducedMotion } = useMode();
-  const [rawPhase, setPhase] = useState<Phase>(0);
-  const [rawAuto, setAuto] = useState(true);
+  // Reduced motion opens on step 2 (the one-tap apply sheet) and the dots still
+  // work from there, so aria-selected always tells the truth.
+  const [phase, setPhase] = useState<Phase>(() => (reducedMotion ? 1 : 0));
+  const [autoOn, setAuto] = useState(true);
   const [ripple, setRipple] = useState<{ id: number; x: number; y: number } | null>(null);
   const rippleId = useRef(0);
   const tapTimer = useRef<number | null>(null);
-  // Reduced motion: final screen, no loop (derived, so it never fights the stored state).
-  const phase: Phase = reducedMotion ? 3 : rawPhase;
-  const auto = rawAuto && !reducedMotion;
+  const root = useRef<HTMLDivElement>(null);
+  // The timed loop is the gallery's fallback only; the page is scroll-driven.
+  const auto = autoOn && demo && !reducedMotion;
 
   // A tap = ripple, then the screen changes after the ripple has mostly bloomed.
   const tap = useCallback((from: Phase) => {
@@ -234,7 +248,18 @@ export function ApplyPhone({ demo = true, className = "" }: { demo?: boolean; cl
   }, []);
   useEffect(() => cancelTap, [cancelTap]);
 
-  // Auto-play loop.
+  // The in-phone buttons: they drive the same step the ripple does, and they
+  // stop the loop, exactly like the dots.
+  const step = useCallback(() => {
+    cancelTap();
+    setAuto(false);
+    if (phase === 3) return;
+    const at = TAP[phase];
+    setRipple({ id: ++rippleId.current, x: at.x, y: at.y });
+    setPhase((phase + 1) as Phase);
+  }, [cancelTap, phase]);
+
+  // Auto-play loop (gallery only).
   useEffect(() => {
     if (!auto) return;
     const t = window.setTimeout(() => {
@@ -244,11 +269,40 @@ export function ApplyPhone({ demo = true, className = "" }: { demo?: boolean; cl
     return () => window.clearTimeout(t);
   }, [auto, phase, tap]);
 
-  // Lean toward the cursor (desktop only).
+  // On the page: pin the section and step the screens by scroll progress.
+  useGSAP(
+    () => {
+      if (demo || reducedMotion) return;
+      const el = pinTarget ?? root.current;
+      if (!el) return;
+      const st = ScrollTrigger.create({
+        trigger: el,
+        start: "top top",
+        end: "+=180%",
+        pin: el,
+        anticipatePin: 1,
+        onUpdate: (self) => {
+          const p = self.progress;
+          const next: Phase = p < 0.28 ? 0 : p < 0.55 ? 1 : p < 0.8 ? 2 : 3;
+          setPhase((prev) => (prev === next ? prev : next));
+        },
+      });
+      return () => st.kill();
+    },
+    { dependencies: [demo, reducedMotion, pinTarget] },
+  );
+
+  // Lean toward the cursor (desktop only), plus 3 degrees per step.
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
   const rx = useSpring(useTransform(my, [-1, 1], [6, -6]), { stiffness: 120, damping: 18 });
-  const ry = useSpring(useTransform(mx, [-1, 1], [-6, 6]), { stiffness: 120, damping: 18 });
+  const ryPointer = useSpring(useTransform(mx, [-1, 1], [-6, 6]), { stiffness: 120, damping: 18 });
+  const stepTilt = useSpring(0, { stiffness: 120, damping: 18 });
+  const ry = useTransform([ryPointer, stepTilt], (v: number[]) => v[0] + v[1]);
+  useEffect(() => {
+    stepTilt.set(reducedMotion ? 0 : (phase - 1.5) * STEP_TILT);
+  }, [phase, reducedMotion, stepTilt]);
+
   const area = useRef<HTMLDivElement>(null);
   const onMove = (e: React.PointerEvent) => {
     if (reducedMotion || e.pointerType !== "mouse" || !area.current) return;
@@ -261,14 +315,36 @@ export function ApplyPhone({ demo = true, className = "" }: { demo?: boolean; cl
     my.set(0);
   };
 
-  const height = 300;
-  const width = Math.round(SCREEN_W * SCALE + BEZEL * 2);
+  // The frame takes its height from CSS (or the section) and the screen scale is
+  // measured from it, so the visible screen is always a true 9:16.
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [frameH, setFrameH] = useState(FALLBACK_H);
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    // offsetHeight, not the bounding rect: the frame is tilted, and the layout
+    // height is what the screen scale has to follow.
+    const measure = () => setFrameH(el.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const scale = Math.max(0.4, (frameH - 2 * INSET) / SCREEN_H);
+  const frameW = SCREEN_W * scale + 2 * INSET;
+
   const chatOpen = phase === 3;
   const dotIndex = Math.min(phase, 2);
 
   const screen = (
-    <div className="relative h-full w-full overflow-hidden bg-hs-ground" style={{ borderRadius: 18 }}>
-      <div className="absolute left-0 top-0 origin-top-left" style={{ width: SCREEN_W, height: SCREEN_H, transform: `scale(${SCALE})` }}>
+    // The empty-state background the card asks for. Every screen paints its own
+    // ground over it, so the gradient is only ever seen with no screen mounted.
+    <div
+      className="relative h-full w-full overflow-hidden"
+      style={{ borderRadius: 18, background: "linear-gradient(180deg, var(--hs-ground), var(--hs-accent))" }}
+    >
+      <div className="absolute left-0 top-0 origin-top-left" style={{ width: SCREEN_W, height: SCREEN_H, transform: `scale(${scale})` }}>
         {/* Base screens crossfade / slide; the sheet rises over the card. */}
         <AnimatePresence initial={false} mode="popLayout">
           {phase === 0 && (
@@ -280,7 +356,7 @@ export function ApplyPhone({ demo = true, className = "" }: { demo?: boolean; cl
               exit={{ opacity: 0, x: -24, transition: { duration: 0.18, ease: EASE } }}
               transition={reducedMotion ? { duration: 0 } : { duration: 0.32, ease: EASE }}
             >
-              <JobCard />
+              <JobCard onStep={step} />
             </motion.div>
           )}
           {phase === 1 && (
@@ -292,7 +368,7 @@ export function ApplyPhone({ demo = true, className = "" }: { demo?: boolean; cl
               exit={{ opacity: 0, y: 10, transition: { duration: 0.18, ease: EASE } }}
               transition={reducedMotion ? { duration: 0 } : SOFT}
             >
-              <ConfirmSheet />
+              <ConfirmSheet onStep={step} />
             </motion.div>
           )}
           {phase >= 2 && (
@@ -304,7 +380,7 @@ export function ApplyPhone({ demo = true, className = "" }: { demo?: boolean; cl
               exit={{ opacity: 0, transition: { duration: 0.18, ease: EASE } }}
               transition={reducedMotion ? { duration: 0 } : { duration: 0.3, ease: EASE }}
             >
-              <Chat open={chatOpen} reduced={reducedMotion} />
+              <Chat open={chatOpen} reduced={reducedMotion} onStep={step} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -331,12 +407,13 @@ export function ApplyPhone({ demo = true, className = "" }: { demo?: boolean; cl
 
   const frame = (
     <motion.div
-      className="relative will-change-transform"
-      style={{ width, height, rotateX: rx, rotateY: ry, transformStyle: "preserve-3d" }}
+      ref={frameRef}
+      className={`relative will-change-transform ${height === undefined ? "h-[60vh] md:h-[clamp(420px,70vh,760px)]" : ""}`}
+      style={{ width: frameW, height, rotateX: rx, rotateY: ry, transformStyle: "preserve-3d" }}
       animate={reducedMotion ? undefined : { y: [0, -6, 0] }}
       transition={reducedMotion ? undefined : { duration: 5, repeat: Infinity, ease: "easeInOut" }}
     >
-      {/* Matte slab: ground-2 body, charcoal inner bezel, soft shadow. No notch, no buttons. */}
+      {/* Matte slab: cool-grey body, bezel-dark inner frame, soft shadow. No notch, no buttons. */}
       <div
         className="absolute inset-0"
         style={{
@@ -346,7 +423,7 @@ export function ApplyPhone({ demo = true, className = "" }: { demo?: boolean; cl
             "inset 0 1px 0 rgba(255,255,255,0.35), 0 1px 2px rgba(27,26,23,0.08), 0 24px 48px -18px rgba(27,26,23,0.35), 0 40px 80px -30px rgba(27,26,23,0.25)",
         }}
       />
-      <div className="absolute" style={{ inset: BEZEL, borderRadius: 22, background: "var(--hs-charcoal)", padding: 2 }}>
+      <div className="absolute" style={{ inset: BEZEL, borderRadius: 22, background: "var(--hs-bezel)", padding: PAD }}>
         {screen}
       </div>
     </motion.div>
@@ -354,14 +431,16 @@ export function ApplyPhone({ demo = true, className = "" }: { demo?: boolean; cl
 
   if (!demo) {
     return (
-      <div ref={area} className={`relative ${className}`} style={{ perspective: 900 }} onPointerMove={onMove} onPointerLeave={onLeave}>
-        {frame}
+      <div ref={root} className={`relative ${className}`} style={{ perspective: 900 }}>
+        <div ref={area} className="relative flex justify-center" onPointerMove={onMove} onPointerLeave={onLeave}>
+          {frame}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className={`flex flex-col items-center gap-5 ${className}`}>
+    <div ref={root} className={`flex flex-col items-center gap-5 ${className}`}>
       <div ref={area} className="relative px-16 py-4" style={{ perspective: 900 }} onPointerMove={onMove} onPointerLeave={onLeave}>
         {frame}
       </div>

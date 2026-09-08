@@ -23,9 +23,9 @@ import {
 
 /**
  * "Outline your plot" — a satellite map on which a plot boundary draws itself:
- * four clay corner markers appear one by one while an accent outline grows
- * vertex to vertex (dashed while drawing, solid once closed), then a soft fill
- * and the area chip pop at the centroid. "Redraw" replays the sequence.
+ * four survey stakes go into the ground one by one while an accent-2 outline
+ * grows vertex to vertex (dashed while drawing, solid once closed), then a soft
+ * fill and the area chip pop at the centroid. "Redraw" replays the sequence.
  *
  * TODO(production): switch the raster source to the Google Map Tiles API
  * satellite tiles with a server-issued session token and API key
@@ -38,17 +38,28 @@ const ESRI_ATTRIBUTION = "© Esri, Maxar, Earthstar Geographics";
 
 // Farmland on the edge of Nashik, Maharashtra.
 const CENTER: LngLat = [73.7712, 20.0198];
-const ZOOM = 19.35; // at the 920 px design width
+/**
+ * z18 at the 920 px design width. Esri World Imagery stops at z19, and a 256 px
+ * raster source asks for source zoom = map zoom + 1, so map z18 requests exactly
+ * z19: native pixels. Anything above this stretches the last tile and the
+ * imagery goes soft, which is what the old 19.35 was doing.
+ */
+const ZOOM = 18;
 const DESIGN_W = 920;
 /** Narrower frames zoom out so the plot keeps the same share of the map. */
 const zoomFor = (width: number) => ZOOM + Math.log2(Math.min(1, Math.max(width, 240) / DESIGN_W));
 
-/** Corners as metres east/north of CENTER — a 43.2 m × 24 m plot, 1,036.8 m² = 1,240 sq yd. */
+/**
+ * Corners as metres east/north of CENTER. At z18 and 920 px one pixel is
+ * 0.2805 m, so the 160 m east–west span is 570 px — the 62% of the map width
+ * the card asks for. The 3 m difference between the east and west edges is
+ * deliberate: a real plot boundary is never a perfect rectangle.
+ */
 const CORNERS_M: [number, number][] = [
-  [-21.6, 12.4],
-  [21.6, 11.6],
-  [21.6, -12.4],
-  [-21.6, -11.6],
+  [-80, 46],
+  [80, 43],
+  [80, -46],
+  [-80, -43],
 ];
 const SQM_TO_SQYD = 1.19599;
 
@@ -105,6 +116,7 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [runId, setRunId] = useState(0);
   const [active, setActive] = useState(false);
+  const [inView, setInView] = useState(false);
 
   useLayoutEffect(() => {
     const el = wrapRef.current;
@@ -135,6 +147,16 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
       },
       { rootMargin: "360px 0px" },
     );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  /* The map is built early, off-screen; the 2.4 s draw only starts once a third
+     of the section is genuinely on screen, so nobody scrolls past a finished plot. */
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.35 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -174,8 +196,9 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
         },
         center: CENTER,
         zoom: zoomFor(container.clientWidth || DESIGN_W),
-        minZoom: 17,
-        maxZoom: 20,
+        minZoom: 15,
+        // Never past native imagery: z18 is the last zoom Esri can serve unstretched.
+        maxZoom: 18,
         maxPitch: 0,
         pitch: 0,
         bearing: 0,
@@ -229,21 +252,22 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
         type: "line",
         source: "plot-line",
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#000", "line-width": 2.5, "line-dasharray": [2.2, 1.7], "line-opacity": 1 },
+        paint: { "line-color": "#000", "line-width": 3, "line-dasharray": [2.2, 1.7], "line-opacity": 1 },
       });
       map.addLayer({
         id: "plot-line-solid",
         type: "line",
         source: "plot-line",
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#000", "line-width": 2.5, "line-opacity": 0 },
+        paint: { "line-color": "#000", "line-width": 3, "line-opacity": 0 },
       });
       lineSourceRef.current = map.getSource("plot-line") as GeoJSONSource;
 
       const next: Record<string, HTMLDivElement> = {};
       RING.forEach((p, i) => {
         const el = document.createElement("div");
-        new Marker({ element: el, anchor: "center" }).setLngLat(p).addTo(map);
+        // "bottom" puts the stake's tip, not its middle, on the corner.
+        new Marker({ element: el, anchor: "bottom" }).setLngLat(p).addTo(map);
         next[`c${i}`] = el;
       });
       const chipEl = document.createElement("div");
@@ -274,13 +298,13 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
     };
   }, [active]);
 
-  /* Colours follow the tokens. */
+  /* Colours follow the tokens: the boundary is the lighter accent-2, the fill the deep accent. */
   useEffect(() => {
     const map = mapRef.current;
     if (!map || status !== "ready") return;
     map.setPaintProperty("plot-fill", "fill-color", tokens.accent);
-    map.setPaintProperty("plot-line-dashed", "line-color", tokens.accent);
-    map.setPaintProperty("plot-line-solid", "line-color", tokens.accent);
+    map.setPaintProperty("plot-line-dashed", "line-color", tokens.accent2);
+    map.setPaintProperty("plot-line-solid", "line-color", tokens.accent2);
     map.setPaintProperty("satellite", "raster-brightness-max", tokens.isDark ? 0.82 : 1);
   }, [tokens, status]);
 
@@ -311,13 +335,13 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
     if (!map || !map.getLayer("plot-line-solid")) return;
     map.setPaintProperty("plot-line-dashed", "line-opacity", on ? 0 : 1);
     map.setPaintProperty("plot-line-solid", "line-opacity", on ? 1 : 0);
-    map.setPaintProperty("plot-fill", "fill-opacity", on ? 0.14 : 0);
+    map.setPaintProperty("plot-fill", "fill-opacity", on ? 0.18 : 0);
   }, []);
 
   /* The drawing timeline. Runs when the scene is ready and again on every Redraw. */
   const ready = status === "ready" || status === "failed";
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !inView) return;
     const corners = cornerRefs.current.filter(Boolean) as HTMLDivElement[];
     if (corners.length < RING.length) return;
 
@@ -370,7 +394,7 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
       window.clearTimeout(start);
       tl.kill();
     };
-  }, [ready, runId, reducedMotion, paintLine, setClosedPaint]);
+  }, [ready, inView, runId, reducedMotion, paintLine, setClosedPaint]);
 
   const onFocus = () => mapRef.current?.scrollZoom.enable();
   const onBlur = (e: React.FocusEvent) => {
@@ -384,9 +408,10 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
       ref={(el) => {
         cornerRefs.current[i] = el;
       }}
-      style={{ opacity: reducedMotion ? 1 : 0 }}
+      // The stake grows up out of its own tip, not out of thin air.
+      style={{ opacity: reducedMotion ? 1 : 0, transformOrigin: "50% 100%" }}
     >
-      <CornerDisc index={i} />
+      <CornerStake index={i} />
     </div>
   );
 
@@ -407,7 +432,7 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
       <MapChromeStyles />
       <div
         ref={wrapRef}
-        className="hs-map aspect-[4/5] w-full sm:aspect-[16/10]"
+        className="hs-map aspect-[16/9] w-full sm:aspect-square"
         data-hs-map={status}
         onFocus={onFocus}
         onBlur={onBlur}
@@ -429,12 +454,16 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
           }}
         />
 
-        {/* Warm grade over the imagery: a faint mode tint and a sun-from-right vignette. */}
+        {/* Warm grade over the imagery: turned earth, not mint, so the tiles land in
+            the same grade as the Buy hero — then a sun-from-right vignette. */}
         {status === "ready" && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <div
               className="absolute inset-0 mix-blend-multiply"
-              style={{ background: "var(--hs-accent-soft)", opacity: tokens.isDark ? 0.12 : 0.22 }}
+              style={{
+                background: "color-mix(in oklab, var(--hs-ground-2) 74%, var(--hs-buy-terracotta))",
+                opacity: tokens.isDark ? 0.12 : 0.22,
+              }}
             />
             <div
               className="absolute inset-0"
@@ -454,12 +483,12 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
         {failed && box.w > 0 && (
           <>
             <svg className="absolute inset-0 h-full w-full" aria-hidden="true">
-              <polygon points={fallbackPoly} fill="var(--hs-accent)" fillOpacity={closed ? 0.14 : 0} style={{ transition: "fill-opacity 300ms" }} />
+              <polygon points={fallbackPoly} fill="var(--hs-accent)" fillOpacity={closed ? 0.18 : 0} style={{ transition: "fill-opacity 300ms" }} />
               <polyline
                 ref={svgLineRef}
                 fill="none"
-                stroke="var(--hs-accent)"
-                strokeWidth={2.5}
+                stroke="var(--hs-accent-2)"
+                strokeWidth={3}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 strokeDasharray={closed ? undefined : "6 4.5"}
@@ -467,8 +496,9 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
             </svg>
             {RING.map((p, i) => {
               const q = toPx(p);
+              // Anchored on the stake's tip, like the live markers.
               return (
-                <div key={i} className="absolute" style={{ left: q.x, top: q.y, transform: "translate(-50%, -50%)" }}>
+                <div key={i} className="absolute" style={{ left: q.x, top: q.y, transform: "translate(-50%, -100%)" }}>
                   {cornerNode(i)}
                 </div>
               );
@@ -480,7 +510,7 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
               <AreaChip visible={chipVisible} reduced={reducedMotion} />
             </div>
             <div className="pointer-events-none absolute left-3 top-3 rounded-full bg-hs-surface/90 px-2.5 py-1 text-[11px] text-hs-muted">
-              Imagery is offline — showing the boundary only
+              Imagery unavailable — showing the boundary only
             </div>
           </>
         )}
@@ -510,21 +540,33 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
 
 /* ---------- pieces ---------- */
 
-/** A small clay disc in accent-2; hover nudges it to say "you can drag this". */
-function CornerDisc({ index }: { index: number }) {
+/**
+ * Corner handle: the survey stake, driven into the ground at the corner, so the
+ * boundary reads as something a person walked and marked out. 40 px tall,
+ * anchored on the tip, hover nudges it 2 px to say "you can move this".
+ *
+ * TODO(asset): this is the SVG stake from ComparePlotSlabs standing in for the
+ * clay buy-icon-stake.webp, which is not generated yet. Swap the <svg> for the
+ * PNG at the same 40 px and the same tip anchor and nothing re-lays out.
+ */
+const STAKE_H = 40;
+const STAKE_W = (14 / 30) * STAKE_H;
+const STAKE_SHADOW =
+  "drop-shadow(0 1px 1px rgba(27,26,23,0.35)) drop-shadow(0 4px 7px rgba(27,26,23,0.42))";
+
+function CornerStake({ index }: { index: number }) {
   return (
     <div
       role="img"
       aria-label={`Corner ${index + 1}`}
-      className="h-4 w-4 rounded-full transition-transform duration-[var(--hs-dur-fast)] ease-[var(--hs-ease-out)] hover:-translate-y-px hover:scale-110 motion-reduce:transition-none"
-      style={{
-        cursor: "grab",
-        background:
-          "radial-gradient(circle at 36% 30%, color-mix(in oklab, var(--hs-accent-2) 72%, var(--hs-cream)) 0%, var(--hs-accent-2) 52%, color-mix(in oklab, var(--hs-accent-2) 78%, var(--hs-charcoal)) 100%)",
-        boxShadow:
-          "0 0 0 2px var(--hs-surface), 0 1px 2px rgba(27,26,23,0.25), 0 5px 10px -3px rgba(27,26,23,0.4)",
-      }}
-    />
+      className="transition-transform duration-[var(--hs-dur-fast)] ease-[var(--hs-ease-out)] hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      style={{ cursor: "grab", filter: STAKE_SHADOW }}
+    >
+      <svg viewBox="0 0 14 30" width={STAKE_W} height={STAKE_H} className="block" aria-hidden="true">
+        <rect x="6.25" y="1" width="1.5" height="29" rx="0.75" fill="var(--hs-ink)" />
+        <path d="M7.75 2.5 H13.5 L11.2 6 L13.5 9.5 H7.75 Z" fill="var(--hs-accent)" />
+      </svg>
+    </div>
   );
 }
 

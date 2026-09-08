@@ -1,23 +1,28 @@
+import type { ReactNode } from "react";
 import { LogoMark } from "./LogoMark";
 
 /**
- * Squircle app-icon preview. The squircle is a CSS mask (superellipse path),
- * the background is a vertical --hs-ground → --hs-ground-2 gradient with a
- * soft inner light along the top edge. The mark is the master LogoMark.
+ * Squircle app-icon face. The squircle is a CSS mask (superellipse path), the
+ * ground is a vertical --hs-ground → --hs-ground-2 gradient and the mark is the
+ * master LogoMark.
  *
- * The PNG exports in public/icons and public/splash are screenshots of this
- * exact component (see scripts/export-icons.mjs and docs/icon-export.md), so
- * the icon on a phone's home screen is never a hand-redrawn copy.
+ * On screen the face carries a hairline inner light and a soft drop shadow so
+ * it reads as a tile. Every EXPORTED icon (shape="square", or shadow={false})
+ * drops both: the card asks for a flat gradient with no vignette, because the
+ * OS adds its own mask, shadow and highlight.
+ *
+ * This flat face is also the documented no-WebGL fallback for AppIcon3D, so the
+ * icon is never missing on a machine without WebGL.
  */
 
 // Superellipse (iOS-style) in a 100x100 box.
-const SQUIRCLE =
+export const SQUIRCLE =
   "M50 0C10.5 0 0 10.5 0 50s10.5 50 50 50 50-10.5 50-50S89.5 0 50 0Z";
-const MASK = `url("data:image/svg+xml,${encodeURIComponent(
+export const SQUIRCLE_MASK = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='${SQUIRCLE}'/></svg>`,
 )}")`;
 
-type AppIconProps = {
+export type AppIconProps = {
   size?: number;
   label?: string;
   /**
@@ -28,18 +33,30 @@ type AppIconProps = {
   shape?: "squircle" | "square";
   /** Outer drop shadow: on in the UI, off for icon PNGs (the OS adds its own). */
   shadow?: boolean;
-  /** Mark height as a fraction of the icon. 0.58 in the UI; 0.56 for the maskable export. */
+  /**
+   * Mark height as a fraction of the icon. The SVG box is taller than the pin
+   * (22.5 of 24 units), so a VISIBLE pin at 56% of the canvas needs 0.597.
+   */
   mark?: number;
 };
 
-export function AppIcon({
-  size = 96,
-  label,
+/** The icon ground: masked squircle, flat neutral gradient, optional tile light. */
+export function IconGround({
+  size,
   shape = "squircle",
   shadow = true,
-  mark = 0.58,
-}: AppIconProps) {
+  children,
+  label,
+}: {
+  size: number;
+  shape?: "squircle" | "square";
+  shadow?: boolean;
+  children: ReactNode;
+  label?: string;
+}) {
   const masked = shape === "squircle";
+  // Exported faces are flat: no inset top line, no bottom vignette.
+  const flat = shape === "square" || !shadow;
   return (
     <div
       role={label ? "img" : undefined}
@@ -56,20 +73,36 @@ export function AppIcon({
       <div
         className="grid h-full w-full place-items-center text-hs-accent"
         style={{
-          WebkitMaskImage: masked ? MASK : undefined,
-          maskImage: masked ? MASK : undefined,
+          WebkitMaskImage: masked ? SQUIRCLE_MASK : undefined,
+          maskImage: masked ? SQUIRCLE_MASK : undefined,
           WebkitMaskSize: masked ? "100% 100%" : undefined,
           maskSize: masked ? "100% 100%" : undefined,
           background: "linear-gradient(180deg, var(--hs-ground) 0%, var(--hs-ground-2) 100%)",
-          boxShadow: `inset 0 ${Math.max(1, size * 0.012)}px 0 rgba(255,255,255,0.75), inset 0 ${-size * 0.02}px ${size * 0.08}px rgba(27,26,23,0.06)`,
+          boxShadow: flat
+            ? undefined
+            : `inset 0 ${Math.max(1, size * 0.012)}px 0 rgba(255,255,255,0.75), inset 0 ${-size * 0.02}px ${size * 0.08}px rgba(27,26,23,0.06)`,
         }}
       >
-        <LogoMark
-          size={size * mark}
-          style={{ filter: "drop-shadow(0 1px 1px rgba(27,26,23,0.12))" }}
-        />
+        {children}
       </div>
     </div>
+  );
+}
+
+export function AppIcon({
+  size = 96,
+  label,
+  shape = "squircle",
+  shadow = true,
+  mark = 0.58,
+}: AppIconProps) {
+  return (
+    <IconGround size={size} shape={shape} shadow={shadow} label={label}>
+      <LogoMark
+        size={size * mark}
+        style={{ filter: "drop-shadow(0 1px 1px rgba(27,26,23,0.12))" }}
+      />
+    </IconGround>
   );
 }
 

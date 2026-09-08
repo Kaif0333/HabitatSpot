@@ -1,6 +1,6 @@
 # App icon, splash and PWA manifest exports
 
-Plain-English guide to the icon files, how they are made, and the two lines that still need to go into `src/app/layout.tsx`.
+Plain-English guide to the icon files, how they are made, and how they are linked from `src/app/layout.tsx`.
 
 ## What exists
 
@@ -22,7 +22,7 @@ All icons are **mode-neutral**: the warm Stay neutral (`#faf6f0` → `#efe6da`) 
 
 Note for the existing `viewport.themeColor` in `layout.tsx`: it stays as is (`#faf6f0` light / `#161412` dark). The manifest's `theme_color` is `#e76f51` (Stay accent) as requested and only affects the installed-app title bar on Android.
 
-## Link tags to add to `src/app/layout.tsx`
+## Link tags in `src/app/layout.tsx`
 
 Add these to the `metadata` export. Next.js turns them into the right `<link>` tags.
 

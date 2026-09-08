@@ -18,8 +18,13 @@ export const metadata: Metadata = {
   applicationName: "HabitatSpot",
   manifest: "/manifest.webmanifest",
   icons: {
+    // SVG first (it carries its own light/dark rule); the 32 and 16 px PNGs are
+    // the fallback for browsers that ignore SVG favicons. Every file here is
+    // written by `node scripts/export-icons.mjs` from the one master path.
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/favicon-16.png", sizes: "16x16", type: "image/png" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],

@@ -5,8 +5,8 @@
   "durationSec": 15.88,
   "fps": 24.06,
   "loop": "pingpong",
-  "cropPct": 0,
-  "aspect": "720:1280",
+  "cropPct": 4.0,
+  "aspect": "662:1178",
   "sizes": {
     "desktop": {
       "width": 720,
@@ -21,41 +21,41 @@
     "desktop.mp4": {
       "codec": "h264",
       "size": "desktop",
-      "bytes": 1294708,
+      "bytes": 1258537,
       "type": "video/mp4",
       "crf": 28
     },
     "desktop.av1.mp4": {
       "codec": "av1",
       "size": "desktop",
-      "bytes": 569833,
+      "bytes": 554606,
       "type": "video/mp4; codecs=\"av01.0.05M.08\"",
       "crf": 38
     },
     "mobile.mp4": {
       "codec": "h264",
       "size": "mobile",
-      "bytes": 637625,
+      "bytes": 651426,
       "type": "video/mp4",
       "crf": 24
     },
     "mobile.av1.mp4": {
       "codec": "av1",
       "size": "mobile",
-      "bytes": 277771,
+      "bytes": 274341,
       "type": "video/mp4; codecs=\"av01.0.05M.08\"",
       "crf": 38
     },
     "poster.webp": {
       "codec": "webp",
       "size": "desktop",
-      "bytes": 53776,
+      "bytes": 50474,
       "type": "image/webp"
     },
     "poster-mobile.webp": {
       "codec": "webp",
       "size": "mobile",
-      "bytes": 17542,
+      "bytes": 16942,
       "type": "image/webp"
     }
   },
@@ -66,5 +66,10 @@
   "av1": "libaom-av1",
   "budgetBytes": 1572864,
   "overBudget": [],
-  "generatedAt": "2026-09-01T06:51:56Z"
+  "generatedAt": "2026-09-08T03:41:48Z",
+  "pair": {
+    "role": "mobile",
+    "desktop": "/media/stay/curtain-loop",
+    "mobile": "/media/stay/curtain-loop-9x16"
+  }
 }

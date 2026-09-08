@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useRef, useState } from "react";
+import Image from "next/image";
+import { AnimatePresence, motion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { useMode } from "@/components/mode/ModeProvider";
 import { Segmented } from "@/components/visuals/shared/Segmented";
 
@@ -28,168 +29,306 @@ const DEFAULT_PLOTS: Plot[] = [
 
 const SQFT_TO_SQM = 0.09290304;
 
-/* One camera for every slab: tilted down 56deg, turned 34deg so two edges show. */
-const TILT = 56;
-const TURN = -34;
-const COS_TILT = Math.cos((TILT * Math.PI) / 180);
-const SIN_TILT = Math.sin((TILT * Math.PI) / 180);
-const COS_TURN = Math.cos((Math.abs(TURN) * Math.PI) / 180);
-const SIN_TURN = Math.sin((Math.abs(TURN) * Math.PI) / 180);
-/** Projected width/height of a square of side 1, seen through the camera above (no perspective). */
-const PROJ_W = COS_TURN + SIN_TURN;
-const PROJ_H = (COS_TURN + SIN_TURN) * COS_TILT;
+/* One camera for all three slabs: the ground plane tilted to 75deg, so the eye sits 15deg
+   above it, and one perspective on the row so every slab reads from the same vanishing
+   point. Nothing is turned, so the slab's width is unforeshortened and only its depth
+   compresses. The shared perspective shrinks the far edge, so the projected shape is a
+   little smaller than these figures; they are the box the slab is guaranteed to fit in. */
+const TILT = 75;
+const COS_TILT = Math.cos((TILT * Math.PI) / 180); // 0.259: the depth left after the tilt
+const SIN_TILT = Math.sin((TILT * Math.PI) / 180); // 0.966: how much of the edge thickness shows
+/** Projected width and depth of a square of side 1 seen through that camera. */
+const PROJ_W = 1;
+const PROJ_H = COS_TILT;
+/** Eye distance for the whole row; long enough that the lean stays gentle. */
+const PERSPECTIVE = 1600;
 
 const THICK = 9; // slab thickness in px
 const LARGEST_SIDE = 190; // the biggest plot's top face, in px; the others scale by sqrt(area)
 const ROAD_GAP = 7;
 const ROAD_W = 13;
 const PROP_H = 30; // tallest thing standing on a slab (stake/tree), in px
-const SPRING = { type: "spring", stiffness: 400, damping: 30 } as const;
+/** Screen height the road adds below the largest slab. */
+const ROAD_DEPTH = (ROAD_GAP + ROAD_W) * COS_TILT;
+/** The 3D stage: tall enough for the biggest slab, its edge, its road and a standing prop. */
+const STAGE_H = Math.ceil(LARGEST_SIDE * PROJ_H + THICK * SIN_TILT + ROAD_DEPTH + PROP_H);
+/** Name plus number under each slab, fixed so all three sit on one baseline. */
+const LABEL_H = 68;
+/** Where the three slabs stand, as a share of the section width, smallest to largest. */
+const SLOTS = [22, 50, 78];
+
+const LIFT = { type: "spring", stiffness: 400, damping: 30 } as const;
+/** Softer spring for the footprint, so a swapped listing grows rather than snaps. */
+const RESIZE = { type: "spring", stiffness: 220, damping: 30 } as const;
 
 function formatArea(sqft: number, unit: AreaUnit) {
   const n = unit === "sqft" ? sqft : sqft * SQFT_TO_SQM;
   return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(Math.round(n));
 }
 
-/* Colours: every face is derived from two tokens so it follows mode and theme. */
-const TOP = "color-mix(in oklab, var(--hs-accent-soft) 62%, var(--hs-ground-2))";
-const TOP_LIGHT = `color-mix(in oklab, ${TOP} 88%, var(--hs-cream))`;
-const TOP_DEEP = `color-mix(in oklab, ${TOP} 93%, var(--hs-charcoal))`;
-const FRONT = `color-mix(in oklab, ${TOP} 70%, var(--hs-charcoal))`;
-const LEFT = `color-mix(in oklab, ${TOP} 80%, var(--hs-cream))`;
-const ROAD = "color-mix(in oklab, var(--hs-ground-2) 78%, var(--hs-charcoal))";
+/* Colours: the Buy land palette, not the page accent, so a plot slab is the same earth in
+   every mode; cream and charcoal mixes do the shading. Both land tokens deepen in the dark
+   theme on their own. */
+const TOP = "var(--hs-buy-olive)";
+const TOP_LIGHT = `color-mix(in oklab, ${TOP} 84%, var(--hs-cream))`;
+const TOP_DEEP = `color-mix(in oklab, ${TOP} 88%, var(--hs-charcoal))`;
+const FRONT = "var(--hs-buy-terracotta)";
+const LEFT = "color-mix(in oklab, var(--hs-buy-terracotta) 82%, var(--hs-cream))";
+const RIGHT = "color-mix(in oklab, var(--hs-buy-terracotta) 88%, var(--hs-charcoal))";
+const RIM = "color-mix(in oklab, var(--hs-cream) 42%, transparent)";
+const ROAD = "color-mix(in oklab, var(--hs-cream) 58%, var(--hs-charcoal))";
 const SHADOW = "color-mix(in oklab, var(--hs-charcoal) 28%, transparent)";
+const TRUNK = "color-mix(in oklab, var(--hs-buy-terracotta) 58%, var(--hs-charcoal))";
+const POST = "color-mix(in oklab, var(--hs-charcoal) 76%, var(--hs-cream))";
 
-/** Undoes the camera so a prop stands upright on the top face, feet planted at its base. */
-const UPRIGHT = { transformOrigin: "50% 100%", transform: `rotateZ(${-TURN}deg) rotateX(${-TILT}deg)` } as const;
+/* The tree and the stake are PLACEHOLDERS for the clay buy-icon-tree and buy-icon-stake
+   renders, which have not been generated yet. Pass treeSrc / stakeSrc when they land: the
+   render drops into the same box at the same size, so nothing re-lays-out. Until then the
+   Buy accent sits on one element only, the stake flag, and the tree takes the land colours. */
+const TREE_W = 18;
+const TREE_H = 26;
+const STAKE_W = 14;
+const STAKE_H = 30;
 
-function Tree({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
-  const w = 18 * scale;
-  const h = 26 * scale;
+/**
+ * A prop standing upright on the top face: the wrapper undoes the camera so the object faces
+ * the viewer with its feet planted, and the inner layer carries the light scroll parallax.
+ */
+function ClayProp({
+  x,
+  y,
+  w,
+  h,
+  lift,
+  children,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  lift?: MotionValue<number>;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      aria-hidden
+      className="absolute"
+      style={{
+        left: `calc(${x}% - ${w / 2}px)`,
+        top: `calc(${y}% - ${h}px)`,
+        width: w,
+        height: h,
+        transformOrigin: "50% 100%",
+        transform: `rotateX(${-TILT}deg)`,
+      }}
+    >
+      <motion.div style={lift ? { y: lift } : undefined}>{children}</motion.div>
+    </div>
+  );
+}
+
+function Tree({ x, y, scale = 1, src, lift }: { x: number; y: number; scale?: number; src?: string; lift?: MotionValue<number> }) {
+  const w = Math.round(TREE_W * scale);
+  const h = Math.round(TREE_H * scale);
   return (
     <>
       {/* Small pool of shade on the ground, flat on the face. */}
       <div
         aria-hidden
         className="absolute rounded-[50%]"
-        style={{ left: `calc(${x}% - ${w * 0.5}px)`, top: `calc(${y}% - ${3 * scale}px)`, width: w, height: 6 * scale, background: SHADOW, filter: "blur(1.5px)" }}
+        style={{
+          left: `calc(${x}% - ${w * 0.5}px)`,
+          top: `calc(${y}% - ${3 * scale}px)`,
+          width: w,
+          height: 6 * scale,
+          background: SHADOW,
+          filter: "blur(1.5px)",
+        }}
       />
-      <svg
-        aria-hidden
-        viewBox="0 0 18 26"
-        width={w}
-        height={h}
-        className="absolute"
-        style={{ left: `calc(${x}% - ${w * 0.5}px)`, top: `calc(${y}% - ${h}px)`, ...UPRIGHT }}
-      >
-        <rect x="8.25" y="14" width="1.5" height="12" rx="0.75" fill="var(--hs-ink-2)" />
-        <circle cx="9" cy="9" r="8" fill="var(--hs-accent-2)" />
-        <circle cx="6.5" cy="6.5" r="3.2" fill="color-mix(in oklab, var(--hs-accent-2) 72%, var(--hs-cream))" />
-      </svg>
+      <ClayProp x={x} y={y} w={w} h={h} lift={lift}>
+        {src ? (
+          <Image src={src} alt="" width={w} height={h} draggable={false} className="select-none" />
+        ) : (
+          <svg aria-hidden viewBox="0 0 18 26" width={w} height={h}>
+            <rect x="8.25" y="14" width="1.5" height="12" rx="0.75" fill={TRUNK} />
+            <circle cx="9" cy="9" r="8" fill="var(--hs-sage)" />
+            {/* Rim light from the lower-left, like every Buy clay object. */}
+            <circle cx="6.4" cy="11.6" r="3.1" fill={`color-mix(in oklab, var(--hs-sage) 66%, var(--hs-cream))`} />
+          </svg>
+        )}
+      </ClayProp>
     </>
   );
 }
 
-function Stake({ x, y }: { x: number; y: number }) {
+function Stake({ x, y, src, lift }: { x: number; y: number; src?: string; lift?: MotionValue<number> }) {
   return (
-    <svg aria-hidden viewBox="0 0 14 30" width="14" height="30" className="absolute" style={{ left: `calc(${x}% - 7px)`, top: `calc(${y}% - 30px)`, ...UPRIGHT }}>
-      <rect x="6.25" y="1" width="1.5" height="29" rx="0.75" fill="var(--hs-ink)" />
-      <path d="M7.75 2.5 H13.5 L11.2 6 L13.5 9.5 H7.75 Z" fill="var(--hs-accent)" />
-    </svg>
+    <ClayProp x={x} y={y} w={STAKE_W} h={STAKE_H} lift={lift}>
+      {src ? (
+        <Image src={src} alt="" width={STAKE_W} height={STAKE_H} draggable={false} className="select-none" />
+      ) : (
+        <svg aria-hidden viewBox="0 0 14 30" width={STAKE_W} height={STAKE_H}>
+          <rect x="6.25" y="1" width="1.5" height="29" rx="0.75" fill={POST} />
+          {/* The one element that carries the Buy accent. */}
+          <path d="M7.75 2.5 H13.5 L11.2 6 L13.5 9.5 H7.75 Z" fill="var(--hs-accent)" />
+        </svg>
+      )}
+    </ClayProp>
   );
 }
 
-/* Where the props stand on each plot, by rank (0 = smallest). Values are % of the top face. */
+/* Where the props stand on each plot, by rank (0 = smallest). Values are % of the top face.
+   None on the small plot, one on the medium, two on the large. */
 const TREES: { x: number; y: number; scale?: number }[][] = [
-  [{ x: 62, y: 64 }],
+  [],
+  [{ x: 52, y: 58 }],
   [
-    { x: 30, y: 44 },
-    { x: 70, y: 70 },
-  ],
-  [
-    { x: 24, y: 36, scale: 1.1 },
-    { x: 46, y: 74 },
-    { x: 78, y: 58, scale: 0.9 },
+    { x: 30, y: 46, scale: 1.1 },
+    { x: 66, y: 72 },
   ],
 ];
 
-function Slab({ plot, side, rank, largest, unit, reducedMotion }: { plot: Plot; side: number; rank: number; largest: boolean; unit: AreaUnit; reducedMotion: boolean }) {
-  const lift = reducedMotion ? { duration: 0 } : SPRING;
+function Slab({
+  plot,
+  side,
+  rank,
+  largest,
+  unit,
+  reducedMotion,
+  treeSrc,
+  stakeSrc,
+  treeLift,
+  stakeLift,
+}: {
+  plot: Plot;
+  side: number;
+  rank: number;
+  largest: boolean;
+  unit: AreaUnit;
+  reducedMotion: boolean;
+  treeSrc?: string;
+  stakeSrc?: string;
+  treeLift?: MotionValue<number>;
+  stakeLift?: MotionValue<number>;
+}) {
   const areaLabel = `${plot.name}, ${formatArea(plot.sqft, unit)} ${unit === "sqft" ? "square feet" : "square metres"}`;
 
-  // Footprint of the projected slab, so flex layout can centre it and share one baseline.
-  const roadExtra = largest ? (ROAD_GAP + ROAD_W) * SIN_TURN : 0;
-  const boxW = Math.ceil(side * PROJ_W + roadExtra);
-  const boxH = Math.ceil(side * PROJ_H + THICK * SIN_TILT + roadExtra * COS_TILT);
+  // Footprint of the projected slab, so every slab shares one ground line.
+  const roadExtra = largest ? ROAD_DEPTH : 0;
+  const boxW = Math.ceil(side * PROJ_W) + (largest ? 20 : 0);
+  const boxH = Math.ceil(side * PROJ_H + THICK * SIN_TILT + roadExtra);
+  // A clay slab, not a hard-cornered tile: about 11 px of radius at the 190 px face.
+  const radius = Math.max(5, Math.round((side / LARGEST_SIDE) * 11));
+
+  const stage = (
+    <motion.div
+      className="relative"
+      style={{ transformStyle: "preserve-3d" }}
+      initial={false}
+      animate={{ width: boxW, height: boxH }}
+      transition={reducedMotion ? { duration: 0 } : RESIZE}
+    >
+      {/* The slab itself, centred in the box; its front edge sits on the ground line. */}
+      <motion.div
+        className="absolute mx-auto"
+        style={{
+          left: 0,
+          right: 0,
+          transformStyle: "preserve-3d",
+          transformOrigin: "50% 100%",
+          transform: `rotateX(${TILT}deg)`,
+        }}
+        initial={false}
+        animate={{ width: side, height: side, bottom: roadExtra + THICK * SIN_TILT }}
+        transition={reducedMotion ? { duration: 0 } : RESIZE}
+      >
+        {/* Ground shadow: a blurred copy of the footprint lying on the ground plane,
+            thrown up and to the right by the lower-left rim. */}
+        <div
+          aria-hidden
+          className="absolute -inset-1.5"
+          style={{ borderRadius: radius + 3, background: SHADOW, filter: "blur(9px)", transform: `translateZ(${-THICK}px) translate(5px, -3px)` }}
+        />
+
+        {largest && (
+          <motion.div
+            aria-hidden
+            className="absolute rounded-[2px]"
+            style={{ left: -10, height: ROAD_W, background: ROAD, transform: `translateZ(${-THICK}px)` }}
+            initial={false}
+            animate={{ top: side + ROAD_GAP, width: side + 20 }}
+            transition={reducedMotion ? { duration: 0 } : RESIZE}
+          >
+            <div
+              className="absolute inset-x-1.5 top-1/2 h-px -translate-y-1/2 opacity-70"
+              style={{ backgroundImage: "repeating-linear-gradient(90deg, var(--hs-cream) 0 7px, transparent 7px 14px)" }}
+            />
+          </motion.div>
+        )}
+
+        {/* Front edge (facing the camera): the terracotta the card names. The side edges show
+            only on the slabs either side of the vanishing point, one each. */}
+        <div aria-hidden className="absolute left-0 top-full w-full" style={{ height: THICK, transformOrigin: "50% 0%", transform: "rotateX(-90deg)", background: FRONT }} />
+        {/* Left edge: the one the lower-left rim catches. */}
+        <div aria-hidden className="absolute left-0 top-0 h-full" style={{ width: THICK, transformOrigin: "0% 50%", transform: "rotateY(90deg)", background: LEFT }} />
+        {/* Right edge: turned away from the rim, so a shade deeper. */}
+        <div aria-hidden className="absolute right-0 top-0 h-full" style={{ width: THICK, transformOrigin: "100% 50%", transform: "rotateY(-90deg)", background: RIGHT }} />
+
+        {/* Top face: olive land, lit from the lower-left. */}
+        <div
+          className="absolute inset-0 group-focus-visible:ring-2 group-focus-visible:ring-hs-accent-2"
+          style={{
+            borderRadius: radius,
+            transformStyle: "preserve-3d",
+            background: `linear-gradient(45deg, ${TOP_LIGHT} 0%, ${TOP} 52%, ${TOP_DEEP} 100%)`,
+            boxShadow: `inset 1px -1px 0 ${RIM}, inset 0 0 0 1px color-mix(in oklab, var(--hs-charcoal) 8%, transparent)`,
+          }}
+        >
+          <div aria-hidden className="absolute inset-[9%]" style={{ borderRadius: Math.max(3, radius - 3), border: "1px dashed color-mix(in oklab, var(--hs-ink) 26%, transparent)" }} />
+          {TREES[rank].map((t, i) => (
+            <Tree key={i} {...t} src={treeSrc} lift={treeLift} />
+          ))}
+          {largest && <Stake x={70} y={22} src={stakeSrc} lift={stakeLift} />}
+        </div>
+      </motion.div>
+    </motion.div>
+  );
 
   return (
     <motion.div
-      className="group flex flex-col items-center outline-none"
+      className="group absolute bottom-0 flex flex-col items-center outline-none"
+      style={{ left: `${SLOTS[rank]}%`, x: "-50%", transformStyle: "preserve-3d" }}
       tabIndex={0}
       role="listitem"
       aria-label={areaLabel}
       whileHover={{ y: -6 }}
       whileFocus={{ y: -6 }}
-      transition={lift}
+      transition={reducedMotion ? { duration: 0 } : LIFT}
     >
-      <div className="relative flex items-end justify-center" style={{ height: LARGEST_SIDE * PROJ_H + THICK * SIN_TILT + PROP_H }}>
-        <div className="relative" style={{ width: boxW, height: boxH }}>
-          {/* The slab itself. Its bottom-left corner is the pivot, so it is also the lowest point on screen. */}
-          <div
-            className="absolute"
-            style={{
-              left: roadExtra,
-              bottom: roadExtra * COS_TILT,
-              width: side,
-              height: side,
-              transformStyle: "preserve-3d",
-              transformOrigin: "0% 100%",
-              transform: `rotateX(${TILT}deg) rotateZ(${TURN}deg)`,
-            }}
-          >
-            {/* Ground shadow: a blurred copy of the footprint lying on the ground plane. */}
-            <div aria-hidden className="absolute -inset-1.5 rounded-[6px]" style={{ background: SHADOW, filter: "blur(9px)", transform: `translateZ(${-THICK}px) translate(4px, 4px)` }} />
-
-            {largest && (
-              <div
-                aria-hidden
-                className="absolute rounded-[2px]"
-                style={{ left: -10, top: side + ROAD_GAP, width: side + 20, height: ROAD_W, background: ROAD, transform: `translateZ(${-THICK}px)` }}
-              >
-                <div
-                  className="absolute inset-x-1.5 top-1/2 h-px -translate-y-1/2 opacity-70"
-                  style={{ backgroundImage: "repeating-linear-gradient(90deg, var(--hs-cream) 0 7px, transparent 7px 14px)" }}
-                />
-              </div>
-            )}
-
-            {/* Front edge (facing the camera, darker). */}
-            <div aria-hidden className="absolute left-0 top-full w-full" style={{ height: THICK, transformOrigin: "50% 0%", transform: "rotateX(-90deg)", background: FRONT }} />
-            {/* Left edge (catching the light, lighter). */}
-            <div aria-hidden className="absolute left-0 top-0 h-full" style={{ width: THICK, transformOrigin: "0% 50%", transform: "rotateY(90deg)", background: LEFT }} />
-
-            {/* Top face. */}
-            <div
-              className="absolute inset-0 rounded-[3px] group-focus-visible:ring-2 group-focus-visible:ring-hs-accent-2"
-              style={{
-                transformStyle: "preserve-3d",
-                background: `linear-gradient(135deg, ${TOP_LIGHT} 0%, ${TOP} 48%, ${TOP_DEEP} 100%)`,
-                boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--hs-charcoal) 6%, transparent)",
-              }}
+      <div className="relative flex items-end justify-center" style={{ height: STAGE_H, transformStyle: "preserve-3d" }}>
+        {reducedMotion ? (
+          // Reduced motion: a swapped listing crossfades instead of resizing.
+          <AnimatePresence initial={false}>
+            <motion.div
+              key={plot.id}
+              className="absolute bottom-0 left-1/2"
+              style={{ marginLeft: -boxW / 2, transformStyle: "preserve-3d" }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
             >
-              <div aria-hidden className="absolute inset-[9%] rounded-[2px]" style={{ border: "1px dashed color-mix(in oklab, var(--hs-ink) 26%, transparent)" }} />
-              {TREES[rank].map((t, i) => (
-                <Tree key={i} {...t} />
-              ))}
-              {largest && <Stake x={70} y={22} />}
-            </div>
-          </div>
-        </div>
+              {stage}
+            </motion.div>
+          </AnimatePresence>
+        ) : (
+          stage
+        )}
       </div>
 
       {/* Real text labels; the number crossfades when the unit changes. */}
-      <div className="mt-4 flex flex-col items-center">
-        <span className="text-[13px] text-hs-muted transition-colors duration-[var(--hs-dur-fast)] group-hover:text-hs-ink-2 group-focus-visible:text-hs-ink-2">{plot.name}</span>
+      <div className="flex flex-col items-center pt-4" style={{ height: LABEL_H }}>
+        <span className="text-[13px] leading-5 text-hs-muted transition-colors duration-[var(--hs-dur-fast)] group-hover:text-hs-ink-2 group-focus-visible:text-hs-ink-2">{plot.name}</span>
         <span className="hs-display hs-tabular relative flex h-8 items-baseline text-[22px] font-semibold leading-8 text-hs-ink-2 transition-colors duration-[var(--hs-dur-fast)] group-hover:text-hs-ink group-focus-visible:text-hs-ink">
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
@@ -211,39 +350,89 @@ function Slab({ plot, side, rank, largest, unit, reducedMotion }: { plot: Plot; 
 }
 
 export type ComparePlotSlabsProps = {
+  /** Controlled: swap a listing and the footprint interpolates to the new area. */
   plots?: Plot[];
+  /** The clay tree render, once buy-icon-tree exists; the drawn tree is a placeholder. */
+  treeSrc?: string;
+  /** The clay stake render, once buy-icon-stake exists; the drawn stake is a placeholder. */
+  stakeSrc?: string;
   className?: string;
 };
 
 /**
- * Three plot slabs drawn in CSS 3D from one shared camera. Each top face is sized by the
- * square root of the real area, so four times the land is exactly twice the side. Hover or
- * focus lifts a slab 6px and strengthens its label; the unit toggle crossfades the numbers.
+ * Three plot slabs drawn in CSS 3D from one camera 15 degrees above eye level, standing at
+ * 22%, 50% and 78% of the section width, smallest to largest. Each top face is sized by the
+ * square root of the real area, so four times the land is exactly twice the side. Swapping a
+ * listing interpolates the footprint; hover or focus lifts a slab 6px and strengthens its
+ * label; the unit toggle crossfades the numbers.
  */
-export function ComparePlotSlabs({ plots = DEFAULT_PLOTS, className }: ComparePlotSlabsProps) {
+export function ComparePlotSlabs({ plots = DEFAULT_PLOTS, treeSrc, stakeSrc, className }: ComparePlotSlabsProps) {
   const { reducedMotion } = useMode();
   const [unit, setUnit] = useState<AreaUnit>("sqft");
+  const root = useRef<HTMLDivElement>(null);
   const sorted = [...plots].sort((a, b) => a.sqft - b.sqft).slice(0, 3);
   const maxRoot = Math.sqrt(sorted[sorted.length - 1].sqft);
 
+  // Light scroll parallax on the standing props: a few pixels, so they feel planted rather
+  // than pasted on. Off under reduced motion.
+  const { scrollYProgress } = useScroll({ target: root, offset: ["start end", "end start"] });
+  const treeLift = useTransform(scrollYProgress, [0, 1], [3, -3]);
+  const stakeLift = useTransform(scrollYProgress, [0, 1], [2, -2]);
+
   return (
-    <div className={`flex flex-col items-center gap-2 ${className ?? ""}`}>
-      <div role="list" aria-label="Plots compared by area" className="flex items-end justify-center gap-8 sm:gap-12">
-        {sorted.map((p, i) => (
-          <Slab key={p.id} plot={p} side={Math.round((Math.sqrt(p.sqft) / maxRoot) * LARGEST_SIDE)} rank={i} largest={i === sorted.length - 1} unit={unit} reducedMotion={reducedMotion} />
-        ))}
+    <div ref={root} className={`flex w-full flex-col items-center gap-2 ${className ?? ""}`}>
+      <div className="w-full overflow-x-auto [scrollbar-width:thin]">
+        <div
+          role="list"
+          aria-label="Plots compared by area"
+          className="relative mx-auto min-w-[720px] max-w-[860px]"
+          style={{ height: STAGE_H + LABEL_H, perspective: `${PERSPECTIVE}px`, perspectiveOrigin: "50% 0%" }}
+        >
+          {sorted.map((p, i) => (
+            <Slab
+              key={SLOTS[i]}
+              plot={p}
+              side={Math.round((Math.sqrt(p.sqft) / maxRoot) * LARGEST_SIDE)}
+              rank={i}
+              largest={i === sorted.length - 1}
+              unit={unit}
+              reducedMotion={reducedMotion}
+              treeSrc={treeSrc}
+              stakeSrc={stakeSrc}
+              treeLift={reducedMotion ? undefined : treeLift}
+              stakeLift={reducedMotion ? undefined : stakeLift}
+            />
+          ))}
+        </div>
       </div>
       <Segmented options={UNITS} value={unit} onChange={setUnit} label="Area unit" className="mt-5" />
     </div>
   );
 }
 
+/** A few alternative listings, so the gallery can see a swap interpolate. */
+const DEMO_SWAPS: Plot[] = [
+  { id: "b", name: "Plot 12", sqft: 2400 },
+  { id: "d", name: "Plot 21", sqft: 3600 },
+  { id: "e", name: "Plot 5", sqft: 900 },
+];
+
 /** Gallery demo with the section headline. */
 export function ComparePlotSlabsDemo() {
+  const [swap, setSwap] = useState(0);
+  const plots = [DEFAULT_PLOTS[0], DEMO_SWAPS[swap], DEFAULT_PLOTS[2]];
+
   return (
-    <div className="flex flex-col items-center gap-6 px-4 py-4">
+    <div className="flex w-full flex-col items-center gap-6 px-4 py-4">
       <p className="hs-display text-center text-2xl font-semibold text-hs-ink">Compare plots side by side.</p>
-      <ComparePlotSlabs />
+      <ComparePlotSlabs plots={plots} />
+      <button
+        type="button"
+        onClick={() => setSwap((n) => (n + 1) % DEMO_SWAPS.length)}
+        className="rounded-full border border-hs-line bg-hs-surface px-4 py-1.5 text-[13px] font-medium text-hs-ink-2 outline-none transition-[transform,box-shadow] duration-[var(--hs-dur-fast)] ease-hs-out hover:-translate-y-0.5 hover:shadow-[0_4px_10px_-6px_rgba(27,26,23,0.35)] focus-visible:ring-2 focus-visible:ring-hs-accent-2 focus-visible:ring-offset-2 focus-visible:ring-offset-hs-ground"
+      >
+        Swap the middle listing
+      </button>
     </div>
   );
 }

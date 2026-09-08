@@ -21,6 +21,10 @@ export type HsTokens = {
   line: string;
   charcoal: string;
   cream: string;
+  /** Locked object tints: these two never follow the mode or the theme, so a clay
+   *  or paper object keeps its own colour while only the room light changes. */
+  stone: string;
+  terracotta: string;
 };
 
 const CSS_NAMES: Record<keyof HsTokens, string> = {
@@ -36,6 +40,8 @@ const CSS_NAMES: Record<keyof HsTokens, string> = {
   line: "--hs-line",
   charcoal: "--hs-charcoal",
   cream: "--hs-cream",
+  stone: "--hs-avatar-stone",
+  terracotta: "--hs-avatar-terracotta",
 };
 
 /** Stay / light values (the server default) so a first paint never flashes a wrong colour. */
@@ -52,6 +58,8 @@ const FALLBACK: HsTokens = {
   line: "#e6dfd4",
   charcoal: "#1b1a17",
   cream: "#f5f5f3",
+  stone: "#d9d4c7",
+  terracotta: "#c9683f",
 };
 
 const KEYS = Object.keys(CSS_NAMES) as (keyof HsTokens)[];

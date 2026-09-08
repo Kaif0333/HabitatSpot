@@ -1,13 +1,23 @@
 // Stage 4 audit gate: JS transfer budget (Performance API), axe accessibility (axe-core loaded from cdnjs),
-// reduced-motion screenshots per mode. Usage: node scripts/audit.mjs [baseUrl] [outDir]. Needs a running server.
+// reduced-motion screenshots per mode. Usage: node scripts/audit.mjs [baseUrl] [outDir] (default outDir: habitatspot/reports/audit). Needs a running server.
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 const base = process.argv[2] ?? "http://localhost:3000";
-const out = process.argv[3] ?? "audit";
+const out = process.argv[3] ?? resolve(dirname(fileURLToPath(import.meta.url)), "..", "reports", "audit");
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 const AXE = "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js";
+// Product routes get the poster assertion too, as they ship. /gallery is covered in step 3.
+const PRODUCT_ROUTES = [];
+/** Anything pushed here fails the run at the end. */
+const failures = [];
+/** Every <video> must carry a poster (shared-poster-and-manifest-rule). */
+const countVideos = () => {
+  const vs = [...document.querySelectorAll("video")];
+  return { total: vs.length, playing: vs.filter((v) => !v.paused).length, noPoster: vs.filter((v) => !v.getAttribute("poster")).length };
+};
 async function ctxFor({ mode, theme, reduce, vp }) {
   const ctx = await browser.newContext({ viewport: vp ?? { width: 1440, height: 900 }, colorScheme: theme, reducedMotion: reduce ? "reduce" : "no-preference" });
   await ctx.addInitScript(({ mode, theme }) => { localStorage.setItem("hs:mode", mode); localStorage.setItem("hs:theme", theme); }, { mode, theme });
@@ -40,6 +50,10 @@ for (const [path, mode, theme] of [["/", "stay", "light"], ["/gallery", "stay", 
   const res = await page.evaluate(async () => { const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"] } }); return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, n: v.nodes.length, targets: v.nodes.slice(0, 4).map((n) => n.target.join(" ")) })); });
   console.log(`AXE ${path} ${mode}/${theme}: ${res.length} violation types`);
   for (const v of res) console.log(`  [${v.impact}] ${v.id} x${v.n}: ${v.help} -> ${v.targets.join(" | ").slice(0, 300)}`);
+  // Poster rule, checked here because this pass runs with motion allowed, so the videos exist.
+  const vids = await page.evaluate(countVideos);
+  console.log(`POSTER ${path} ${mode}/${theme}: ${vids.total} video elements, ${vids.noPoster} without a poster`);
+  if (vids.noPoster > 0) failures.push(`${path} ${mode}/${theme}: ${vids.noPoster} of ${vids.total} video elements have no poster`);
   await ctx.close();
 }
 // 3) reduced-motion screenshots per mode (desktop, light) + page errors
@@ -52,9 +66,29 @@ for (const mode of ["stay", "buy", "jobs"]) {
   await page.goto(base + "/gallery", { waitUntil: "networkidle" });
   await page.evaluate(async () => { const step = Math.max(400, Math.floor(innerHeight * 0.8)); for (let y = 0; y < document.body.scrollHeight; y += step) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } scrollTo(0, 0); });
   await page.waitForTimeout(1200);
-  const playing = await page.evaluate(() => [...document.querySelectorAll("video")].filter((v) => !v.paused).length);
+  const v = await page.evaluate(countVideos);
   await page.screenshot({ path: join(out, `reduced-${mode}.png`), fullPage: true });
-  console.log(`REDUCED ${mode}: videos playing=${playing} errors=${errors.length ? errors.join(" | ").slice(0, 300) : "none"}`);
+  console.log(`REDUCED ${mode}: videos playing=${v.playing} errors=${errors.length ? errors.join(" | ").slice(0, 300) : "none"}`);
+  // Under reduced motion LoopVideo renders no <video> at all, so this should read 0 of 0.
+  console.log(`POSTER /gallery ${mode} (reduced): ${v.total} video elements, ${v.noPoster} without a poster`);
+  if (v.noPoster > 0) failures.push(`/gallery ${mode} (reduced): ${v.noPoster} of ${v.total} video elements have no poster`);
   await ctx.close();
 }
+// 4) The same poster rule on every product route, once they exist.
+for (const path of PRODUCT_ROUTES) {
+  for (const mode of ["stay", "buy", "jobs"]) {
+    const ctx = await ctxFor({ mode, theme: "light" });
+    const page = await ctx.newPage();
+    await page.goto(base + path, { waitUntil: "networkidle" });
+    const v = await page.evaluate(countVideos);
+    console.log(`POSTER ${path} ${mode}: ${v.total} video elements, ${v.noPoster} without a poster`);
+    if (v.noPoster > 0) failures.push(`${path} ${mode}: ${v.noPoster} of ${v.total} video elements have no poster`);
+    await ctx.close();
+  }
+}
 await browser.close();
+if (failures.length > 0) {
+  console.log(`\naudit: ${failures.length} failure${failures.length === 1 ? "" : "s"}`);
+  for (const f of failures) console.log(`  - ${f}`);
+  process.exitCode = 1;
+}

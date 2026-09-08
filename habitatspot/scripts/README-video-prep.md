@@ -1,6 +1,6 @@
 # Preparing a hero video loop (video_prep.py)
 
-This is the one tool we use to turn a raw video clip (from Higgsfield, a phone, a
+This is the one tool we use to turn a raw video clip (from a generation service, a phone, a
 stock site, anywhere) into the small, clean, looping files the website needs.
 Run it once per clip. It never touches the original file.
 

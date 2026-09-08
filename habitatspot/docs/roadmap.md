@@ -1,6 +1,6 @@
 # HabitatSpot — Roadmap
 
-Last updated: 2026-09-02 · Order change (founder, 2 Sep 2026): Phase C (generated assets) runs BEFORE Phase B (pages); no page building until every asset is approved. · Dates are placeholders until the founder sets them. Every stage ends with a founder approval gate; nothing moves to the next stage without it.
+Last updated: 2026-09-05 · Order change (founder, 2 Sep 2026): Phase C (generated assets) runs BEFORE Phase B (pages); no page building until every asset is approved. · Dates are placeholders until the founder sets them. Every stage ends with a founder approval gate; nothing moves to the next stage without it.
 
 How to read percentages: 20 / 50 / 80 / 100 is how much of that phase is done when the gate is passed.
 
@@ -13,8 +13,8 @@ The gallery is a private page where every code-built visual sits on its own stag
 | Stage | % | Deliverables | Approval gate | Target date |
 |---|---|---|---|---|
 | **1 — Foundation, brand, glass, controls** | 20 | App scaffold (Next.js 16, Tailwind v4, shadcn, motion, gsap, R3F, MapLibre) · design tokens for three modes and dark · mode provider and URL-based mode · `/gallery` review page · **these six documents** · visuals: logo mark system, favicon, app icon and splash, OG and email header composer, liquid-glass mode toggle, toggle icons, masked-contact chip, skeleton and shimmer, default avatars, no-photo placeholders, root triptych and mode-switch crossfade, poster and manifest rule (build script) | Founder approves each visual in the gallery; approves the docs | **Approved 2026-08-29** |
-| **2 — Icons, badges, illustrations, Spot** | 50 | Owner vs Agent badges (and Operator / Hired-here variants) · documents folder · Hired-here badge · stopwatch fill · employer post illustration · how-it-works step tiles (9) · sun-to-calendar morph · owner chat bubbles · **Spot mascot** (R3F body, cursor-follow, breathing, blink, six expressions, sprite export) · eight Spot scenes (404, no results, empty inbox, no notifications, onboarding, chat-empty, success, offline) | Founder approves Spot's look first, then the scenes, then the rest | **Approved 2026-08-29** (5 changes, fixed and accepted) |
-| **3 — 3D objects, backdrops, maps, Jobs pieces, hero loops** | 80 | Deed card 3D · pricing / Spotlight hero object · compare-plots slabs · Spotlight podium · Jobs glass-streaks shader · map pins, cluster, you-are-here · neighbourhood map · outline-your-plot map · Jobs icons drift · apply-phone frame · safety visual · **generated hero loops integrated** (three desktop heroes, three chooser loops, mode-switch crossfade) with posters and the video governor | Founder walks all three mode homes with real loops under the headlines | **Reviewed 2026-09-01** (26 approved, 3 changes fixed in Stage 4; generated hero loops wait for the Higgsfield batch) |
+| **2 — Icons, badges, illustrations, Spot** | 50 | Owner vs Agent badges (and Operator / Hired-here variants) · documents folder · Hired-here badge · stopwatch fill · employer post illustration · how-it-works step tiles (9) · sun-to-calendar morph · owner chat bubbles · **Spot mascot** (R3F body, cursor-follow, breathing, blink, six expressions — neutral, happy, curious, thinking, sleepy, oops — plus the flat twin used wherever 3D cannot run) · eight Spot scenes (404, no results, empty inbox, no notifications, onboarding, chat-empty, success, offline) | Founder approves Spot's look first, then the scenes, then the rest | **Approved 2026-08-29** (5 changes, fixed and accepted). Spot's PNG sprite export is **not** done: the `/spot-export` route and `scripts/export-spot.mjs` exist, but no sprites are committed and the code still uses the flat drawing, so this stays open. |
+| **3 — 3D objects, backdrops, maps, Jobs pieces, hero loops** | 80 | Deed card 3D · pricing / Spotlight hero object · compare-plots slabs · Jobs glass-streaks shader · map pins, cluster, you-are-here · neighbourhood map · outline-your-plot map · Jobs icons drift · apply-phone frame · safety visual · **generated hero loops integrated** (three desktop heroes, three chooser loops, mode-switch crossfade) with posters and the video governor | Founder walks all three mode homes with real loops under the headlines | **Reviewed 2026-09-01** (26 approved, 3 changes fixed in Stage 4; generated hero loops wait for the media batches) |
 | **4 — Polish and gates** | 100 | Reduced-motion pass on every visual · performance budget check (JS under 250 KB, video under 1.5 MB, CWV green on a mid-range Android over throttled 4G) · accessibility pass (axe + screen reader) · screenshots of every visual in three modes · docs final | Founder signs off the gallery as "all approved" | **Approved 2026-09-02** |
 
 ---
@@ -33,19 +33,19 @@ Each page stage is also gated at 20 / 50 / 80 / 100: 20 = layout and copy, 50 = 
 
 ---
 
-## Phase C — Generated assets (Higgsfield Pro, 600 credits, one month only)
+## Phase C — Generated assets (563 credits, one month only)
 
-Generated by the assistant on the founder's Higgsfield account in approval batches. First takes are planned at about 500 credits; about 100 stay in reserve for rerolls. Anything still cut when the reserve is spent stays cut and uses a still with a slow code-driven zoom instead.
+Generated on the founder's account in approval batches. Anything still cut when the reserve is spent stays cut and uses a still with a slow code-driven zoom instead. **State on 5 Sep 2026: the stills, the three mode heroes and the must-have section loops are done, and about 270 of the 563 credits are left** for what remains.
 
-| Batch | What | Credits | Gate | Target date |
+| Batch | What | Credits | Gate | State |
 |---|---|---|---|---|
-| Day 0 | Check account and live prices for Veo 3.1, Kling 3.0 Pro, Veo 3.1 Lite, Soul | 0 | Founder confirms the plan is bought and prices match | `____-__-__` |
-| **1 — Stills** | 3 Soul candidates for every start still + all photo sets (Stay 14, Buy 14, Jobs 16, Shared 3, Buy aerial 2, Spotlight backdrops). Prompts split one per photo with the realism clause on each | ~31 (may be free under the plan's Soul allowance) | Founder approves every still. Reject on warm haze, glowing windows, posed people, text, symmetry | `____-__-__` |
-| **2 — Three desktop heroes** | ST-H1 (Pune PG room), BUY-H1 (drone over plots), J01 (tech-park ground floor): 4K pass on the approved still, then Veo 3.1 high, 8 s, 1080p | ~186 | Founder views each loop on a test page under the headline overlay. A reroll costs 58, only if a hero is genuinely wrong | `____-__-__` |
-| **3 — Chooser and mobile loops** | S01 Lisbon walk-up (Stay), S02 Rift Valley farmland (Buy), S03 Kuala Lumpur walkway (Jobs), 9:16, Kling 3.0 Pro | ~38 | Founder approves the three panels side by side | `____-__-__` |
-| **4 — Must-have b-roll** | ST-B1, ST-B2, BUY-B1, BUY-B3, BUY-B5, BUY-M1, BUY-S1, S05, S06, S07 on Kling 3.0 Pro | ~125 | Founder approves each clip inside its section mock | `____-__-__` |
-| **5 — Secondary b-roll** | Remaining Stay, Buy, Jobs and Spotlight clips on Veo 3.1 Lite (ST-B3–B6, BUY-B2/B4/B6/B7/B8, J04–J08, J15) | ~120 | Full walkthrough of all three modes; rerolls from the reserve | `____-__-__` |
-| Reserve | Rerolls; then restore cut items in this order if credits remain: ST-SP2 → BUY-B9 → S08 / S09 | ~100 | Founder decides what to restore | `____-__-__` |
+| Day 0 | Confirm the plan is active and check live prices against the budget | 0 | Prices match the budget | Done |
+| **1 — Stills** | Every start still and photo set for Shared, Stay, Buy and Jobs, three candidates each, reviewed on contact sheets | ~120 | Founder approves each still. Reject on warm haze, glowing windows, posed people, any lettering, over-symmetry | Done — filed under `public/assets` |
+| **2 — Three mode heroes** | Stay, Buy and Jobs hero loops from the approved start stills, high tier, loop-safe motion | ~55 | Each loop is viewed on a test page under its headline overlay | Done — `public/media/{stay,buy,jobs}/hero-loop` in 16:9 and 9:16, paired |
+| **3 — Chooser panels** | The three 9:16 chooser panels from the approved start stills, standard tier | ~25 | Founder approves the three panels side by side | Start stills done; the loops are still to run |
+| **4 — Section loops** | Curtain, terraces and the remaining must-have loops, standard tier | ~110 | Founder approves each loop inside its section mock | Done for the must-haves |
+| **5 — Nice-to-have** | Secondary loops, only if the budget allows after every must and should item | ~120 | Full walkthrough of all three modes; rerolls come from the reserve | Open — paid for out of what is left |
+| Reserve | Rerolls, then anything restored from the nice-to-have list | ~100 | Founder decides what to restore | Held |
 
 Post-processing for every clip (no credits): 12-frame loop blend in ffmpeg, AV1 + H.264 encode under 1.5 MB, poster from the first frame, manifest entry, CI size check.
 

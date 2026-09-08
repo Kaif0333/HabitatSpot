@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <!-- HabitatSpot favicon: arch 50% of head width, tip 20% shorter. Mono; flips with the OS theme. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.857 -1.057 25.714 25.714">
+  <!-- HabitatSpot favicon: arch 50% of head width, tip 20% shorter, 8% margin. Mono; flips with the OS theme. -->
   <style>
     path { fill: #2B2B2B; }
     @media (prefers-color-scheme: dark) { path { fill: #FFFFFF; } }

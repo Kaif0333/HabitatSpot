@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 import { useMode } from "@/components/mode/ModeProvider";
 import { MODE_META, type Mode } from "@/lib/mode";
 import { LogoMark } from "@/components/visuals/svg/LogoMark";
-import { SpotMascot } from "@/components/visuals/spot/SpotMascot";
+import { SPOT_FIGURE_SHARE, SpotMascot } from "@/components/visuals/spot/SpotMascot";
 import { Segmented } from "@/components/visuals/shared/Segmented";
 
 /**
@@ -15,9 +15,10 @@ import { Segmented } from "@/components/visuals/shared/Segmented";
  * One component draws both formats at their exact export size (1200x630 and
  * 600x200) for root and the three modes. Every dimension is a number in the
  * export's own pixels multiplied by `scale`, so the gallery can show the card
- * at 70% and a next/og (ImageResponse) route can render it at 100% with the
- * identical layout. Nothing here is a CSS transform: the Spot mascot is a live
- * WebGL canvas that measures its own box, so the frame is laid out at the
+ * at 70% and the /og-export route can render it at 100% (OG) and 200% (email)
+ * for scripts/export-og.mjs to screenshot. Nothing here is a CSS transform: Spot
+ * measures his own box (a live canvas on screen, the pre-rendered sprite under
+ * reduced motion, which is how the export runs), so the frame is laid out at the
  * final size rather than shrunk after the fact.
  *
  * Colour comes only from the hs tokens: the neutral field is --hs-ground of
@@ -40,12 +41,23 @@ export const OG_HEADLINES: Record<OgVariant, string> = {
   jobs: MODE_META.jobs.tagline,
 };
 
-/** Hero stills per variant. Buy and Jobs have no still yet: they draw a token placeholder. */
-const HERO_STILL: Record<OgVariant, string | null> = {
-  root: "/assets/stay/hero/stay-hero-first-16x9.png",
-  stay: "/assets/stay/hero/stay-hero-first-16x9.png",
-  buy: null,
-  jobs: null,
+/** Hero stills per variant — the same files the mode landing pages use, so cards match pages. */
+const HERO_STILL: Record<OgVariant, string> = {
+  root: "/assets/stay/hero/stay-hero-16x9-start.webp",
+  stay: "/assets/stay/hero/stay-hero-16x9-start.webp",
+  buy: "/assets/buy/hero/buy-hero-16x9-start.webp",
+  jobs: "/assets/jobs/hero/jobs-hero-16x9-start.webp",
+};
+
+/** Spot's visible body as a fraction of the frame height. */
+const SPOT_BODY_OF_FRAME = 0.38;
+
+/** The window colour per composite. Root keeps the neutral peach, whatever the page mode. */
+const WINDOW_TINT: Record<OgVariant, string> = {
+  root: MODE_META.stay.accent2,
+  stay: MODE_META.stay.accent2,
+  buy: MODE_META.buy.accent2,
+  jobs: MODE_META.jobs.accent2,
 };
 
 const VARIANT_LABEL: Record<OgVariant, string> = {
@@ -54,10 +66,6 @@ const VARIANT_LABEL: Record<OgVariant, string> = {
   buy: MODE_META.buy.label,
   jobs: MODE_META.jobs.label,
 };
-
-/* Fine film-like noise for the placeholder still, so the flat gradient reads as a photo slot, not a swatch. */
-const NOISE =
-  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>\")";
 
 export type OgComposerProps = {
   variant: OgVariant;
@@ -83,8 +91,8 @@ export function OgComposer({ variant, format, headline, scale = 1, className }: 
   const still = HERO_STILL[variant];
   const text = headline ?? OG_HEADLINES[variant];
 
-  // Root is brand-neutral: cream field, peach window. Spot's window is --hs-accent-2,
-  // which is the Stay peach, so root only has to re-point the neutral.
+  // Root is brand-neutral: cream field, peach window. The window colour is set
+  // explicitly through windowTint below, so root only has to re-point the neutral.
   const rootVars: CSSProperties =
     variant === "root"
       ? ({
@@ -94,11 +102,15 @@ export function OgComposer({ variant, format, headline, scale = 1, className }: 
       : {};
 
   // Geometry in export pixels. Photo width includes the dissolve; the mascot stands on
-  // the visual seam (55% OG, 45% email) at 38% of the frame height.
+  // the visual seam (55% OG, 45% email).
   const photoW = isEmail ? 0.56 : 0.64;
   const seam = isEmail ? 0.45 : 0.55;
-  const spot = Math.round(h * 0.38);
-  const spotBottom = isEmail ? 10 : 52;
+  // The card asks for Spot's visible BODY at 38% of the frame height, so the canvas
+  // is that divided by the share of the box the figure actually fills. The figure is
+  // centred in its box, so with the canvas resting on the bottom edge the tip lands
+  // about 15% of the canvas above it, on the seam and never cut.
+  const spot = Math.round((h * SPOT_BODY_OF_FRAME) / SPOT_FIGURE_SHARE);
+  const spotBottom = 0;
   const fieldX = isEmail ? 318 : 704;
   const fieldW = isEmail ? 258 : 376;
 
@@ -118,7 +130,7 @@ export function OgComposer({ variant, format, headline, scale = 1, className }: 
       data-og-variant={variant}
       data-og-format={format}
     >
-      {/* Left: hero still (or its placeholder) dissolving into the field through a mask. */}
+      {/* Left: the mode's hero still, dissolving into the neutral field through a mask. */}
       <motion.div
         key={`still-${variant}-${format}`}
         {...fade}
@@ -129,19 +141,15 @@ export function OgComposer({ variant, format, headline, scale = 1, className }: 
           maskImage: "linear-gradient(to right, #000 68%, transparent 100%)",
         }}
       >
-        {still ? (
-          <Image
-            src={still}
-            alt=""
-            fill
-            sizes={`${Math.round(u(w * photoW))}px`}
-            draggable={false}
-            className="select-none object-cover"
-            style={{ objectPosition: "50% 46%" }}
-          />
-        ) : (
-          <PlaceholderStill variant={variant} u={u} compact={isEmail} />
-        )}
+        <Image
+          src={still}
+          alt=""
+          fill
+          sizes={`${Math.round(u(w * photoW))}px`}
+          draggable={false}
+          className="select-none object-cover"
+          style={{ objectPosition: "50% 46%" }}
+        />
         {/* Dark theme: quieten the still with the ground colour so the field and photo share one light. */}
         {dark && <div className="absolute inset-0" style={{ background: "var(--hs-ground)", opacity: 0.3 }} />}
       </motion.div>
@@ -151,7 +159,7 @@ export function OgComposer({ variant, format, headline, scale = 1, className }: 
         className="absolute flex items-center"
         style={{
           left: u(fieldX),
-          top: isEmail ? u(58) : u(62),
+          top: isEmail ? u(58) : u(64),
           gap: u(isEmail ? 9 : 11),
           lineHeight: 1,
         }}
@@ -192,49 +200,19 @@ export function OgComposer({ variant, format, headline, scale = 1, className }: 
           </motion.h2>
           <p
             className="absolute m-0 text-right font-medium hs-tabular"
-            style={{ right: u(w - (fieldX + fieldW)), bottom: u(58), fontSize: u(17), letterSpacing: "0.005em", color: "var(--hs-muted)" }}
+            /* bottom 64 keeps the URL inside the centre 80%, like the logo row at top 64. */
+            style={{ right: u(w - (fieldX + fieldW)), bottom: u(64), fontSize: u(17), letterSpacing: "0.005em", color: "var(--hs-muted)" }}
           >
             habitatspot.com
           </p>
         </>
       )}
 
-      {/* Spot on the seam. `follow` is off: an export must be still. */}
+      {/* Spot on the seam. `follow` is off: an export must be still. One shadow only —
+          the mascot casts its own contact shadow, so the wrapper adds no drop-shadow. */}
       <div className="absolute" style={{ left: u(w * seam) - u(spot) / 2, bottom: u(spotBottom) }}>
-        <SpotMascot expression="happy" size={u(spot)} follow={false} />
+        <SpotMascot expression="happy" size={u(spot)} follow={false} windowTint={WINDOW_TINT[variant]} />
       </div>
-    </div>
-  );
-}
-
-/** Token-built stand-in for a hero still that does not exist yet (Buy, Jobs). */
-function PlaceholderStill({ variant, u, compact }: { variant: OgVariant; u: (n: number) => number; compact: boolean }) {
-  return (
-    <div
-      className="absolute inset-0"
-      style={{
-        background:
-          "linear-gradient(180deg, var(--hs-accent-soft) 0%, color-mix(in srgb, var(--hs-accent-soft) 55%, var(--hs-ground-2)) 54%, var(--hs-ground-2) 100%)",
-      }}
-    >
-      <div className="absolute inset-0" style={{ backgroundImage: NOISE, backgroundSize: u(160), opacity: 0.08, mixBlendMode: "multiply" }} />
-      {/* faint horizon */}
-      <div
-        className="absolute inset-x-0"
-        style={{ top: "54%", height: 1, background: "color-mix(in srgb, var(--hs-accent) 28%, transparent)" }}
-      />
-      <span
-        className="absolute font-mono uppercase"
-        style={{
-          left: u(compact ? 20 : 40),
-          top: u(compact ? 18 : 40),
-          fontSize: u(compact ? 9 : 11),
-          letterSpacing: "0.1em",
-          color: "var(--hs-muted)",
-        }}
-      >
-        {VARIANT_LABEL[variant]} · video still slot
-      </span>
     </div>
   );
 }
@@ -315,8 +293,8 @@ export function OgComposerDemo() {
         <span className="hs-tabular">
           {w} × {h} px, shown at {Math.round(shown * 100)}%.
         </span>{" "}
-        Production export runs this same component through next/og (ImageResponse) with Spot as a pre-rendered PNG
-        sprite; Buy and Jobs draw a token placeholder until their hero stills exist.
+        The eight files come from <code className="font-mono">node scripts/export-og.mjs</code>, which screenshots this
+        same component on the /og-export route: OG at 100%, the email band at 200%.
       </p>
     </div>
   );

@@ -6,23 +6,67 @@ import { useMode } from "@/components/mode/ModeProvider";
 import { SpotFlat } from "./SpotFlat";
 
 /**
- * Spot — the HabitatSpot mascot. A soft clay orb/pin with two eyes and a warm
- * window glow, rendered with React Three Fiber; a flat SVG twin stands in
- * before hydration and wherever WebGL is unavailable, so scenes never break.
+ * Spot — the HabitatSpot mascot. A soft clay orb/pin with two bean eyes and a
+ * steady window glow, rendered with React Three Fiber; a flat SVG twin stands
+ * in before hydration, and a pre-rendered sprite stands in under reduced motion
+ * or where WebGL is unavailable, so scenes never break.
  *
  * Contract (do not change without updating every scene):
- *   <SpotMascot expression="idle" size={160} follow />
- * - expression: idle (breathing + occasional blink) | happy | sleepy | oops | thinking
+ *   <SpotMascot expression="neutral" size={160} follow />
+ * - expression: one of the six below ("idle" is still accepted for "neutral")
  * - size: rendered box in px (square)
- * - follow: pupils and a slight head tilt follow the pointer (off under reduced motion)
- * - className: applied to the wrapper
+ * - follow: eyes and a slight head tilt follow the pointer (off under reduced motion)
+ * - windowTint: overrides the window glow, whatever mode the page is in
+ * - className: applied to the wrapper, which sets its own size and position —
+ *   to place Spot in a scene, wrap it rather than passing position classes here
  */
-export type SpotExpression = "idle" | "happy" | "sleepy" | "oops" | "thinking";
+export const SPOT_EXPRESSIONS = [
+  "neutral",
+  "happy",
+  "curious",
+  "thinking",
+  "sleepy",
+  "oops",
+] as const;
+
+export type SpotExpression = (typeof SPOT_EXPRESSIONS)[number];
+
+/** "idle" was the old name for "neutral"; both still resolve to the same pose. */
+export type SpotExpressionInput = SpotExpression | "idle";
+
+export function spotExpression(e: SpotExpressionInput): SpotExpression {
+  return e === "idle" ? "neutral" : e;
+}
+
+/** Canvas box on the root hero: the card's 640 px desktop / 320 px mobile. */
+export const SPOT_HERO_SIZE = { desktop: 640, mobile: 320 } as const;
+
+/** Share of the square box the figure fills, so callers can size Spot by its drawing. */
+export { SPOT_FIGURE_SHARE } from "./SpotFlat";
+
+/** The 1024 px transparent sprites written by `node scripts/export-spot.mjs`. */
+export function spotSpriteSrc(expression: SpotExpression): string {
+  return `/spot/spot-${expression}-1024.png`;
+}
+
+/**
+ * TODO(asset): flip to true once `node scripts/export-spot.mjs` has written
+ * public/spot/spot-{neutral,happy,curious,thinking,sleepy,oops}-1024.png from
+ * /spot-export. Until then the flat SVG twin is the fallback, so nothing 404s.
+ */
+const SPRITES_READY: boolean = false;
 
 export type SpotMascotProps = {
-  expression?: SpotExpression;
+  expression?: SpotExpressionInput;
   size?: number;
   follow?: boolean;
+  /** overrides the window glow colour (the OG composer sets it per composite) */
+  windowTint?: string;
+  /**
+   * Always render the live 3D scene, even under reduced motion. Only the sprite
+   * export sheet sets this — otherwise the exporter would screenshot a sprite.
+   */
+  forceCanvas?: boolean;
   className?: string;
 };
 
@@ -42,11 +86,55 @@ function probeWebGL(): boolean {
 }
 const noop = () => () => {};
 
-export function SpotMascot({ expression = "idle", size = 160, follow = false, className }: SpotMascotProps) {
+/** The still fallback: one sprite, breathing on a 4 s CSS opacity cycle. */
+function SpotStill({
+  expression,
+  size,
+  breathe,
+  windowTint,
+}: {
+  expression: SpotExpression;
+  size: number;
+  breathe: boolean;
+  windowTint?: string;
+}) {
+  if (!SPRITES_READY) {
+    return <SpotFlat expression={expression} size={size} windowTint={windowTint} />;
+  }
+  return (
+    <>
+      <style>{`
+        @keyframes hs-spot-breath { 0%, 100% { opacity: 0.9 } 50% { opacity: 1 } }
+        .hs-spot-breath { animation: hs-spot-breath 4s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .hs-spot-breath { animation: none; } }
+      `}</style>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={spotSpriteSrc(expression)}
+        alt=""
+        width={size}
+        height={size}
+        draggable={false}
+        className={breathe ? "hs-spot-breath" : undefined}
+        style={{ display: "block", width: size, height: size }}
+      />
+    </>
+  );
+}
+
+export function SpotMascot({
+  expression = "neutral",
+  size = 160,
+  follow = false,
+  windowTint,
+  forceCanvas = false,
+  className,
+}: SpotMascotProps) {
   const { reducedMotion } = useMode();
   const hostRef = useRef<HTMLDivElement>(null);
   const hasWebGL = useSyncExternalStore(noop, probeWebGL, () => false);
   const [active, setActive] = useState(true);
+  const pose = spotExpression(expression);
 
   // Pause the render loop while Spot is scrolled out of view.
   useEffect(() => {
@@ -57,25 +145,35 @@ export function SpotMascot({ expression = "idle", size = 160, follow = false, cl
     return () => io.disconnect();
   }, []);
 
+  // Live 3D when it is both available and wanted; otherwise the still twin.
+  const live = forceCanvas || (hasWebGL && !reducedMotion);
+
   return (
     <div
       ref={hostRef}
       className={className}
       style={{ width: size, height: size, position: "relative", flex: "none" }}
       aria-hidden="true"
-      data-spot-expression={expression}
+      data-spot-expression={pose}
+      data-spot-render={live ? "canvas" : SPRITES_READY ? "sprite" : "flat"}
     >
-      {hasWebGL ? (
+      {live ? (
         <SpotCanvas
-          expression={expression}
+          expression={pose}
           size={size}
           follow={follow && !reducedMotion}
           still={reducedMotion}
           active={active}
+          windowTint={windowTint}
           hostRef={hostRef}
         />
       ) : (
-        <SpotFlat expression={expression} size={size} />
+        <SpotStill
+          expression={pose}
+          size={size}
+          breathe={!reducedMotion}
+          windowTint={windowTint}
+        />
       )}
     </div>
   );

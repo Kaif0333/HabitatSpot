@@ -1,51 +1,63 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { useMode } from "@/components/mode/ModeProvider";
-import { SpotMascot, type SpotExpression } from "./SpotMascot";
+import {
+  SPOT_EXPRESSIONS,
+  SPOT_HERO_SIZE,
+  SpotMascot,
+  type SpotExpression,
+} from "./SpotMascot";
 import { SpotFlat } from "./SpotFlat";
 
-/** Gallery demo: Spot at hero size, five expression buttons, the flat twin beside it. */
-const OPTIONS: { value: SpotExpression; label: string; hint: string }[] = [
-  { value: "idle", label: "Idle", hint: "Breathes, blinks now and then." },
-  {
-    value: "happy",
+/** Gallery demo: Spot at hero size, the six expressions, the flat twin beside it. */
+const HINTS: Record<SpotExpression, { label: string; hint: string }> = {
+  neutral: { label: "Neutral", hint: "Breathes on a four-second cycle, blinks every few seconds." },
+  happy: {
     label: "Happy",
-    hint: "Eyes curve into smiles, the window warms, and Spot gives one soft bounce.",
+    hint: "Eyes curve into smiles, one soft bounce, then Spot holds itself a little higher.",
   },
-  {
-    value: "sleepy",
-    label: "Sleepy",
-    hint: "Half-closed eyes, slower breathing, a small lean.",
+  curious: {
+    label: "Curious",
+    hint: "Tips its head ten degrees and opens the raised eye wider, as if listening.",
   },
-  {
-    value: "oops",
-    label: "Oops",
-    hint: "Round wide eyes and a small tilt of the head, like a gentle surprise.",
-  },
-  {
-    value: "thinking",
+  thinking: {
     label: "Thinking",
-    hint: "Looks up and to the right while three thought dots grow above its head.",
+    hint: "Looks up and to the right while three thought beads grow above its head.",
   },
-];
+  sleepy: { label: "Sleepy", hint: "Eyes close to thin lines and Spot leans, half asleep." },
+  oops: { label: "Oops", hint: "Small startled dots and a fifteen-degree tilt, like a gentle wince." },
+};
 
 const spring = { type: "spring", stiffness: 400, damping: 30 } as const;
 
 export function SpotMascotDemo() {
-  const [expression, setExpression] = useState<SpotExpression>("idle");
+  const [expression, setExpression] = useState<SpotExpression>("neutral");
   const { reducedMotion } = useMode();
-  const current = OPTIONS.find((o) => o.value === expression) ?? OPTIONS[0];
+  const wrapRef = useRef<HTMLDivElement>(null);
+  // The card's size rule, applied for real: 640 px on desktop, 320 px on mobile.
+  const [hero, setHero] = useState<number>(SPOT_HERO_SIZE.mobile);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const pick = () =>
+      setHero(el.clientWidth >= 900 ? SPOT_HERO_SIZE.desktop : SPOT_HERO_SIZE.mobile);
+    pick();
+    const ro = new ResizeObserver(pick);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
-    <div className="flex w-full flex-col items-center gap-6 py-4">
+    <div ref={wrapRef} className="flex w-full flex-col items-center gap-6 py-4">
       <div className="flex items-end gap-10">
-        <SpotMascot expression={expression} size={300} follow />
+        <SpotMascot expression={expression} size={hero} follow />
         <div className="flex flex-col items-center gap-2">
           <SpotFlat expression={expression} size={96} />
           <span className="text-[11px] tracking-wide text-hs-muted">
-            flat fallback
+            flat twin
           </span>
         </div>
       </div>
@@ -55,15 +67,15 @@ export function SpotMascotDemo() {
         aria-label="Spot expression"
         className="flex flex-wrap justify-center gap-1.5"
       >
-        {OPTIONS.map((o) => {
-          const on = o.value === expression;
+        {SPOT_EXPRESSIONS.map((value) => {
+          const on = value === expression;
           return (
             <motion.button
-              key={o.value}
+              key={value}
               type="button"
               role="radio"
               aria-checked={on}
-              onClick={() => setExpression(o.value)}
+              onClick={() => setExpression(value)}
               whileTap={reducedMotion ? undefined : { scale: 0.96 }}
               transition={spring}
               className={[
@@ -78,14 +90,14 @@ export function SpotMascotDemo() {
                 transitionDuration: "var(--hs-dur-fast)",
               }}
             >
-              {o.label}
+              {HINTS[value].label}
             </motion.button>
           );
         })}
       </div>
 
       <p className="max-w-sm text-center text-[13px] leading-relaxed text-hs-muted">
-        {current.hint}{" "}
+        {HINTS[expression].hint}{" "}
         {reducedMotion
           ? "Reduced motion is on, so Spot holds a still pose."
           : "Move your cursor around the page: Spot's eyes and head follow it."}
