@@ -13,7 +13,7 @@
     "gates:list": "node scripts/gates.mjs --list",
     "gates:self-test": "node scripts/gates.mjs --self-test",
     "check:colours": "node scripts/check-colours.mjs",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "next typegen && tsc --noEmit -p ."
   },
   "engines": {
     "node": "^24.13.1"

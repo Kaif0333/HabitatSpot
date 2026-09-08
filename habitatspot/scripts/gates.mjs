@@ -413,7 +413,16 @@ const STAGES = [
   {
     name: "typecheck",
     what: "every type and every internal link still adds up",
-    run: () => run(NODE, [TSC, "--noEmit", "-p", "."]),
+    run: () => {
+      // The framework writes the page and layout prop types (PageProps,
+      // LayoutProps, the typed-link union) into .next/types. On a fresh
+      // checkout — the pipeline, a new machine — that folder does not exist
+      // yet, so the type check would fail on every page before it had a
+      // chance. Generate them first; it takes a second.
+      const typegen = run(NODE, [NEXT, "typegen"]);
+      if (!typegen.ok) return typegen;
+      return run(NODE, [TSC, "--noEmit", "-p", "."]);
+    },
   },
   {
     name: "eslint",
