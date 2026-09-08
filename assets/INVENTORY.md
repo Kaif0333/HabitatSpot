@@ -111,12 +111,97 @@ New approved masters, filed and committed:
 
 Not committed: `stay/broll/stay-resident-working-16x9-candidate.png` — a candidate, not an approved master. It has an outstanding defect (chart-like lettering on the laptop screen) and no confirmed slot. Any file whose name still ends in `-candidate` is excluded from the repository by rule.
 
-## Master inventory (regenerated 5 Sep 2026, after the final-plan batches)
+## Update (8 Sep 2026) — hero STORY videos (Blueprint), not loops
 
-Every master under `shared/`, `stay/`, `buy/`, `jobs/` (working folders `_review/`, `_superseded/`, `_wip/`, `originals/`, `alternates/`, `clips/` excluded). Web-ready derivatives are produced by `habitatspot/scripts/derive-assets.py` and `scripts/video_prep.py`.
+The founder's check: the hero sections must tell the Blueprint stories as videos that play once and hold (no frame-scroll, no ambient loop). Rebuilt today; full record in `planning/final-plan/13-hero-story-rebuild.md`.
 
-| file | pixels | KB |
+| File | Role | Status |
 |---|---|---|
+| `{stay,buy,jobs}/hero/*-hero-first-{16x9,9x16}.png` | FIRST frame = poster of the story video | approved (Buy + Jobs FIRST from Nano Banana Pro text-to-image, 2K) |
+| `{stay,buy,jobs}/hero/*-hero-mid-{16x9,9x16}.png` | MID frame = reduced-motion hero, QA join frame | approved (Stay MID/LAST rebuilt from FIRST; the August MID/LAST are in `_superseded/stay-hero-aug/`) |
+| `{stay,buy}/hero/*-hero-last-{16x9,9x16}.png`, `jobs/hero/jobs-hero-last-16x9.png` | LAST frame = end frame of the clip, OG/email input | approved (Jobs LAST redone once; v1 in `_superseded/`) |
+| `stay/hero/clips/stay-hero-clip-{a,b}-{16x9,9x16}.mp4` | Kling 3.0 Pro 5 s, start + end frames | approved — bed and desk rise into place, then lamp, plant, golden hour |
+| `stay/hero/stay-hero-story-{16x9,9x16}.mp4` | A + B joined (`planning/tools/join_clips.py`, 0.4 s cross-fade, 1920x1080 / 1080x1920) | master for the web encode |
+| `buy/hero/buy-hero-story-{16x9,9x16}.mp4` | Kling 3.0 Pro 10 s aerial push 400 m -> 120 m | approved |
+| `jobs/hero/jobs-hero-story-16x9.mp4` | Kling 3.0 Pro 10 s street dolly ending on the headset desk (16:9 only; phones use the 9:16 MID still) | approved |
+| `*/hero/*-hero-loop-*.mp4`, `*-start.png` | the 5 Sep loops and their start stills | kept as spare backgrounds only; not the hero |
+
+Web files: `habitatspot/public/media/{stay,buy,jobs}/hero-story[-9x16]/` (H.264 + AV1 desktop/mobile, poster = FIRST, manifest.json with `pair`). Derivatives of the nine frames: `habitatspot/public/assets/*/hero/*.webp` (`scripts/derive-assets.py`).
+
+## Master inventory (regenerated 8 Sep 2026, after the hero story rebuild)
+
+165 masters under `assets/` (review pools, superseded files, originals and alternates excluded).
+
+| file | size | KB |
+|---|---|---|
+| buy/deed/buy-deed-face-2x3-2048.png | 1696x2528 | 4570 |
+| buy/deed/buy-deed-face-texture-2048.png | 2048x2048 | 2980 |
+| buy/hero/buy-hero-16x9-start-clean.png | 2752x1536 | 5309 |
+| buy/hero/buy-hero-16x9-start.png | 2048x1152 | 2152 |
+| buy/hero/buy-hero-9x16-start.png | 1536x2752 | 5928 |
+| buy/hero/buy-hero-first-16x9.png | 2752x1536 | 6452 |
+| buy/hero/buy-hero-first-9x16.png | 1536x2752 | 7527 |
+| buy/hero/buy-hero-last-16x9.png | 2752x1536 | 8140 |
+| buy/hero/buy-hero-last-9x16.png | 1536x2752 | 7645 |
+| buy/hero/buy-hero-loop-16x9-1080p.mp4 | video | 6075 |
+| buy/hero/buy-hero-loop-9x16-1080p.mp4 | video | 6900 |
+| buy/hero/buy-hero-mid-16x9.png | 2752x1536 | 7064 |
+| buy/hero/buy-hero-mid-9x16.png | 1536x2752 | 6755 |
+| buy/hero/buy-hero-story-16x9.mp4 | video | 28500 |
+| buy/hero/buy-hero-story-9x16.mp4 | video | 28611 |
+| buy/icons/buy-icon-compass-2048.png | 2048x2048 | 2474 |
+| buy/icons/buy-icon-deed-scroll-2048.png | 2048x2048 | 2213 |
+| buy/icons/buy-icon-plot-slab-2048.png | 2048x2048 | 2565 |
+| buy/icons/buy-icon-road-2048.png | 2048x2048 | 2336 |
+| buy/icons/buy-icon-ruler-2048.png | 2048x2048 | 2215 |
+| buy/icons/buy-icon-stake-2048.png | 2048x2048 | 1773 |
+| buy/icons/buy-icon-tree-2048.png | 2048x2048 | 2629 |
+| buy/loop/buy-terraces-loop-16x9-1080p.mp4 | video | 6224 |
+| buy/loop/buy-terraces-still-16x9.png | 2048x1152 | 3047 |
+| buy/placeholders/buy-placeholder-commercial-16x9.png | 2048x1152 | 2519 |
+| buy/placeholders/buy-placeholder-farmland-3x4.png | 1536x2048 | 5357 |
+| buy/placeholders/buy-placeholder-flat-16x9.png | 2048x1152 | 1918 |
+| buy/placeholders/buy-placeholder-house-16x9.png | 2048x1152 | 2331 |
+| buy/placeholders/buy-placeholder-plot-3x4.png | 1792x2400 | 7069 |
+| buy/tiles/buy-tile-agricultural-land-4x5.png | 1856x2304 | 7601 |
+| buy/tiles/buy-tile-commercial-plot-4x5.png | 1856x2304 | 6668 |
+| buy/tiles/buy-tile-farmhouse-4x5.png | 1856x2304 | 7216 |
+| buy/tiles/buy-tile-flat-4x5.png | 1536x1920 | 3729 |
+| buy/tiles/buy-tile-house-4x5.png | 1536x1920 | 2887 |
+| buy/tiles/buy-tile-residential-plot-4x5.png | 1536x1920 | 5279 |
+| jobs/hero/jobs-hero-16x9-start-clean.png | 2752x1536 | 5086 |
+| jobs/hero/jobs-hero-16x9-start.png | 2048x1152 | 1744 |
+| jobs/hero/jobs-hero-9x16-start.png | 1536x2752 | 5789 |
+| jobs/hero/jobs-hero-first-16x9.png | 2752x1536 | 6494 |
+| jobs/hero/jobs-hero-first-9x16.png | 1536x2752 | 5444 |
+| jobs/hero/jobs-hero-last-16x9.png | 2752x1536 | 6835 |
+| jobs/hero/jobs-hero-loop-16x9-1080p.mp4 | video | 4662 |
+| jobs/hero/jobs-hero-loop-9x16-1080p.mp4 | video | 2908 |
+| jobs/hero/jobs-hero-mid-16x9.png | 2752x1536 | 6786 |
+| jobs/hero/jobs-hero-mid-9x16.png | 1536x2752 | 5339 |
+| jobs/hero/jobs-hero-story-16x9.mp4 | video | 14379 |
+| jobs/icons/jobs-icon-chef-hat-2048.png | 2048x2048 | 2570 |
+| jobs/icons/jobs-icon-delivery-box-2048.png | 2048x2048 | 2500 |
+| jobs/icons/jobs-icon-handshake-2048.png | 2048x2048 | 2402 |
+| jobs/icons/jobs-icon-headset-2048.png | 2048x2048 | 2710 |
+| jobs/icons/jobs-icon-id-card-2048.png | 2048x2048 | 2321 |
+| jobs/icons/jobs-icon-laptop-2048.png | 2048x2048 | 2435 |
+| jobs/icons/jobs-icon-no-fee-coin-2048.png | 2048x2048 | 2400 |
+| jobs/icons/jobs-icon-shop-bag-2048.png | 2048x2048 | 2579 |
+| jobs/icons/jobs-icon-wrench-2048.png | 2048x2048 | 2493 |
+| jobs/placeholders/jobs-placeholder-cafe-3x4.png | 1536x2048 | 2539 |
+| jobs/placeholders/jobs-placeholder-delivery-hub-3x4.png | 1536x2048 | 2565 |
+| jobs/placeholders/jobs-placeholder-office-3x4.png | 1536x2048 | 2617 |
+| jobs/placeholders/jobs-placeholder-warehouse-3x4.png | 1536x2048 | 2646 |
+| jobs/placeholders/jobs-placeholder-workshop-3x4.png | 1536x2048 | 2999 |
+| jobs/tiles/jobs-tile-bpo-4x5.png | 1536x1920 | 2737 |
+| jobs/tiles/jobs-tile-delivery-4x5.png | 1536x1920 | 2672 |
+| jobs/tiles/jobs-tile-hospitality-4x5.png | 1536x1920 | 2781 |
+| jobs/tiles/jobs-tile-internships-4x5.png | 1536x1920 | 3018 |
+| jobs/tiles/jobs-tile-labour-warehouse-4x5.png | 1536x1920 | 3579 |
+| jobs/tiles/jobs-tile-retail-4x5.png | 1536x1920 | 3191 |
+| jobs/tiles/jobs-tile-skilled-trades-4x5.png | 1536x1920 | 2760 |
+| jobs/tiles/jobs-tile-tech-office-4x5.png | 1536x1920 | 1852 |
 | shared/chooser/chooser-buy-9x16-start.png | 1152x2048 | 4072 |
 | shared/chooser/chooser-jobs-9x16-start.png | 1152x2048 | 3529 |
 | shared/chooser/chooser-stay-9x16-start.png | 1152x2048 | 3610 |
@@ -128,19 +213,42 @@ Every master under `shared/`, `stay/`, `buy/`, `jobs/` (working folders `_review
 | shared/icons/shared-icon-pin-1254.png | 1254x1254 | 478 |
 | shared/icons/shared-icon-shield-1254.png | 1254x1254 | 645 |
 | shared/icons/shared-icon-star-1254.png | 1254x1254 | 603 |
+| shared/icons/webp/shared-icon-bell-256.webp | 256x256 | 8 |
+| shared/icons/webp/shared-icon-bell-512.webp | 512x512 | 18 |
+| shared/icons/webp/shared-icon-briefcase-256.webp | 256x256 | 9 |
+| shared/icons/webp/shared-icon-briefcase-512.webp | 512x512 | 19 |
+| shared/icons/webp/shared-icon-chat-bubble-256.webp | 256x256 | 7 |
+| shared/icons/webp/shared-icon-chat-bubble-512.webp | 512x512 | 17 |
+| shared/icons/webp/shared-icon-house-256.webp | 256x256 | 10 |
+| shared/icons/webp/shared-icon-house-512.webp | 512x512 | 22 |
+| shared/icons/webp/shared-icon-key-256.webp | 256x256 | 10 |
+| shared/icons/webp/shared-icon-key-512.webp | 512x512 | 24 |
+| shared/icons/webp/shared-icon-pin-256.webp | 256x256 | 7 |
+| shared/icons/webp/shared-icon-pin-512.webp | 512x512 | 16 |
+| shared/icons/webp/shared-icon-shield-256.webp | 256x256 | 8 |
+| shared/icons/webp/shared-icon-shield-512.webp | 512x512 | 19 |
+| shared/icons/webp/shared-icon-star-256.webp | 256x256 | 9 |
+| shared/icons/webp/shared-icon-star-512.webp | 512x512 | 22 |
+| shared/icons/webp/shared-safety-shield-256.webp | 256x256 | 8 |
+| shared/icons/webp/shared-safety-shield-512.webp | 512x512 | 19 |
 | shared/safety/shared-safety-shield-1254.png | 1254x1254 | 502 |
-| stay/broll/stay-resident-working-16x9-candidate.png | 2048x1152 | 1910 |
 | stay/extras/stay-house-illustration-1254.png | 1254x1254 | 1639 |
+| stay/hero/clips/stay-hero-clip-a-16x9.mp4 | video | 3561 |
+| stay/hero/clips/stay-hero-clip-a-9x16.mp4 | video | 4917 |
+| stay/hero/clips/stay-hero-clip-b-16x9.mp4 | video | 4058 |
+| stay/hero/clips/stay-hero-clip-b-9x16.mp4 | video | 5183 |
 | stay/hero/stay-hero-16x9-start.png | 2048x1152 | 2198 |
 | stay/hero/stay-hero-9x16-start.png | 1536x2752 | 5724 |
 | stay/hero/stay-hero-first-16x9.png | 1672x941 | 1649 |
 | stay/hero/stay-hero-first-9x16.png | 941x1672 | 1769 |
-| stay/hero/stay-hero-last-16x9.png | 1376x768 | 1901 |
-| stay/hero/stay-hero-last-9x16.png | 768x1376 | 1949 |
+| stay/hero/stay-hero-last-16x9.png | 2752x1536 | 5897 |
+| stay/hero/stay-hero-last-9x16.png | 1536x2752 | 3848 |
 | stay/hero/stay-hero-loop-16x9-1080p.mp4 | video | 4013 |
 | stay/hero/stay-hero-loop-9x16-1080p.mp4 | video | 3191 |
-| stay/hero/stay-hero-mid-16x9.png | 1376x768 | 1594 |
-| stay/hero/stay-hero-mid-9x16.png | 768x1376 | 1642 |
+| stay/hero/stay-hero-mid-16x9.png | 2752x1536 | 6741 |
+| stay/hero/stay-hero-mid-9x16.png | 1536x2752 | 6694 |
+| stay/hero/stay-hero-story-16x9.mp4 | video | 10975 |
+| stay/hero/stay-hero-story-9x16.mp4 | video | 12800 |
 | stay/icons/stay-icon-backpack-402.png | 402x402 | 147 |
 | stay/icons/stay-icon-bed-1150.png | 1150x1150 | 1042 |
 | stay/icons/stay-icon-calendar-351.png | 351x351 | 108 |
@@ -148,6 +256,20 @@ Every master under `shared/`, `stay/`, `buy/`, `jobs/` (working folders `_review
 | stay/icons/stay-icon-plant-455.png | 455x455 | 132 |
 | stay/icons/stay-icon-sun-403.png | 403x403 | 90 |
 | stay/icons/stay-icon-wifi-388.png | 388x388 | 82 |
+| stay/icons/webp/stay-icon-backpack-256.webp | 256x256 | 14 |
+| stay/icons/webp/stay-icon-backpack-512.webp | 512x512 | 35 |
+| stay/icons/webp/stay-icon-bed-256.webp | 256x256 | 12 |
+| stay/icons/webp/stay-icon-bed-512.webp | 512x512 | 32 |
+| stay/icons/webp/stay-icon-calendar-256.webp | 256x256 | 9 |
+| stay/icons/webp/stay-icon-calendar-512.webp | 512x512 | 23 |
+| stay/icons/webp/stay-icon-meal-256.webp | 256x256 | 11 |
+| stay/icons/webp/stay-icon-meal-512.webp | 512x512 | 29 |
+| stay/icons/webp/stay-icon-plant-256.webp | 256x256 | 14 |
+| stay/icons/webp/stay-icon-plant-512.webp | 512x512 | 35 |
+| stay/icons/webp/stay-icon-sun-256.webp | 256x256 | 14 |
+| stay/icons/webp/stay-icon-sun-512.webp | 512x512 | 36 |
+| stay/icons/webp/stay-icon-wifi-256.webp | 256x256 | 13 |
+| stay/icons/webp/stay-icon-wifi-512.webp | 512x512 | 33 |
 | stay/lifestyle/stay-owner-handover-16x9-v2.png | 1536x864 | 2248 |
 | stay/lifestyle/stay-owner-handover-16x9.png | 1376x768 | 1773 |
 | stay/lifestyle/stay-owner-handover-3x4-v2.png | 1536x2048 | 5255 |
@@ -177,57 +299,3 @@ Every master under `shared/`, `stay/`, `buy/`, `jobs/` (working folders `_review
 | stay/tiles/stay-tile-villa-4x5.png | 1122x1402 | 2352 |
 | stay/turntable/stay-bed-lamp-master-1x1.png | 1254x1254 | 1617 |
 | stay/turntable/stay-bed-lamp-segment-01-720p.mp4 | video | 835 |
-| buy/deed/buy-deed-face-texture-2048.png | 2048x2048 | 2980 |
-| buy/hero/buy-hero-16x9-start-clean.png | 2752x1536 | 5309 |
-| buy/hero/buy-hero-16x9-start.png | 2048x1152 | 2152 |
-| buy/hero/buy-hero-9x16-start.png | 1536x2752 | 5928 |
-| buy/hero/buy-hero-loop-16x9-1080p.mp4 | video | 6075 |
-| buy/hero/buy-hero-loop-9x16-1080p.mp4 | video | 6900 |
-| buy/icons/buy-icon-compass-2048.png | 2048x2048 | 2474 |
-| buy/icons/buy-icon-deed-scroll-2048.png | 2048x2048 | 2213 |
-| buy/icons/buy-icon-plot-slab-2048.png | 2048x2048 | 2565 |
-| buy/icons/buy-icon-road-2048.png | 2048x2048 | 2336 |
-| buy/icons/buy-icon-ruler-2048.png | 2048x2048 | 2215 |
-| buy/icons/buy-icon-stake-2048.png | 2048x2048 | 1773 |
-| buy/icons/buy-icon-tree-2048.png | 2048x2048 | 2629 |
-| buy/loop/buy-terraces-still-16x9.png | 2048x1152 | 3047 |
-| buy/placeholders/buy-placeholder-commercial-16x9.png | 2048x1152 | 2519 |
-| buy/placeholders/buy-placeholder-farmland-3x4.png | 1536x2048 | 5357 |
-| buy/placeholders/buy-placeholder-flat-16x9.png | 2048x1152 | 1918 |
-| buy/placeholders/buy-placeholder-house-16x9.png | 2048x1152 | 2331 |
-| buy/placeholders/buy-placeholder-plot-3x4.png | 1792x2400 | 7069 |
-| buy/tiles/buy-tile-agricultural-land-4x5.png | 1856x2304 | 7601 |
-| buy/tiles/buy-tile-commercial-plot-4x5.png | 1856x2304 | 6668 |
-| buy/tiles/buy-tile-farmhouse-4x5.png | 1856x2304 | 7216 |
-| buy/tiles/buy-tile-flat-4x5.png | 1536x1920 | 3729 |
-| buy/tiles/buy-tile-house-4x5.png | 1536x1920 | 2887 |
-| buy/tiles/buy-tile-residential-plot-4x5.png | 1536x1920 | 5279 |
-| jobs/hero/jobs-hero-16x9-start-clean.png | 2752x1536 | 5086 |
-| jobs/hero/jobs-hero-16x9-start.png | 2048x1152 | 1744 |
-| jobs/hero/jobs-hero-9x16-start.png | 1536x2752 | 5789 |
-| jobs/hero/jobs-hero-loop-16x9-1080p.mp4 | video | 4662 |
-| jobs/hero/jobs-hero-loop-9x16-1080p.mp4 | video | 2908 |
-| jobs/icons/jobs-icon-chef-hat-2048.png | 2048x2048 | 2570 |
-| jobs/icons/jobs-icon-delivery-box-2048.png | 2048x2048 | 2500 |
-| jobs/icons/jobs-icon-handshake-2048.png | 2048x2048 | 2402 |
-| jobs/icons/jobs-icon-headset-2048.png | 2048x2048 | 2710 |
-| jobs/icons/jobs-icon-id-card-2048.png | 2048x2048 | 2321 |
-| jobs/icons/jobs-icon-laptop-2048.png | 2048x2048 | 2435 |
-| jobs/icons/jobs-icon-no-fee-coin-2048.png | 2048x2048 | 2400 |
-| jobs/icons/jobs-icon-shop-bag-2048.png | 2048x2048 | 2579 |
-| jobs/icons/jobs-icon-wrench-2048.png | 2048x2048 | 2493 |
-| jobs/placeholders/jobs-placeholder-cafe-3x4.png | 1536x2048 | 2539 |
-| jobs/placeholders/jobs-placeholder-delivery-hub-3x4.png | 1536x2048 | 2565 |
-| jobs/placeholders/jobs-placeholder-office-3x4.png | 1536x2048 | 2617 |
-| jobs/placeholders/jobs-placeholder-warehouse-3x4.png | 1536x2048 | 2646 |
-| jobs/placeholders/jobs-placeholder-workshop-3x4.png | 1536x2048 | 2999 |
-| jobs/tiles/jobs-tile-bpo-4x5.png | 1536x1920 | 2737 |
-| jobs/tiles/jobs-tile-delivery-4x5.png | 1536x1920 | 2672 |
-| jobs/tiles/jobs-tile-hospitality-4x5.png | 1536x1920 | 2781 |
-| jobs/tiles/jobs-tile-internships-4x5.png | 1536x1920 | 3018 |
-| jobs/tiles/jobs-tile-labour-warehouse-4x5.png | 1536x1920 | 3579 |
-| jobs/tiles/jobs-tile-retail-4x5.png | 1536x1920 | 3191 |
-| jobs/tiles/jobs-tile-skilled-trades-4x5.png | 1536x1920 | 2760 |
-| jobs/tiles/jobs-tile-tech-office-4x5.png | 1536x1920 | 1852 |
-
-Total masters: 112.

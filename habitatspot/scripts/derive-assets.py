@@ -33,6 +33,11 @@ JOBS = [
     ("shared/chooser/chooser-stay-9x16-start.png", "shared/chooser/chooser-stay-9x16-start.webp", 1280, "photo"),
     ("shared/chooser/chooser-buy-9x16-start.png", "shared/chooser/chooser-buy-9x16-start.webp", 1280, "photo"),
     ("shared/chooser/chooser-jobs-9x16-start.png", "shared/chooser/chooser-jobs-9x16-start.webp", 1280, "photo"),
+    # hero story frames: FIRST = poster, MID = reduced-motion hero, LAST = end-state still (OG / email inputs)
+    *[(f"{mode}/hero/{mode}-hero-{frame}-{ratio}.png", f"{mode}/hero/{mode}-hero-{frame}-{ratio}.webp",
+       1920 if ratio == "16x9" else 1280, "photo")
+      for mode in ("stay", "buy", "jobs") for frame in ("first", "mid", "last") for ratio in ("16x9", "9x16")
+      if not (mode == "jobs" and frame == "last" and ratio == "9x16")],  # Jobs has one street video (16:9); phones use MID
     # lifestyle
     ("stay/lifestyle/stay-owner-handover-3x4-v2.png", "stay/lifestyle/stay-owner-handover-3x4.webp", 1024, "photo"),
     ("stay/lifestyle/stay-owner-handover-16x9-v2.png", "stay/lifestyle/stay-owner-handover-16x9.webp", 1280, "photo"),

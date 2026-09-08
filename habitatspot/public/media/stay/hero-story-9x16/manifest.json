@@ -1,0 +1,75 @@
+{
+  "name": "stay-hero-story-9x16",
+  "source": "stay-hero-story-9x16.mp4",
+  "sourceHash": "18ac6c91d7d5b0e4",
+  "durationSec": 9.17,
+  "fps": 24.0,
+  "loop": "none",
+  "cropPct": 0,
+  "aspect": "1080:1920",
+  "sizes": {
+    "desktop": {
+      "width": 720,
+      "height": 1280
+    },
+    "mobile": {
+      "width": 360,
+      "height": 640
+    }
+  },
+  "files": {
+    "desktop.mp4": {
+      "codec": "h264",
+      "size": "desktop",
+      "bytes": 689565,
+      "type": "video/mp4",
+      "crf": 24
+    },
+    "desktop.av1.mp4": {
+      "codec": "av1",
+      "size": "desktop",
+      "bytes": 216260,
+      "type": "video/mp4; codecs=\"av01.0.05M.08\"",
+      "crf": 38
+    },
+    "mobile.mp4": {
+      "codec": "h264",
+      "size": "mobile",
+      "bytes": 207717,
+      "type": "video/mp4",
+      "crf": 24
+    },
+    "mobile.av1.mp4": {
+      "codec": "av1",
+      "size": "mobile",
+      "bytes": 105050,
+      "type": "video/mp4; codecs=\"av01.0.05M.08\"",
+      "crf": 38
+    },
+    "poster.webp": {
+      "codec": "webp",
+      "size": "desktop",
+      "bytes": 27502,
+      "type": "image/webp"
+    },
+    "poster-mobile.webp": {
+      "codec": "webp",
+      "size": "mobile",
+      "bytes": 9024,
+      "type": "image/webp"
+    }
+  },
+  "posters": {
+    "desktop": "poster.webp",
+    "mobile": "poster-mobile.webp"
+  },
+  "av1": "libaom-av1",
+  "budgetBytes": 1572864,
+  "overBudget": [],
+  "generatedAt": "2026-09-08T08:37:26Z",
+  "pair": {
+    "role": "mobile",
+    "desktop": "/media/stay/hero-story",
+    "mobile": "/media/stay/hero-story-9x16"
+  }
+}

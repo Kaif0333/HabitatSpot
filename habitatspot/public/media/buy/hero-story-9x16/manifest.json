@@ -1,0 +1,75 @@
+{
+  "name": "buy-hero-story-9x16",
+  "source": "buy-hero-story-9x16.mp4",
+  "sourceHash": "4e5235a94a8578a0",
+  "durationSec": 10.04,
+  "fps": 24.0,
+  "loop": "none",
+  "cropPct": 0,
+  "aspect": "1076:1928",
+  "sizes": {
+    "desktop": {
+      "width": 714,
+      "height": 1280
+    },
+    "mobile": {
+      "width": 358,
+      "height": 640
+    }
+  },
+  "files": {
+    "desktop.mp4": {
+      "codec": "h264",
+      "size": "desktop",
+      "bytes": 1203067,
+      "type": "video/mp4",
+      "crf": 24
+    },
+    "desktop.av1.mp4": {
+      "codec": "av1",
+      "size": "desktop",
+      "bytes": 277598,
+      "type": "video/mp4; codecs=\"av01.0.05M.08\"",
+      "crf": 38
+    },
+    "mobile.mp4": {
+      "codec": "h264",
+      "size": "mobile",
+      "bytes": 397401,
+      "type": "video/mp4",
+      "crf": 24
+    },
+    "mobile.av1.mp4": {
+      "codec": "av1",
+      "size": "mobile",
+      "bytes": 154937,
+      "type": "video/mp4; codecs=\"av01.0.05M.08\"",
+      "crf": 38
+    },
+    "poster.webp": {
+      "codec": "webp",
+      "size": "desktop",
+      "bytes": 53320,
+      "type": "image/webp"
+    },
+    "poster-mobile.webp": {
+      "codec": "webp",
+      "size": "mobile",
+      "bytes": 20030,
+      "type": "image/webp"
+    }
+  },
+  "posters": {
+    "desktop": "poster.webp",
+    "mobile": "poster-mobile.webp"
+  },
+  "av1": "libaom-av1",
+  "budgetBytes": 1572864,
+  "overBudget": [],
+  "generatedAt": "2026-09-08T08:31:22Z",
+  "pair": {
+    "role": "mobile",
+    "desktop": "/media/buy/hero-story",
+    "mobile": "/media/buy/hero-story-9x16"
+  }
+}

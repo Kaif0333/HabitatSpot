@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMode } from "@/components/mode/ModeProvider";
+import { useVariant } from "@/components/media/useVariant";
 
 export type LoopVideoProps = {
   /** Folder made by scripts/video_prep.py, e.g. "/media/stay/curtain-loop" */
@@ -26,23 +27,7 @@ export type LoopVideoProps = {
   style?: CSSProperties;
 };
 
-type Variant = "desktop" | "mobile";
 type State = "poster" | "ready" | "playing";
-
-/** null on the server and during hydration, then "mobile" or "desktop"; follows resizes. */
-function useVariant(maxWidth: number): Variant | null {
-  const query = `(max-width: ${maxWidth}px)`;
-  const subscribe = useCallback(
-    (cb: () => void) => {
-      const mq = window.matchMedia(query);
-      mq.addEventListener("change", cb);
-      return () => mq.removeEventListener("change", cb);
-    },
-    [query],
-  );
-  const read = useCallback(() => (window.matchMedia(query).matches ? "mobile" : "desktop") as Variant, [query]);
-  return useSyncExternalStore(subscribe, read, () => null);
-}
 
 /**
  * Autoplaying, silent, looping hero video with a poster underneath.

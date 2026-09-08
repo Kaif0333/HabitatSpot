@@ -13,6 +13,7 @@ const MaskedContactChipDemo = dynamic(() => import("@/components/visuals/brand/M
 const PricingHeroCardDemo = dynamic(() => import("@/components/visuals/brand/PricingHeroCard"), { ssr: false });
 const OgComposerDemo = dynamic(() => import("@/components/visuals/brand/OgComposer"), { ssr: false });
 const PosterManifestDemo = dynamic(() => import("@/components/visuals/brand/PosterManifestDemo"), { ssr: false });
+const StoryVideoDemo = dynamic(() => import("@/components/visuals/brand/StoryVideoDemo"), { ssr: false });
 
 export const entries: GalleryEntry[] = [
   {
@@ -107,5 +108,19 @@ export const entries: GalleryEntry[] = [
     Component: PosterManifestDemo,
     notes:
       "Both loops here are the real files from public/media/stay: a 7.5-second wide clip whose loop point is cross-faded, and a 15.9-second tall one that plays forward then backward. Watch the loop point on the wide one: no jump. The numbers under the videos are read from the manifest files, not typed in; the bars show each file against the 1.5 MB budget. The wide clip had a corner watermark, removed with a 4% crop. node scripts/check-media.mjs re-checks every folder — all four videos, both posters, the byte counts and the 16:9 / 9:16 pairing — and fails if anything is missing or over budget. Turn on reduced motion in your system settings and reload: you get the still poster only.",
+  },
+  {
+    id: "story-video",
+    name: "Story video player",
+    group: "brand",
+    usedWhere:
+      "The hero at the top of each of the three mode pages, where the picture tells a ten-second story instead of looping: on Stay an empty room at dawn furnishes itself and warms into golden-hour light; on Buy the camera falls from 400 m onto a single plot; on Jobs it rolls along a street and settles on a desk.",
+    technique:
+      "The same prepared files as any loop, played a different way. The first frame is on screen instantly as a still picture, so the page opens on the dawn room, the high aerial or the street before any code runs. Only the clip's basic details are fetched until the hero is 35% on screen; then the file is loaded properly and the story plays once, silently, with no loop. When it finishes the video is simply left where it stopped, so the furnished room stays on screen rather than snapping back to the empty one. While it runs it reports where the playhead is, once per screen refresh, so other pieces can draw in step with it — the Buy plot outline is traced as the camera comes down. Scrolling away pauses a story mid-way; coming back resumes it, and a finished story is left alone (a page can ask for it to start over instead). A page can also offer its own Replay button. If the browser refuses to autoplay, or the files are missing, the still stays and the page is told the story is over, so nothing waits for something that will never happen.",
+    size: "xl",
+    stage: "surface",
+    Component: StoryVideoDemo,
+    notes:
+      "Watch the percentage under the video: it counts up while the story runs and reads 'story ended' when it stops on the last frame — that is the number the Buy plot outline follows. Press Replay to run it again from the start. The Stay hero-story files are prepared later, so today the picture stays and it jumps straight to 'story ended'; that is the intended fallback, not a bug. Under reduced motion there is no video at all: the hero is the MID still — the furnished golden-hour room, the end of the story rather than the beginning — and the page is told immediately that the story is finished.",
   },
 ];
