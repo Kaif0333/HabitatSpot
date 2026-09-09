@@ -6,6 +6,9 @@
  * and finished. What is not written yet is said plainly — what the page will
  * contain, and at which checkpoint it arrives — so a link here is never a dead
  * end and nobody mistakes "not its turn yet" for "broken".
+ *
+ * The header and footer around it are real and finished (ticket HS-017) and
+ * come from the group layout, so this file is only ever the middle of the page.
  */
 export type InfoPageShellProps = {
   /** The small line above the heading. One or two words. */

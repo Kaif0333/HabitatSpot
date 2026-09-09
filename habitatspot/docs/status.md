@@ -6,6 +6,18 @@ Last updated: **2026-09-05**
 
 ---
 
+## Stage S1 — the shopfront (20 % gate) — 9 September 2026
+
+**What exists.** The public company site: the front door with the three mode films, the three mode landing pages (Stay, Buy, Jobs) built from the Blueprint stories, pricing, how it works, about, contact, the help centre, the region sheet, the six legal documents (terms, privacy, cookies, community rules, refunds, accessibility) with a version history, and the whole Trust & Safety Centre: report form, grievance desk with named officer, ticket tracker and the lawful-orders lane. Under the surface: metadata, canonicals and share images on every public page, robots and sitemaps, structured data, the IndexNow key file, three database migrations applied to the live project, and a gate line that a push cannot skip (type-check, lint, build, secrets scan, review-page cut, media, colours, style, 772 unit and security tests, the browser flows, the accessibility audit and the review screenshots).
+
+**What a stranger sees.** A finished company website they can read end to end and complain through. Every page is real copy, nothing is a placeholder.
+
+**What is honestly missing.** Nothing to search yet, nothing to post, no sign-in: those are stages S2 and S3. Email acknowledgements go out from Resend's test sender until habitatspot.com is bought and verified, so they reach only the account owner's inbox. The site lives at habitatspot.vercel.app until the domain exists.
+
+**Facts only the founder can supply** (all `null` in `src/content/legal/entity.ts`, and the pages say so rather than invent them): registered business name and kind; registration number; GSTIN; registered office address (it gets published); jurisdiction city; support, privacy and grievance email addresses and the grievance postal address; the Grievance Officer's full legal name; the backup officer and role (holds the 3-hour lawful-order link).
+
+**Measured debt, owned, not hidden** (`tests/e2e/s1.spec.ts`, the debt register): on a throttled phone profile the largest paint is 2.8 s on the front door and about 5.6 s on the Stay and Buy homes (the film is counted as the largest paint), against a 2.5 s budget; script weight is 600–700 KB against 250 KB because the shared 3D bundle loads on the home pages. The test fails the moment any page gets worse. The first work item of stage S2 is the speed pass that clears these lines.
+
 ## Where we are
 
 **Stage 4 (100 %) approved by the founder on 2 Sep 2026 — Phase A (code visuals) is complete.** Order change, founder decision 2 Sep: **Phase C (generated assets) now comes BEFORE Phase B (pages)**; no website building until every asset is ready. Built on 1 Sep 2026 together with the three Stage 3 review fixes (Spot's Happy face now has smiling ∩ eyes; the Night moon is a shaded clay crescent with a small star field; the Jobs hero backdrop has a real left-aligned hero composition and a visibly drifting, breathing background). Stage 4 added: PNG app icons (1024/512/192/180/maskable), 12 iOS splash images and `public/manifest.webmanifest` exported from the same AppIcon component by `scripts/export-icons.mjs`, all linked from the root layout; `scripts/video_prep.py` (crop, seamless loop or ping-pong, H.264 + AV1 at desktop and phone sizes, poster.webp, manifest.json, 1.5 MB budget check) with a plain-English README; the `LoopVideo` component; the "Hero loop: poster, sizes and manifest" gallery card running the real Stay curtain loops from `public/media/stay/`. Gates passed: type-check, lint, production build, Playwright screenshots in 3 modes × 2 themes × 2 viewports with zero page errors.
@@ -130,6 +142,7 @@ Short list. The full grouped list with recommendations is in `decisions.md`.
 
 | Date | Change |
 |---|---|
+| 2026-09-09 | Stage S1 built and gated: front door, three mode homes with the hero stories, pricing, help, region sheet, how it works, about, contact, six legal documents, Trust Centre with report form, grievance desk, tracker and lawful-orders lane; metadata, sitemaps, share images; migration 003 applied; browser-flow stage added to the gate line. Speed debt recorded in the test register for the S2 speed pass. |
 | 2026-09-05 | Fix pass over all 31 code visuals, then the registries and docs rewritten to describe what actually ships. Assets: the original Blueprint is the final plan, all 38 items settled, the three mode hero loops encoded in both shapes, about 270 of 563 credits left. Twelve founder decisions recorded in `decisions.md` (calm Jobs backdrop, single-dot neighbourhood map, Spot's 60 % sphere versus the app-icon pin, the 3D app icon with the flat fallback, 24 px card radius, the generated deed face behind one constant, charcoal #2B2B2B only where the cards say, CSS-first mode tints, the Buy accent on fills, the crescent moon, Stay-neutral splash screens, and the keyed satellite provider as a launch blocker). |
 | 2026-08-26 | Project brief; v2 decisions (no WhatsApp, on-site chat, email code once); round-3 decisions (global, three modes at launch, free tiers, Google + email/password, automation, text-only chat, asset-first). |
 | 2026-08-27 | Blueprint moved to local files only; hosted artifact blanked. |

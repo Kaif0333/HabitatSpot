@@ -14,7 +14,7 @@ Everything below is a pixel-exact screenshot of the same `AppIcon` component the
 | `public/icons/apple-touch-icon-180.png` | 180 × 180 | full-bleed square | iPhone / iPad home screen. iOS applies its own rounded mask. |
 | `public/icons/maskable-512.png` | 512 × 512 | full-bleed square, pin at 56 % | Android adaptive icon. The pin sits well inside the 80 % safe circle, so any launcher shape (circle, squircle, teardrop) keeps it whole. |
 | `public/splash/splash-WxH.png` | 12 files | Stay neutral `#faf6f0`, icon at 22 % of the short edge | iOS launch images (the picture shown while the app opens). |
-| `public/manifest.webmanifest` | | | Tells Android / Chrome the app name, colours and which icons to use. |
+| `/manifest.webmanifest` (built by `src/app/manifest.ts`) | | | Tells Android / Chrome the app name, colours and which icons to use. |
 
 Splash sizes (portrait and a landscape twin of each): 1284×2778, 1170×2532, 1125×2436, 828×1792, 750×1334, 2048×2732.
 

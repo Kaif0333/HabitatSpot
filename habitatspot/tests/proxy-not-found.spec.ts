@@ -3,7 +3,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { MODES } from "@/features/mode-registry";
-import { KNOWN_FIRST_SEGMENTS, NOT_FOUND_PATH } from "@/proxy";
+import { KNOWN_FIRST_SEGMENTS, KNOWN_LEGAL_DOCS, NOT_FOUND_PATH } from "@/proxy";
+import { LEGAL_DOC_SLUGS } from "@/content/legal";
 
 /**
  * The list in `src/proxy.ts` that decides whether an address exists at all.
@@ -112,5 +113,14 @@ describe("the address a refusal is sent to", () => {
       // address in its own right, which is why the parent name is what counts.
       .map((entry) => entry.name);
     expect(insideAMode).not.toContain(pieces[1]);
+  });
+});
+
+describe("the proxy's list of legal documents", () => {
+  it("is exactly the six documents the site actually publishes", () => {
+    // The proxy writes the six names out by hand so that it imports nothing at
+    // all. This is what stops the two copies drifting apart: add a seventh
+    // document and this fails until the proxy names it too.
+    expect([...KNOWN_LEGAL_DOCS].sort()).toEqual([...LEGAL_DOC_SLUGS].sort());
   });
 });

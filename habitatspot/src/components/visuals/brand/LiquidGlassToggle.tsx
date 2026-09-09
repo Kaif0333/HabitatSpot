@@ -84,6 +84,7 @@ export function LiquidGlassToggle({ size = "hero", className }: LiquidGlassToggl
                 whileTap={reducedMotion ? undefined : { scaleX: 1.06, scaleY: 0.94 }}
                 transition={spring}
                 className={`relative z-[1] flex items-center justify-center rounded-full outline-none select-none cursor-pointer
+                  after:absolute after:inset-x-0 after:top-1/2 after:h-hs-tap after:-translate-y-1/2 after:content-['']
                   focus-visible:ring-2 focus-visible:ring-[var(--hs-accent-2)] focus-visible:ring-inset
                   ${hero ? "gap-2 px-3" : "gap-1.5 px-2.5"}`}
               >

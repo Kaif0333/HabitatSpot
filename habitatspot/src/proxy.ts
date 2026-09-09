@@ -108,6 +108,8 @@ const WORKBENCH_PREFIXES = [
   "/spot-export",
   "/motion",
   "/primitives",
+  "/search-bar",
+  "/sections",
 ] as const;
 
 /**
@@ -167,6 +169,8 @@ export const KNOWN_FIRST_SEGMENTS: ReadonlySet<string> = new Set([
   "primitives",
   "region",
   "reset-password",
+  "search-bar",
+  "sections",
   "signup",
   "spot-export",
   "tokens",
@@ -181,6 +185,12 @@ export const KNOWN_FIRST_SEGMENTS: ReadonlySet<string> = new Set([
   "listings",
   "premium",
   "spotlight",
+  // The machine-readable files the site builds for itself. They are folders in
+  // src/app/ with a full stop in the name, so they are named here even though
+  // the check below lets anything with a full stop through untouched.
+  "sitemap.xml",
+  "sitemap-static.xml",
+  "indexnow-key.txt",
   // Files we ship in public/ that the matcher does not already skip.
   "assets",
   "map",
@@ -189,6 +199,21 @@ export const KNOWN_FIRST_SEGMENTS: ReadonlySet<string> = new Set([
   // The framework's own output, and our own refusal address.
   "_next",
   "_hs",
+]);
+
+/**
+ * The six legal documents, by the word that appears in the address.
+ *
+ * Kept as plain words here so this file still imports nothing. The test named
+ * above checks them against the real list in `src/content/legal`.
+ */
+export const KNOWN_LEGAL_DOCS: ReadonlySet<string> = new Set([
+  "terms",
+  "privacy",
+  "community-rules",
+  "cookies",
+  "refunds",
+  "accessibility",
 ]);
 
 /** The first piece of an address, or an empty string for the front door. */
@@ -439,6 +464,12 @@ const storageSocket: string | null = storageOrigin ? storageOrigin.replace(/^htt
  * A fresh random value is still made for every request and handed to the page as
  * `x-nonce`, so the day option 1 lands this is a one-line change.
  */
+/**
+ * Where the bot check comes from. Written out rather than imported, because
+ * this file deliberately pulls in nothing at all.
+ */
+const BOT_CHECK_ORIGIN = "https://challenges.cloudflare.com";
+
 function contentSecurityPolicy(isDev: boolean): string {
   const imageSources = ["'self'", "data:", "blob:", storageOrigin].filter(Boolean).join(" ");
   const connectSources = ["'self'", storageOrigin, storageSocket].filter(Boolean).join(" ");
@@ -452,11 +483,17 @@ function contentSecurityPolicy(isDev: boolean): string {
     // the rule is in the per-request policy too, and neither can go missing on
     // its own.
     "frame-ancestors 'none'",
-    "frame-src 'none'",
+    // The one outside address a visitor's browser is allowed to reach on an
+    // ordinary journey: Cloudflare's bot check. It draws itself in a frame and
+    // loads its own script, so both rules have to name it or the check simply
+    // never runs and every report is taken without one. It is the "bot-check"
+    // entry in `src/server/services/registry.ts`, it is named on the privacy
+    // page, and it is the only thing this policy lets in from anywhere else.
+    `frame-src ${BOT_CHECK_ORIGIN}`,
     "form-action 'self'",
     // See the long note above. In development the framework also rebuilds pages
     // in the browser, which needs `eval`; that is never allowed on a deployment.
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'unsafe-inline' ${BOT_CHECK_ORIGIN}${isDev ? " 'unsafe-eval'" : ""}`,
     // Styles: our stylesheet plus the inline `style="…"` attributes React writes
     // for measured layout. A style cannot run code, so this is the least
     // dangerous of the permissive rules.
@@ -566,6 +603,20 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const first = firstSegment(pathname);
   if (first !== "" && !first.includes(".") && !KNOWN_FIRST_SEGMENTS.has(first)) {
     return notFound();
+  }
+
+  // The six legal documents are a fixed list. An address under /legal/ that is
+  // not one of them must answer with a real "not found", and with the newer
+  // caching model that can only be decided here: every changing address sends
+  // its static shell before the page itself runs, so the page can no longer set
+  // the status. Written out rather than imported, because this file
+  // deliberately imports nothing from the rest of the site;
+  // `tests/proxy-not-found.spec.ts` fails if the two lists ever disagree.
+  if (first === "legal") {
+    const doc = pathname.split("/")[2] ?? "";
+    if (doc !== "" && !KNOWN_LEGAL_DOCS.has(doc)) {
+      return notFound();
+    }
   }
 
   // ── 5. Region: currency and units, defaulted from the country ─────────────

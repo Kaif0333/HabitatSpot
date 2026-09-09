@@ -532,7 +532,7 @@ export function PlotOutliner({ demo: _demo }: { demo?: boolean }) {
           }}
           whileTap={reducedMotion ? undefined : { scale: 0.97 }}
           transition={SPRING}
-          className="group inline-flex items-center gap-1.5 rounded-full border border-hs-line bg-hs-surface px-3.5 py-1.5 text-[13px] font-medium text-hs-ink transition-[transform,box-shadow] duration-[var(--hs-dur-fast)] ease-[var(--hs-ease-out)] hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgba(27,26,23,0.06),0_8px_16px_-8px_rgba(27,26,23,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hs-accent-2 motion-reduce:hover:translate-y-0"
+          className="group inline-flex min-h-hs-tap items-center gap-1.5 rounded-full border border-hs-line bg-hs-surface px-3.5 py-1.5 text-[13px] font-medium text-hs-ink transition-[transform,box-shadow] duration-[var(--hs-dur-fast)] ease-[var(--hs-ease-out)] hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgba(27,26,23,0.06),0_8px_16px_-8px_rgba(27,26,23,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hs-accent-2 motion-reduce:hover:translate-y-0"
         >
           <RotateCcw size={14} strokeWidth={2} className="text-hs-muted transition-colors group-hover:text-hs-ink" aria-hidden="true" />
           Redraw

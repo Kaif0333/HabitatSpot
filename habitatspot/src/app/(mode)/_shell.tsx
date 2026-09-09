@@ -7,8 +7,10 @@
  * will hold, and at which checkpoint it arrives — so nobody has to guess whether
  * a page is broken or simply not its turn yet.
  *
- * When the header, footer and docked toggle land (ticket HS-017), the five
- * group shells like this one collapse into one shared layout component.
+ * The header, footer and docked mode toggle around it are real and finished
+ * (ticket HS-017): they come from the group layout one folder up, so this file
+ * is only ever the middle of the page. Each page's own ticket replaces this
+ * block with the sections listed in it and deletes nothing else.
  */
 export type ModePageShellProps = {
   /** The small line above the heading. One or two words. */

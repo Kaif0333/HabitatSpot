@@ -13,6 +13,6 @@ export const metadata: Metadata = {
 
 export default function AdminLayout({ children }: LayoutProps<"/">) {
   return (
-    <main className="mx-auto w-full max-w-hs-wide flex-1 px-hs-gutter py-hs-section">{children}</main>
+    <main id="main" className="mx-auto w-full max-w-hs-wide flex-1 px-hs-gutter py-hs-section">{children}</main>
   );
 }

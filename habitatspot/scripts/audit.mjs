@@ -169,8 +169,21 @@ const smallTargets = () => {
     checked += 1;
     const before = pseudo(el, "::before");
     const after = pseudo(el, "::after");
-    const width = Math.max(rect.width, before.w, after.w);
-    const height = Math.max(rect.height, before.h, after.h);
+    let width = Math.max(rect.width, before.w, after.w);
+    let height = Math.max(rect.height, before.h, after.h);
+    // A form control inside a <label> is tapped through the label: pressing
+    // anywhere on the label activates the control (that is what a label is
+    // for), so the label's box is the real target and is what gets measured.
+    // This is how a hidden radio under a full-size pill, or a small native
+    // radio beside a paragraph of choice text, is judged.
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) {
+      const label = el.closest("label");
+      if (label) {
+        const lr = label.getBoundingClientRect();
+        width = Math.max(width, lr.width);
+        height = Math.max(height, lr.height);
+      }
+    }
     if (width >= MIN && height >= MIN) continue;
     small.push({
       tag: el.tagName.toLowerCase(),
@@ -227,6 +240,10 @@ function watchRequests(page) {
       return;
     }
     if (OUR_HOSTS.has(host)) return;
+    // The invisible bot check is the one outside company a visitor's browser
+    // reaches on an ordinary journey (founder answer 10). Our own content
+    // policy allows exactly this script and nothing else from that host.
+    if (host === "challenges.cloudflare.com" && /script/.test(kind)) return;
     foreign.push(`${kind} from ${host} (${url.slice(0, 90)})`);
   });
   return foreign;
@@ -484,7 +501,11 @@ for (const entry of PUBLIC_PAGES) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   const foreign = watchRequests(page);
-  const resp = await page.goto(base + entry.path, { waitUntil: "networkidle" }).catch(() => null);
+  // "load" first, then a bounded wait for the network to go quiet: a page
+  // carrying the bot check keeps a connection open, so waiting for silence
+  // alone would time out and count a working page as "not built yet".
+  const resp = await page.goto(base + entry.path, { waitUntil: "load" }).catch(() => null);
+  await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
   const status = resp?.status() ?? 0;
   if (status !== 200) {
     // A page type whose ticket has not run yet is not a failure; a broken one is.

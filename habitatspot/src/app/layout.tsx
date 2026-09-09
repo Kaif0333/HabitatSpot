@@ -3,7 +3,10 @@ import { Geist, Geist_Mono, Bricolage_Grotesque } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { ModeProvider } from "@/components/mode/ModeProvider";
+import { SkipLink } from "@/components/layout/SkipLink";
 import { ConsentBar } from "@/features/consent";
+import { SITE_URL } from "@/server/seo/site";
+import { JsonLd, siteWideSchema } from "@/lib/schema";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -15,6 +18,20 @@ const display = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
+  // The one address every other address on the site is measured from.
+  //
+  // Plain English: a share picture, a canonical link and a sitemap entry all
+  // have to be a whole address — "https://…/og/root-1200x630.jpg", never
+  // "/og/root-1200x630.jpg". Setting this once is what lets every page write
+  // the short form and have the framework fill in the rest. Forgetting it is
+  // the single most common reason a link posted into a chat app shows no
+  // picture at all.
+  //
+  // The value comes from `src/server/seo/site.ts`, which reads it from one
+  // setting, NEXT_PUBLIC_SITE_URL. The domain is not bought yet (founder
+  // answer 9), so today that is habitatspot.vercel.app; the day it is bought,
+  // this changes everywhere at once and no page moves.
+  metadataBase: new URL(SITE_URL),
   title: { default: "HabitatSpot", template: "%s · HabitatSpot" },
   description: "Stays, property and jobs — direct from owners and employers. No brokers, no hidden fees.",
   applicationName: "HabitatSpot",
@@ -76,8 +93,28 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
+        {/*
+          Who we are and what this site is, written for machines.
+
+          Plain English: two small blocks of data — one saying HabitatSpot is a
+          company, one saying this is its website — carrying the brand sentence
+          word for word. They belong on every page, and this layout is the only
+          place that means every page. Nothing here is hand-typed: the builders
+          in src/lib/schema read the same facts the pages read.
+
+          The "search this site" action is deliberately not here. It belongs on
+          the front door alone, which adds it with searchActionSchema().
+        */}
+        <JsonLd id="hs-site-schema" data={siteWideSchema()} />
       </head>
       <body className="min-h-full flex flex-col bg-hs-ground text-hs-ink">
+        {/*
+          The first thing in the page, so it is the first thing a keyboard
+          reaches: one press of the tab key on any page offers "Skip to the
+          main content", and one press of enter jumps past the header.
+          Invisible until it is focused.
+        */}
+        <SkipLink />
         <ModeProvider>{children}</ModeProvider>
         {/*
           The consent bar. It reads the request — who is signed in, which

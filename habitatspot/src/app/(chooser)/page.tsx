@@ -1,49 +1,81 @@
-import Link from "next/link";
-import { href } from "@/lib/href";
-import { MODES, MODE_REGISTRY } from "@/features/mode-registry";
+import type { Metadata } from "next";
+
+import { ChooserTriptych, Greeting, ModeDoors, ReturningVisitor } from "@/components/chooser";
+import { Footer } from "@/components/layout/Footer";
+import { ZeroBrokeragePromise } from "@/components/sections";
+import { JsonLd, searchActionSchema } from "@/lib/schema";
+import { pageMetadata } from "@/server/seo";
 
 /**
- * The front door.
+ * The front door — the only page where all three modes appear at once.
  *
- * Plain English: this is the interim version. Ticket HS-019 replaces it with
- * the real chooser — three tall panels showing each mode's own hero loop, the
- * zero-brokerage promise strip and the view transition into whichever one you
- * pick. Until then it is a plain door: the three modes. The review workbench
- * (/gallery and friends) is reached by its address on preview builds only and
- * is not part of the live site, so nothing on the front door points at it.
+ * How it reads, top to bottom:
  *
- * Every link on this page is written through `href()`, which is the one place
- * an internal address is built anywhere on the site.
+ *  1. Three tall panels, one per mode, each showing that mode's own hero film.
+ *     They are the choice, not a decoration: real links, real names, arrow keys.
+ *  2. Spot, the wordmark, and one paragraph saying what this place is.
+ *  3. The same three choices again as plain rows — for somebody reading rather
+ *     than looking, for a keyboard, for a browser with scripting switched off,
+ *     and for a search engine.
+ *  4. The promise the whole business rests on: no brokerage, no money between
+ *     two people through us, you talk to the owner yourself.
+ *  5. The quiet end: the six legal documents, the country and currency control,
+ *     and the company's own line.
+ *
+ * Nothing on this page reads the database, a cookie or who is signed in, so it
+ * is built once at deployment and served from the edge — the first recipe in
+ * the build plan's caching table, and the reason the front door is as fast as a
+ * page can be. The one thing that differs per visitor, the "last time you were
+ * in…" line, is added by the browser after the page has painted; the page the
+ * server sends is identical for everybody, crawler included.
+ *
+ * There is deliberately no header here. A header carries the mode toggle, and
+ * on this page no mode has been chosen yet — the whole screen is the toggle.
  */
+export const metadata: Metadata = pageMetadata({
+  title: "Rooms, land and jobs, direct from owners",
+  description:
+    "One account for three things: somewhere to live, land or a home to buy, and work. Every listing is posted by the owner or the employer, you talk to them here, and there is no brokerage.",
+  path: "/",
+});
+
 export default function ChooserPage() {
   return (
-    <main className="mx-auto grid w-full max-w-hs-content flex-1 place-items-center px-hs-gutter py-hs-section">
-      <div className="flex w-full max-w-xl flex-col items-center gap-8 text-center">
-        <div className="flex flex-col gap-4">
-          <p className="text-xs font-medium uppercase tracking-[0.08em] text-hs-muted">One account, three modes</p>
-          <h1 className="hs-display text-5xl font-bold leading-[1.02]">HabitatSpot</h1>
-          <p className="text-lg leading-relaxed text-hs-ink-2">
-            A room, a piece of land or a job — straight from the person who owns it. No brokerage, and no money
-            between two people through us.
-          </p>
-        </div>
+    <>
+      <main id="main" className="flex flex-1 flex-col">
+        <ChooserTriptych />
 
-        <nav aria-label="Choose what you are here for" className="grid w-full gap-3 sm:grid-cols-3">
-          {MODES.map((mode) => {
-            const entry = MODE_REGISTRY[mode];
-            return (
-              <Link
-                key={mode}
-                href={href(`/${mode}`)}
-                className="hs-tap flex flex-col items-start gap-1 rounded-hs-card border border-hs-line bg-hs-surface px-5 py-4 text-start shadow-hs-rest transition-[transform,box-shadow] hs-dur-base ease-hs-out hover:-translate-y-0.5 hover:shadow-hs-lift focus-visible:hs-focus-ring motion-reduce:hover:translate-y-0"
-              >
-                <span className="hs-display text-lg font-semibold leading-tight">{entry.short}</span>
-                <span className="text-sm leading-snug text-hs-ink-2">{entry.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-    </main>
+        <div className="mx-auto flex w-full max-w-hs-content flex-col gap-hs-section px-hs-gutter py-hs-section">
+          {/* The words and the plain doors, side by side above the medium
+              breakpoint and stacked below it. Both columns start at the start of
+              the line; nothing on this half of the page is centred. */}
+          <section className="grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12 lg:gap-16">
+            <Greeting />
+            <div className="flex flex-col gap-5">
+              <ModeDoors />
+              <ReturningVisitor />
+            </div>
+          </section>
+
+          {/*
+            The promise strip, in the Stay wording — which is the wording the
+            Blueprint uses on the front door itself, word for word. Each mode
+            home repeats it in its own words ("employer" rather than "owner" in
+            Jobs); here, where no mode has been chosen, it is said once.
+          */}
+          <ZeroBrokeragePromise mode="stay" />
+        </div>
+      </main>
+
+      <Footer width="content" />
+
+      {/*
+        "Search this site", for machines. It carries the same identity as the
+        WebSite block the root layout already printed on every page, so a search
+        engine reads the two as one site rather than as two — and this action is
+        on the front door alone, which is where the vocabulary expects it.
+      */}
+      <JsonLd id="hs-search-action" data={searchActionSchema()} />
+    </>
   );
 }

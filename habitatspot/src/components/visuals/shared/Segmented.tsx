@@ -60,7 +60,9 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
             aria-checked={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(o.value)}
-            className={`relative isolate rounded-full px-4 py-1.5 text-[13px] font-medium leading-5 outline-none transition-colors duration-[var(--hs-dur-fast)] focus-visible:ring-2 focus-visible:ring-hs-accent-2 focus-visible:ring-offset-2 focus-visible:ring-offset-hs-ground-2 ${
+            // The pill stays 32 px tall to the eye; the invisible ::before box
+            // above and below it makes the finger target the full 44 px.
+            className={`relative isolate rounded-full px-4 py-1.5 text-[13px] font-medium leading-5 outline-none transition-colors duration-[var(--hs-dur-fast)] before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] focus-visible:ring-2 focus-visible:ring-hs-accent-2 focus-visible:ring-offset-2 focus-visible:ring-offset-hs-ground-2 ${
               selected ? "text-hs-ink" : "text-hs-muted hover:text-hs-ink-2"
             }`}
           >

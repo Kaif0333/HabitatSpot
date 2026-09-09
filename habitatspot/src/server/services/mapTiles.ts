@@ -40,8 +40,18 @@ const ALLOWED_CONTENT_TYPES = [
   "text/plain",
 ];
 
-/** A path we are prepared to pass on: letters, digits and the usual punctuation. */
-const SAFE_PATH = /^[A-Za-z0-9._~/@-]{1,300}$/;
+/**
+ * A path we are prepared to pass on: letters, digits, the usual punctuation and
+ * a plain space.
+ *
+ * The space matters. Street labels are drawn with typefaces the map asks for by
+ * their real names — "fonts/Noto Sans Regular/0-255.pbf" — and the framework
+ * hands this route the decoded name, spaces and all. Without the space here
+ * every one of those refusals was a 400 and the map drew with no street names
+ * on it at all. Stepping up out of the folder is refused separately, below and
+ * again in `upstreamUrl`, so allowing a space opens nothing.
+ */
+const SAFE_PATH = /^[A-Za-z0-9._~/@ -]{1,300}$/;
 
 /** One piece of the map, exactly as it came back. */
 export type MapAsset = {

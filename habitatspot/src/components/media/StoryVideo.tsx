@@ -289,6 +289,10 @@ export function StoryVideo({
           alt={alt}
           aria-hidden={alt === "" ? true : undefined}
           decoding="async"
+          // The first frame is the largest thing on a hero page, so it is
+          // fetched ahead of everything else; the film waits for it.
+          fetchPriority="high"
+          loading="eager"
           className="absolute inset-0 h-full w-full object-cover"
         />
       </picture>

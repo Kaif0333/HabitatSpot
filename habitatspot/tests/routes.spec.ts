@@ -263,7 +263,9 @@ const SITE: Row[] = [
 
   { row: 55, title: "Pricing", addresses: ["/pricing"], expect: "/pricing" },
   { row: 56, title: "How it works", addresses: ["/how-it-works"], expect: "/how-it-works" },
-  { row: 57, title: "Help centre", addresses: ["/help", "/help/stay/deposits"], expect: "/help/[[...slug]]" },
+  // The help centre is a fixed index page plus one level of article pages
+  // (/help/deposits), not a catch-all — the article address is one word deep.
+  { row: 57, title: "Help centre", addresses: ["/help"], expect: "/help" },
   { row: 58, title: "About and Contact", addresses: ["/about"], expect: "/about" },
   {
     row: 59,
@@ -304,6 +306,7 @@ const EXTRA_ADDRESSES: Array<{ address: string; expect: string; why: string }> =
   { address: "/forgot-password", expect: "/forgot-password", why: "row 32" },
   { address: "/reset-password", expect: "/reset-password", why: "row 32" },
   { address: "/contact", expect: "/contact", why: "the second half of row 58" },
+  { address: "/help/deposits", expect: "/help/[slug]", why: "the article pages of row 57, one word deep" },
   {
     address: "/dashboard/listings/4821/availability",
     expect: "/dashboard/listings/[id]/availability",

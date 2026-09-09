@@ -19,8 +19,13 @@ import { MODES, MODE_META } from "@/lib/mode";
  * usable — somebody can switch from a broken Stay page straight to Buy without
  * touching the address bar.
  *
- * Belt and braces: until that toggle exists, the three modes are also offered
- * here as plain links, so the way out is never more than one press away.
+ * Belt and braces: the three modes are also offered here as plain links, so the
+ * way out never depends on the toggle above being reachable. `tests/dead-ends.spec.ts`
+ * holds that rule.
+ *
+ * The drawing is the "lights have dropped" one rather than the "nothing here"
+ * one, because nothing is missing: the page exists and could not be built this
+ * time. That is what the sitemap asks for on this screen.
  */
 export default function ModeError({
   error,
@@ -46,7 +51,7 @@ export default function ModeError({
         <h1 className="sr-only">This page could not load</h1>
 
         <SpotScene
-          variant="not-found"
+          variant="offline"
           title={`${MODE_META[mode].short} could not load that page`}
           body="The rest of HabitatSpot is fine — this one page tripped over. Have another go, or move to a different mode; both work from right here."
           action={{ label: "Try again", onClick: retry }}

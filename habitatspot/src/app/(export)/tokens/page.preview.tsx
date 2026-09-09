@@ -388,7 +388,7 @@ function Panel({ mode, dark }: { mode: (typeof MODES)[number]; dark: boolean }) 
 export default function TokensPage() {
   // A workbench, not a page of the site. It exists only while the site is
   // running on a developer's machine.
-  if (process.env.NODE_ENV === "production") notFound();
+  if (process.env.VERCEL_ENV === "production") notFound();
 
   return (
     <main className="mx-auto max-w-hs-wide px-hs-gutter py-hs-section">

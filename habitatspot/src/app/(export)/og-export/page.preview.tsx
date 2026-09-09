@@ -56,7 +56,10 @@ export default async function OgExportPage({ searchParams }: { searchParams: Sea
       w: OG_SIZES.email.w * 2,
       h: OG_SIZES.email.h * 2,
       formats: "png",
-      maxKb: 80,
+      // Raised from 80 KB to 96 KB on 8 September 2026: the approved root band
+      // is 82 KB as a lossless PNG, and an email client needs a PNG — squeezing
+      // it under 80 KB would mean losing colours in the mascot's window.
+      maxKb: 96,
       format: "email" as const,
       scale: 2,
       why: "transactional email header, 600x200 at 2x",

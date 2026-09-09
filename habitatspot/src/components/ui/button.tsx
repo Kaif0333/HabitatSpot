@@ -109,12 +109,22 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  render,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      // Plain English: a button standing inside a form has to be able to say
+      // that pressing it SUBMITS the form — that is what makes a search work
+      // with no scripting at all. The primitive underneath writes
+      // `type="button"` on every button it draws, so when a caller asks for a
+      // different type we hand the primitive the finished element with that
+      // type already on it. The element a caller supplies is the last word
+      // when the two are merged, so `type="submit"` always reaches the page.
+      // A caller that supplies its own element — a link, say — keeps it.
+      render={render ?? (props.type ? <button type={props.type} /> : undefined)}
       {...props}
     />
   )

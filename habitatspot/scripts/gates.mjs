@@ -26,11 +26,14 @@
 //   8. style       no typed millisecond, no banned interface word, no left or
 //                  right spacing where a start or end one exists
 //   9. unit        the tests, including the seven security tests
-//  10. audit       script budget, accessibility, tap targets, nothing fetched
+//  10. e2e         the browser flows: a stranger's journey through the site,
+//                  the keyboard, and every page read by an accessibility
+//                  checker in both screens                    (needs a server)
+//  11. audit       script budget, accessibility, tap targets, nothing fetched
 //                  from a company that is not us              (needs a server)
-//  11. shots       the review screenshots                     (needs a server)
+//  12. shots       the review screenshots                     (needs a server)
 //
-// Stages 10 and 11 need a running copy of the site. After a successful build
+// Stages 10, 11 and 12 need a running copy of the site. After a successful build
 // this script starts one on its own port, uses it, and stops it again. If the
 // build did not run, they are skipped and say so rather than failing.
 //
@@ -51,6 +54,7 @@ const TSC = join(APP_DIR, "node_modules", "typescript", "bin", "tsc");
 const ESLINT = join(APP_DIR, "node_modules", "eslint", "bin", "eslint.js");
 const NEXT = join(APP_DIR, "node_modules", "next", "dist", "bin", "next");
 const VITEST = join(APP_DIR, "node_modules", "vitest", "vitest.mjs");
+const PLAYWRIGHT = join(APP_DIR, "node_modules", "@playwright", "test", "cli.js");
 
 /* ---------------------------------------------------------------------------
    What counts as "the live site" rather than a preview
@@ -288,7 +292,7 @@ function findKeysInBrowserFiles({ buildDir, settings, isProduction }) {
  * They are preview-only. Asking a search engine not to index them is a
  * request; leaving them out of the build is a fact.
  */
-const REVIEW_ONLY_ROUTES = ["gallery", "icon-export", "og-export", "spot-export", "tokens", "motion", "primitives"];
+const REVIEW_ONLY_ROUTES = ["gallery", "icon-export", "og-export", "spot-export", "tokens", "motion", "primitives", "search-bar", "sections"];
 
 /** Which of the review-only pages this build actually contains. */
 function reviewPagesInBuild(buildDir) {
@@ -325,7 +329,7 @@ function run(command, args, { env } = {}) {
 }
 
 /* ---------------------------------------------------------------------------
-   A server for the last two stages
+   A server for the last three stages
    ------------------------------------------------------------------------ */
 
 /** Is anything listening there? */
@@ -492,6 +496,19 @@ const STAGES = [
     name: "unit",
     what: "the tests, including the seven security tests",
     run: () => run(NODE, [VITEST, "run"]),
+  },
+  {
+    name: "e2e",
+    what: "the browser flows, the keyboard, and every page read by an accessibility checker",
+    needsServer: true,
+    // Against the copy of the site this script started, never one the runner
+    // starts for itself — otherwise two builds would race for the same port.
+    // Safari's engine is left out on a machine that does not have it; the
+    // config says so once and the run carries on with the two Chromium ones.
+    run: (base) =>
+      run(NODE, [PLAYWRIGHT, "test"], {
+        env: { PLAYWRIGHT_BASE_URL: base, PLAYWRIGHT_QUIET: "1" },
+      }),
   },
   {
     name: "audit",

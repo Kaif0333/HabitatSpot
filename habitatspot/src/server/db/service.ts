@@ -51,6 +51,13 @@ const ALLOWED_CALLERS = [
 function isOurOwnFrame(line: string): boolean {
   if (line.includes("node:internal")) return false;
   if (line.includes("node_modules")) return false;
+  // While the site is being developed the bundler rewrites every file into a
+  // numbered chunk under `.next/dev/`, so the trace names no source file at
+  // all. Those lines are not evidence either way, and reading them as evidence
+  // made the guard refuse honest route handlers. Dropping them leaves no
+  // frames, which is the "we do not guess" case below. A built site is not
+  // affected: its frames still say `app/api/…`, and the guard still bites.
+  if (line.includes(".next/dev/") || line.includes(".next\\dev\\")) return false;
   if (line.includes("/db/service") || line.includes("\\db\\service")) {
     return false;
   }

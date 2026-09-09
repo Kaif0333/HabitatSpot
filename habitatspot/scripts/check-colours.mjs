@@ -81,6 +81,10 @@ const ALLOWED = [
   { file: "src/components/visuals/brand/LiquidGlassToggle.tsx", why: "glass: translucent layers and the toggle's own icon fills" },
   { file: "src/components/visuals/brand/MaskedContactChip.tsx", why: "glass: translucent layers" },
   { file: "src/components/visuals/brand/OgComposer.tsx", why: "share images are drawn on a canvas, which takes values, not classes" },
+  {
+    file: "src/components/brand/ogTemplate.tsx",
+    why: "the flat twin of that composer: the share-picture renderer has no stylesheet at all, so it is handed the same token values as plain numbers",
+  },
   { file: "src/components/visuals/brand/PricingHeroCard.tsx", why: "clay shading: translucent highlight and shadow layers" },
   { file: "src/components/visuals/brand/StoryVideoDemo.tsx", why: "the translucent scrim over the video still" },
   { file: "src/components/visuals/brand/ToggleIcons.tsx", why: "vector artwork: the three mode icons carry their own fills" },

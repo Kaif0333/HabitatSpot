@@ -32,6 +32,6 @@ export const metadata: Metadata = {
 
 export default function MotionPage() {
   // Never reachable on the live site.
-  if (process.env.NODE_ENV === "production") notFound();
+  if (process.env.VERCEL_ENV === "production") notFound();
   return <MotionSpecimens />;
 }

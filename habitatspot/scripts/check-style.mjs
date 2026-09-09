@@ -226,11 +226,6 @@ const ALLOWED = [
     why: "temporary: an inline 200ms fade. Move it to a token, then delete this line",
   },
   {
-    file: "src/components/visuals/three/RootTriptych.tsx",
-    rule: "time",
-    why: "temporary: a timer that clears the chosen door after the 3D flight. HS-019 replaces this page",
-  },
-  {
     file: "src/components/visuals/jobs/GlassStreaksBackdrop.tsx",
     rule: "time",
     why: "temporary: a Tailwind duration-200 on the arrow. Swap for hs-dur-fast, then delete this line",

@@ -30,6 +30,6 @@ export const instant = false;
 
 export default function AccountLayout({ children }: LayoutProps<"/">) {
   return (
-    <main className="mx-auto w-full max-w-hs-content flex-1 px-hs-gutter py-hs-section">{children}</main>
+    <main id="main" className="mx-auto w-full max-w-hs-content flex-1 px-hs-gutter py-hs-section">{children}</main>
   );
 }

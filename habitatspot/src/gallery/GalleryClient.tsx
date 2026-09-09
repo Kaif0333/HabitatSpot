@@ -96,7 +96,7 @@ export function GalleryClient() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pt-10 pb-24">
+      <main id="main" className="mx-auto max-w-6xl px-4 pt-10 pb-24">
         <p className="max-w-2xl text-hs-ink-2 mb-10">
           Every visual below is built in code and follows the mode and theme you pick above. Mark each one
           <strong> Approve</strong> or <strong>Changes</strong>, add a note if you like, then export the review and send it to me.

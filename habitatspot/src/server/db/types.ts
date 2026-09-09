@@ -8,7 +8,7 @@
  * TableInsert / TableUpdate helpers) is hand-maintained and kept in step with
  * the check constraints in supabase/migrations.
  *
- * Last generated: 2026-09-08 from project qejonbtwlpnmlgwgdkyt (migrations 001, 002).
+ * Last generated: 2026-09-09 from project qejonbtwlpnmlgwgdkyt (migrations 001, 002, 003).
  */
 export type Json =
   | string
@@ -404,6 +404,29 @@ export type Database = {
           policy_count: number
           row_security_enabled: boolean
           table_name: string
+        }[]
+      }
+      submit_report: {
+        Args: {
+          p_reason: string
+          p_target: string
+          p_target_type?: string
+          p_text?: string
+        }
+        Returns: string
+      }
+      ticket_public_status: {
+        Args: { p_tracker: string }
+        Returns: {
+          acknowledged_at: string
+          category: string
+          created_at: string
+          kind: string
+          outcome: string
+          resolve_due_at: string
+          resolved_at: string
+          status: string
+          tracker_id: string
         }[]
       }
     }
