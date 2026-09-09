@@ -507,7 +507,17 @@ const STAGES = [
     // config says so once and the run carries on with the two Chromium ones.
     run: (base) =>
       run(NODE, [PLAYWRIGHT, "test"], {
-        env: { PLAYWRIGHT_BASE_URL: base, PLAYWRIGHT_QUIET: "1" },
+        env: {
+          PLAYWRIGHT_BASE_URL: base,
+          PLAYWRIGHT_QUIET: "1",
+          // The report and contact flows write a real ticket. They run only
+          // where the database can be written to and the bot check can be
+          // confirmed — a developer's machine with .env.local filled in. The
+          // pipeline holds neither key on purpose, so there they skip.
+          ...(readSettings().has("SUPABASE_SERVICE_ROLE_KEY") && readSettings().has("TURNSTILE_SECRET_KEY")
+            ? { E2E_DATABASE_WRITES: "1" }
+            : {}),
+        },
       }),
   },
   {

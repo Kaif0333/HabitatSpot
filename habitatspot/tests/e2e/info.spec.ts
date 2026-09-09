@@ -135,6 +135,11 @@ test.describe("about", () => {
 });
 
 test.describe("contact", () => {
+  // These flows write a real ticket, so they need a database with write access
+  // and the bot-check secret. The local gate line sets E2E_DATABASE_WRITES when
+  // both are present in .env.local; the pipeline deliberately holds neither, so
+  // there the group is skipped rather than failed.
+  test.skip(!process.env.E2E_DATABASE_WRITES, "needs a database with write access and the bot-check secret (set by the local gate line)");
   test("works signed out, and picks the reason rather than typing it", async ({ page }) => {
     await page.goto("/contact");
 

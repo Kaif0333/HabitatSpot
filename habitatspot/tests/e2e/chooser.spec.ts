@@ -211,6 +211,25 @@ test("the front door has no accessibility violations", async ({ page }) => {
     undefined,
     { timeout: 5_000 },
   );
+  // The three doors arrive as one block that fades up. That fade is driven
+  // frame by frame by script rather than by the browser's own animation
+  // list, so it is not covered by the wait above: on a slow machine the doors
+  // can still be half-transparent when the reading starts, and a contrast
+  // check on half-transparent text measures a colour nobody ever sees. Wait
+  // until every door, and everything above it, is fully opaque.
+  await page.waitForFunction(
+    () =>
+      [...document.querySelectorAll('main a[href^="/"]')].every((link) => {
+        let node: Element | null = link;
+        while (node) {
+          if (parseFloat(getComputedStyle(node).opacity) < 1) return false;
+          node = node.parentElement;
+        }
+        return true;
+      }),
+    undefined,
+    { timeout: 10_000 },
+  );
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });

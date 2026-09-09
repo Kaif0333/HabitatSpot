@@ -151,7 +151,13 @@ test.describe("the hero", () => {
 
     await expect(icons).toHaveCount(9);
 
-    const hero = page.locator("section:has(h1)");
+    // The hero is the section that holds the page's one h1. Make sure it is
+    // laid out and on screen before measuring it: on a slow machine the
+    // headline can be announced before the section has a size.
+    const hero = page.locator("section").filter({ has: page.locator("h1") }).first();
+    await expect(hero).toBeVisible();
+    await hero.scrollIntoViewIfNeeded();
+    await page.waitForLoadState("networkidle");
     const box = await hero.boundingBox();
     expect(box).not.toBeNull();
     const before = await icons.first().evaluate((node) => getComputedStyle(node.parentElement!).transform);

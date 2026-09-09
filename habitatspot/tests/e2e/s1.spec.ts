@@ -231,6 +231,11 @@ const OWN_ADDRESS = `10.${Math.floor(Math.random() * 254)}.${Math.floor(Math.ran
 }`;
 
 test.describe("reporting something without an account", () => {
+  // These flows write a real ticket, so they need a database with write access
+  // and the bot-check secret. The local gate line sets E2E_DATABASE_WRITES when
+  // both are present in .env.local; the pipeline deliberately holds neither, so
+  // there the group is skipped rather than failed.
+  test.skip(!process.env.E2E_DATABASE_WRITES, "needs a database with write access and the bot-check secret (set by the local gate line)");
   test.use({
     storageState: { cookies: [], origins: [] },
     extraHTTPHeaders: { "x-forwarded-for": OWN_ADDRESS },
