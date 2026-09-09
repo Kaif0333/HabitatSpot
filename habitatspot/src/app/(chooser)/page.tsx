@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { ChooserTriptych, Greeting, ModeDoors, ReturningVisitor } from "@/components/chooser";
+import { FrontDoor, ModeDoors, ReturningVisitor } from "@/components/chooser";
 import { Footer } from "@/components/layout/Footer";
 import { ZeroBrokeragePromise } from "@/components/sections";
 import { JsonLd, searchActionSchema } from "@/lib/schema";
@@ -11,15 +11,16 @@ import { pageMetadata } from "@/server/seo";
  *
  * How it reads, top to bottom:
  *
- *  1. Three tall panels, one per mode, each showing that mode's own hero film.
- *     They are the choice, not a decoration: real links, real names, arrow keys.
- *  2. Spot, the wordmark, and one paragraph saying what this place is.
- *  3. The same three choices again as plain rows — for somebody reading rather
- *     than looking, for a keyboard, for a browser with scripting switched off,
- *     and for a search engine.
- *  4. The promise the whole business rests on: no brokerage, no money between
+ *  1. One screen: the wordmark and Spot, the one headline and the one
+ *     paragraph saying what this place is, and the three doors — Stay, Buy and
+ *     Jobs — as three equal framed pictures, each a real link. The light of
+ *     the screen follows whichever door the visitor rests on.
+ *  2. The same three choices again as plain rows — for somebody reading
+ *     rather than looking, for a keyboard, for a browser with scripting
+ *     switched off, and for a search engine.
+ *  3. The promise the whole business rests on: no brokerage, no money between
  *     two people through us, you talk to the owner yourself.
- *  5. The quiet end: the six legal documents, the country and currency control,
+ *  4. The quiet end: the six legal documents, the country and currency control,
  *     and the company's own line.
  *
  * Nothing on this page reads the database, a cookie or who is signed in, so it
@@ -43,19 +44,19 @@ export default function ChooserPage() {
   return (
     <>
       <main id="main" className="flex flex-1 flex-col">
-        <ChooserTriptych />
+        <FrontDoor />
 
-        <div className="mx-auto flex w-full max-w-hs-content flex-col gap-hs-section px-hs-gutter py-hs-section">
-          {/* The words and the plain doors, side by side above the medium
-              breakpoint and stacked below it. Both columns start at the start of
-              the line; nothing on this half of the page is centred. */}
-          <section className="grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12 lg:gap-16">
-            <Greeting />
-            <div className="flex flex-col gap-5">
-              <ModeDoors />
-              <ReturningVisitor />
-            </div>
-          </section>
+        {/* The stage above ends with its own breathing room, so on a phone this
+            starts closer under it than a full section step would; the step
+            between the rows and the promise, and under the promise, is the
+            ordinary one. */}
+        <div className="mx-auto flex w-full max-w-hs-content flex-col gap-hs-section px-hs-gutter pt-8 pb-hs-section md:pt-hs-section">
+          {/* The plain doors, and the line a returning visitor gets under them.
+              Both start at the start of the line; nothing here is centred. */}
+          <div className="flex flex-col gap-4 md:gap-5">
+            <ModeDoors />
+            <ReturningVisitor />
+          </div>
 
           {/*
             The promise strip, in the Stay wording — which is the wording the
@@ -67,7 +68,9 @@ export default function ChooserPage() {
         </div>
       </main>
 
-      <Footer width="content" />
+      {/* No mode has been chosen on this page, so the footer's mode column
+          lists all three doors rather than one mode's own pages. */}
+      <Footer width="content" modeColumn="all" />
 
       {/*
         "Search this site", for machines. It carries the same identity as the

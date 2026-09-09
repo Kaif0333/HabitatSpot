@@ -1,10 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, type ReactNode } from "react";
 
-import { LoopVideo } from "@/components/media/LoopVideo";
 import { StoryVideo } from "@/components/media/StoryVideo";
-import { useMode } from "@/components/mode/ModeProvider";
 import { gsap, gsapTargets, useSceneGSAP } from "@/lib/gsap";
 import { MOTION_DISTANCE } from "@/lib/motion";
 
@@ -16,20 +14,18 @@ import { HERO, SEARCH } from "./copy";
  * Plain English, because this is the file a founder would point at and ask
  * "why does the page do that?":
  *
- *  - The film is the Stay hero story: an empty room at dawn builds itself, and
- *    the light turns golden. It plays ONCE and then holds its last frame. Its
- *    first frame is a picture the server sends, so the page is the right shape
- *    and the right colour before a single line of code has run.
+ *  - The film is the Stay hero story: an empty room at dawn builds itself —
+ *    the bed, the table, the plant, the lamp — and the light turns golden. It
+ *    plays ONCE and then holds its last frame, and that held frame is the hero
+ *    from then on. Nothing else is ever put over it: no second film, no loop.
+ *    Its first frame is a picture the server sends, so the page is the right
+ *    shape and the right colour before a single line of code has run.
  *  - The headline arrives when the film is about a third through (playhead
  *    0.35), one line at a time, rising out of its own line box as though it
  *    were being set in type. It is a mask reveal, never a block fade.
  *  - The search panel rises on a short spring at playhead 0.70 — deliberately
  *    the moment the light turns golden. That is the moment the page becomes
  *    usable, and the movement says so.
- *  - When the story ends, the quieter curtain loop cross-fades in over the held
- *    frame at forty per cent, so the room keeps breathing without the story
- *    ever starting again. Two films on the page, which is the limit, and only
- *    ever one of them playing.
  *
  * Four things this file is careful about:
  *
@@ -48,8 +44,18 @@ import { HERO, SEARCH } from "./copy";
  *     scroll, key press or touch brings it up at once, with the same movement.
  *  4. **Reduced motion is a designed version, not a disabled one.** The mid
  *     still of the same shot — the furnished room, which is where the story was
- *     going — becomes the hero, the headline and the panel are simply there,
- *     and the second film is never fetched at all.
+ *     going — becomes the hero, and the headline and the panel are simply
+ *     there. No film is fetched at all.
+ *
+ * **How it sits on the screen.** From a laptop up the hero is two columns:
+ * the words at the start, the film at the end, taking a little over half the
+ * width — about 780 by 440 on a desktop — and the search panel across the
+ * full width under both. That is what puts the film, the headline and the
+ * top of the search on one screen, rather than a film that was a screen tall
+ * on its own with the search a screen and a half down. Under the laptop width
+ * the words come first, the film under them and the search under that, as
+ * before. The headline is sized to the column it stands in, never wider than
+ * three lines. None of the choreography above changes with the layout.
  */
 
 /** Where in the film each thing happens, as a fraction of its length. */
@@ -63,9 +69,6 @@ const AT = {
 /** How much of the film has to be on screen before it starts. */
 const START_WHEN_VISIBLE = 0.35;
 
-/** How far the second film comes up: forty per cent, and no further. */
-const LOOP_OPACITY = 0.4;
-
 export type StayHeroProps = {
   /**
    * The search panel, built on the server so the boxes open filled in and the
@@ -77,11 +80,7 @@ export type StayHeroProps = {
 };
 
 export function StayHero({ searchPanel }: StayHeroProps) {
-  const { reducedMotion } = useMode();
   const root = useRef<HTMLDivElement>(null);
-  const [storyEnded, setStoryEnded] = useState(false);
-  /** One frame after the second film is on the page, it is faded up. */
-  const [loopUp, setLoopUp] = useState(false);
 
   /**
    * The two moments, as functions the film can call. They are made inside the
@@ -177,31 +176,36 @@ export function StayHero({ searchPanel }: StayHeroProps) {
     if (played >= AT.panel) cues.current?.panel();
   }, []);
 
-  /** The end of the story — including the ends that never began. */
+  /**
+   * The end of the story — including the ends that never began. Whatever has
+   * not arrived yet arrives now; the film itself is left holding its last
+   * frame, and nothing is put on top of it.
+   */
   const onEnded = useCallback(() => {
     cues.current?.headline();
     cues.current?.panel();
-    setStoryEnded(true);
   }, []);
 
-  // The second film starts at nothing and is faded up on the next frame, so the
-  // browser has a value to move away from and the crossfade actually happens.
-  useEffect(() => {
-    if (!storyEnded || reducedMotion) return;
-    const frame = requestAnimationFrame(() => setLoopUp(true));
-    return () => cancelAnimationFrame(frame);
-  }, [storyEnded, reducedMotion]);
-
   return (
-    <div ref={root} className="flex flex-col gap-hs-section">
-      <section aria-labelledby="stay-hero-heading" className="flex flex-col gap-8 lg:gap-12">
+    // The film and the search panel are one thought, so the gap between them
+    // is the hero's own gap, not the gap between two sections.
+    <div ref={root} className="flex flex-col gap-8 lg:gap-10">
+      <section
+        aria-labelledby="stay-hero-heading"
+        className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-x-10"
+      >
         <div className="flex flex-col gap-5">
           <p className="text-xs leading-[1.3] font-medium tracking-[0.08em] text-hs-accent-ink uppercase">
             {HERO.overline}
           </p>
+          {/* Sized to the column it stands in. On a phone and a tablet the
+              headline has the whole width and sets as the two lines it is
+              written as; beside the film it takes a little over a third of the
+              page, so it is set smaller and the second sentence breaks once
+              more, balanced, for three lines at most. Never four. */}
           <h1
             id="stay-hero-heading"
-            className="hs-display max-w-[15ch] text-[40px] leading-[1.02] font-bold tracking-[-0.02em] text-hs-ink md:text-[56px] lg:text-[72px]"
+            className="hs-display max-w-[24ch] text-[40px] leading-[1.02] font-bold tracking-[-0.02em] text-hs-ink md:text-[56px] lg:text-[clamp(40px,4vw,56px)]"
           >
             {HERO.headlineLines.map((line, index) => (
               // Each line sits in its own box with the overflow clipped, so the
@@ -224,32 +228,12 @@ export function StayHero({ searchPanel }: StayHeroProps) {
             midStill="/assets/stay/hero/stay-hero-mid-16x9.webp"
             midStillMobile="/assets/stay/hero/stay-hero-mid-9x16.webp"
             ratio="16/9"
-            sizes="(min-width: 1440px) 1376px, 100vw"
+            sizes="(min-width: 1024px) 58vw, 100vw"
             alt={HERO.filmAlt}
             startWhenVisible={START_WHEN_VISIBLE}
             onProgress={onProgress}
             onEnded={onEnded}
           />
-
-          {/* The second film. It is only put on the page once the story has
-              finished, so the two are never fetched at the same moment and are
-              never playing at the same moment. Under reduced motion it is never
-              put on the page at all. */}
-          {storyEnded && !reducedMotion ? (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 ease-hs-out hs-dur-slow transition-opacity"
-              style={{ opacity: loopUp ? LOOP_OPACITY : 0 }}
-            >
-              <LoopVideo
-                base="/media/stay/curtain-loop"
-                mobileBase="/media/stay/curtain-loop-9x16"
-                ratio="16/9"
-                sizes="(min-width: 1440px) 1376px, 100vw"
-                className="h-full w-full"
-              />
-            </div>
-          ) : null}
 
           {/* The mode's own wash over the footage, so the film belongs to Stay
               rather than sitting on the page as a stock clip. */}

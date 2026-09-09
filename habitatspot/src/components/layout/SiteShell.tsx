@@ -53,9 +53,11 @@ export function SiteShell({
 
       {/* On a phone the toggle floats over the bottom of the screen, so the
           page keeps a strip of clear space underneath it — including the
-          phone's own home bar. Above the large breakpoint the toggle is in the
-          header instead and this reserves nothing. */}
-      <div aria-hidden="true" className="h-hs-bar-bottom-total lg:hidden" />
+          phone's own home bar. It is painted in the footer's own ground, so
+          the footer runs to the very end of the page rather than stopping at
+          a seam. Above the large breakpoint the toggle is in the header
+          instead and this reserves nothing. */}
+      <div aria-hidden="true" className="h-hs-bar-bottom-total bg-hs-ground-2 lg:hidden" />
       <ModeDock />
     </>
   );

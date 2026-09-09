@@ -40,6 +40,30 @@ async function videoCount(page: Page) {
   });
 }
 
+/**
+ * Is the stage fully drawn — every door cell and the paragraph opaque, every
+ * headline word in its resting place? This is what the page must settle to
+ * however it got there: after the entrance, at once under reduced motion, and
+ * from the very first paint with scripting off.
+ */
+async function stageIsFullyDrawn(page: Page) {
+  return page.evaluate(() => {
+    const opaque = (selector: string) =>
+      [...document.querySelectorAll<HTMLElement>(selector)].every(
+        (node) => parseFloat(getComputedStyle(node).opacity) === 1,
+      );
+    const wordsAtRest = [...document.querySelectorAll<HTMLElement>(".hs-front-door-word > span")].every(
+      (word) => getComputedStyle(word).transform === "none",
+    );
+    return (
+      document.querySelectorAll("[data-hs-door-cell]").length === 3 &&
+      opaque("[data-hs-door-cell]") &&
+      opaque("[data-hs-lead]") &&
+      wordsAtRest
+    );
+  });
+}
+
 test.describe("the three doors", () => {
   test("the panels and the plain rows both lead into every mode", async ({ page }) => {
     await page.goto("/");
@@ -74,6 +98,58 @@ test.describe("the three doors", () => {
     await expect(page.getByRole("heading", { name: "No money between users." })).toBeVisible();
     await expect(page.getByRole("heading", { name: "You talk to the owner yourself." })).toBeVisible();
   });
+
+  test("the footer offers the three modes, not one mode's own pages", async ({ page }) => {
+    await page.goto("/");
+    // This page belongs to no mode, so its footer must not carry a Stay column
+    // — it lists the three doors once more, by their full names.
+    const modes = page.getByRole("navigation", { name: "Modes" });
+    await expect(modes.getByRole("link")).toHaveCount(3);
+    for (const { mode, label } of MODES) {
+      await expect(modes.getByRole("link", { name: label })).toHaveAttribute("href", `/${mode}`);
+    }
+    await expect(page.getByRole("navigation", { name: "Stay & Rentals" })).toHaveCount(0);
+  });
+});
+
+test.describe("arriving", () => {
+  test("the entrance is held from the first paint, then everything settles fully drawn", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    // The boot script's mark is what lets the stylesheet hold the entrance
+    // before any script has run; without it the pieces would be drawn, hidden
+    // and drawn again on a slow connection.
+    await expect(page.locator("html")).toHaveAttribute("data-hs-js", "1");
+    // The scene takes over on its first frame and says so on the stage.
+    await expect(page.locator(".hs-front-door")).toHaveAttribute("data-hs-arrived", "1");
+    // And once the entrance has played, nothing is left held or translated.
+    await expect.poll(() => stageIsFullyDrawn(page), { timeout: 5_000 }).toBe(true);
+  });
+
+  test("under reduced motion the stage is fully drawn at once", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.locator(".hs-front-door")).toHaveAttribute("data-hs-arrived", "1");
+    expect(await stageIsFullyDrawn(page)).toBe(true);
+  });
+
+  test("the page the server sends holds nothing back", async ({ page }) => {
+    // The site streams its pages behind a loading shell, so a browser with
+    // scripting off never sees past that shell — which makes the honest test
+    // the page as the server sends it. In it the three doors are complete,
+    // and the boot mark that lets the entrance be held is absent, so nothing
+    // in that page is hidden by the holding rules.
+    const sent = await (await page.request.get("/")).text();
+    expect(sent).not.toMatch(/<html[^>]*data-hs-js/);
+    expect(sent).toContain('aria-label="Choose what you are here for"');
+    for (const mode of ["stay", "buy", "jobs"]) {
+      expect(sent).toMatch(new RegExp(`<a[^>]*href="/${mode}"[^>]*data-hs-door="${mode}"|<a[^>]*data-hs-door="${mode}"[^>]*href="/${mode}"`));
+    }
+    // The stage's own stylesheet names the mark in a selector, which is not
+    // the same as the stage carrying it; only the attribute with a value is.
+    expect(sent).not.toContain('data-hs-arrived="');
+  });
 });
 
 test.describe("the films behind the panels", () => {
@@ -102,8 +178,10 @@ test.describe("the films behind the panels", () => {
     await page.waitForTimeout(800);
     const videos = await videoCount(page);
     expect(videos.total).toBe(0);
-    // And the page is still entirely usable.
+    // And the page is still entirely usable — and entirely drawn: a
+    // reduced-motion visitor never looks at a blank stage.
     await expect(panels(page)).toHaveCount(3);
+    expect(await stageIsFullyDrawn(page)).toBe(true);
   });
 });
 

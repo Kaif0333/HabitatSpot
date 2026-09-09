@@ -261,7 +261,7 @@ export function NeighbourhoodMap({ demo: _demo, compact = false }: { demo?: bool
       <PinStyles />
       <div
         ref={wrapRef}
-        className="hs-map hs-map--fade aspect-[4/5] w-full sm:aspect-[16/9]"
+        className="hs-map hs-map--fade aspect-[16/9] w-full"
         data-hs-map={status}
       >
         {/* Loading ground, and the bed the fallback still sits on. */}

@@ -80,8 +80,11 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-// Runs before paint so the stored mode/theme never flashes.
-const bootScript = `(function(){try{var m=localStorage.getItem('hs:mode');var p=location.pathname.split('/')[1];var mode=(p==='stay'||p==='buy'||p==='jobs')?p:(m||'stay');document.documentElement.dataset.mode=mode;var t=localStorage.getItem('hs:theme');var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
+// Runs before paint so the stored mode/theme never flashes. It also marks the
+// document as one where scripting is running (data-hs-js), which is what lets
+// a page hold an arriving piece out of sight for its entrance: with scripting
+// off the mark is never set, so nothing is ever hidden.
+const bootScript = `(function(){try{document.documentElement.dataset.hsJs='1';var m=localStorage.getItem('hs:mode');var p=location.pathname.split('/')[1];var mode=(p==='stay'||p==='buy'||p==='jobs')?p:(m||'stay');document.documentElement.dataset.mode=mode;var t=localStorage.getItem('hs:theme');var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

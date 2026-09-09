@@ -149,7 +149,7 @@ export const SEARCH_SHAPES: Readonly<Record<Mode, SearchShape>> = {
         kind: "place",
         key: "where",
         label: "Where",
-        placeholder: "An area, a city or a landmark",
+        placeholder: "Area, city or landmark",
         description: "Type a few letters and pick a place from the list.",
       },
       {
@@ -195,7 +195,7 @@ export const SEARCH_SHAPES: Readonly<Record<Mode, SearchShape>> = {
         key: "area",
         unitKey: "area-unit",
         label: "Plot area, from",
-        placeholder: "Smallest you would take",
+        placeholder: "Smallest plot",
         description: "Measured your way; the listing shows both.",
         units: AREA_UNIT_OPTIONS,
       },

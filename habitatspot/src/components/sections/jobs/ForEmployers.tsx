@@ -24,6 +24,17 @@ import { EMPLOYER_COPY } from "./copy";
  * button in the header can never disagree.
  */
 
+/**
+ * How the drawing is sized. Left to itself it takes a share of the screen's
+ * width, which is wider than the inside of this card on a phone — the
+ * briefcase used to run off the card's edge. So the drawing is told to fill
+ * exactly the room it is given and no more: the card's content width on a
+ * phone and a tablet, its own column from the large breakpoint, and never
+ * wider than the size it was composed at. Its inner box, which carries that
+ * share-of-the-screen width, is made to follow this one.
+ */
+const DRAWING_FIT = "w-full max-w-[560px] lg:ms-auto [&>div]:w-full";
+
 export function ForEmployers({ mode, className = "" }: { mode: Mode; className?: string }) {
   const entry = modeRegistry(mode);
   const copy = OWNER_COPY[mode];
@@ -59,8 +70,13 @@ export function ForEmployers({ mode, className = "" }: { mode: Mode; className?:
             </div>
           </div>
 
-          <div className="flex justify-center lg:justify-end">
-            <EmployerPostIllustration demo={false} layout="16x9" />
+          {/* The drawing starts the line under the words on a phone and a
+              tablet, like everything else on the page, and sits at the end
+              beside them once there is room for the two side by side. It is
+              held to the room it is given (see DRAWING_FIT), so no part of it
+              is ever cut by the card's edge or runs into the words. */}
+          <div className="min-w-0">
+            <EmployerPostIllustration demo={false} layout="16x9" className={DRAWING_FIT} />
           </div>
         </div>
 

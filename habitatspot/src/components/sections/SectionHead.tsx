@@ -30,7 +30,7 @@ export type SectionHeadProps = {
 
 export function SectionHead({ overline, heading, lead, headingId, className = "" }: SectionHeadProps) {
   return (
-    <div className={`flex flex-col gap-4 ${className}`}>
+    <div className={`flex flex-col gap-3 md:gap-4 ${className}`}>
       {overline ? (
         <p className="text-xs leading-[1.3] font-medium tracking-[0.08em] text-hs-accent-ink uppercase">
           {overline}

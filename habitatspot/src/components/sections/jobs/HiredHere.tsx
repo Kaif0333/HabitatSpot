@@ -47,13 +47,20 @@ export function HiredHere({ className = "" }: { className?: string }) {
           </dl>
         </div>
 
-        {/* The badge itself, at the two sizes it is really used at. */}
-        <div className="flex flex-col items-start gap-6 self-center rounded-hs-card border border-hs-line bg-hs-surface p-6 md:p-8">
+        {/* The badge itself, at the two sizes it is really used at. On a phone
+            the disc and the words sit side by side, so the card is a short
+            row rather than a tall box; from the medium breakpoint the card
+            stands beside the text as a column, held to a modest width and
+            set at the end of the row — it holds a disc, one sentence and a
+            pill, and a card the full width of its column was mostly empty. */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 self-center rounded-hs-card border border-hs-line bg-hs-surface p-6 md:flex md:w-full md:max-w-md md:flex-col md:items-start md:justify-self-end md:gap-6 md:p-8">
           <RoundBadge kind="hired" size={96} label={HIRED_COPY.badgeAlt} />
-          <p className="text-sm leading-[1.5] text-hs-muted">
-            On an employer&rsquo;s page it is a disc. On a job card it is this:
-          </p>
-          <Badge kind="hired" />
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-sm leading-[1.5] text-hs-muted">
+              On an employer&rsquo;s page it is a disc. On a job card it is this:
+            </p>
+            <Badge kind="hired" />
+          </div>
         </div>
       </div>
     </section>

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /**
  * `/jobs` — the Jobs home page.
@@ -10,6 +10,11 @@ import { expect, test, type Page } from "@playwright/test";
  * starting while the film is still loading, the safety band not moving, the
  * icons not leaning on a touch screen — the test proves the absence, because
  * those are the promises that quietly rot.
+ *
+ * Where a promise is about where things sit — the phone's hero picture
+ * filling its card, the objects never meeting a word, the drawing never being
+ * cut by a card's edge — the test measures the real boxes on the screen. A
+ * class name can say anything; a bounding box cannot.
  */
 
 /** The page under test. */
@@ -33,6 +38,23 @@ async function scrollThrough(page: Page, steps = 14) {
     await page.mouse.wheel(0, 900);
     await page.waitForTimeout(120);
   }
+}
+
+/** The boxes of every element a locator finds, as plain numbers. */
+async function boxesOf(locator: Locator) {
+  return locator.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const box = node.getBoundingClientRect();
+      return { left: box.left, top: box.top, right: box.right, bottom: box.bottom };
+    }),
+  );
+}
+
+type Box = { left: number; top: number; right: number; bottom: number };
+
+/** True when two boxes share any area at all. */
+function touches(a: Box, b: Box) {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
 
 test.describe("the eight sections", () => {
@@ -72,7 +94,23 @@ test.describe("the hero", () => {
       // There is no tall cut of the film, so a phone gets the tall still with
       // a slow push instead — and downloads no video at all.
       await expect(video).toHaveCount(0);
-      await expect(page.locator('img[src*="jobs-hero-first-9x16"]')).toBeVisible();
+      const still = page.locator('img[src*="jobs-hero-first-9x16"]');
+      await expect(still).toBeVisible();
+
+      // The still is a 4:5 picture at the full width of the card's inside,
+      // set square under the words: the same air on both sides of it, and
+      // no dead column beside it. The box is measured, not the picture — the
+      // picture inside it is being slowly pushed in.
+      const hero = page.locator("section").filter({ has: page.locator("h1") }).first();
+      const frame = still.locator("xpath=ancestor::div[1]");
+      const [card, box] = await Promise.all([hero.boundingBox(), frame.boundingBox()]);
+      expect(card).not.toBeNull();
+      expect(box).not.toBeNull();
+      const airStart = box!.x - card!.x;
+      const airEnd = card!.x + card!.width - (box!.x + box!.width);
+      expect(Math.abs(airStart - airEnd)).toBeLessThan(2);
+      expect(box!.width).toBeGreaterThan(card!.width * 0.8);
+      expect(Math.abs(box!.width / box!.height - 0.8)).toBeLessThan(0.02);
       return;
     }
 
@@ -160,14 +198,87 @@ test.describe("the hero", () => {
     await page.waitForLoadState("networkidle");
     const box = await hero.boundingBox();
     expect(box).not.toBeNull();
-    const before = await icons.first().evaluate((node) => getComputedStyle(node.parentElement!).transform);
 
+    // The moving backdrop, if the film gets going, brings a sheet of frost
+    // with it. The objects are checked once it is up, because that is the
+    // state in which they were once being painted underneath it.
+    await hero
+      .locator("canvas")
+      .first()
+      .waitFor({ state: "attached", timeout: 15_000 })
+      .catch(() => undefined);
+
+    // Each object is drawn at its full size — between 48 and 64 px across —
+    // at full strength, and nothing in the backdrop is painted over it: in
+    // the pile of things drawn at its centre, the object comes before the
+    // bands, the moving backdrop and every sheet of frost. (The words are
+    // above it on purpose, and are not part of the question.) The layer is
+    // invisible to the pointer by design, so it is let through for the
+    // length of the question and then closed again.
+    const drawn = await icons.evaluateAll((nodes) => {
+      const layer = nodes[0]?.closest<HTMLElement>("[data-hs-icons-layer]");
+      const stage = layer?.parentElement;
+      if (!layer || !stage) return [];
+      const veils = new Set<Element>();
+      for (const child of Array.from(stage.children)) {
+        if (child === layer || child.getAttribute("aria-hidden") !== "true") continue;
+        veils.add(child);
+        for (const inner of Array.from(child.querySelectorAll("*"))) veils.add(inner);
+      }
+      const was = layer.style.pointerEvents;
+      layer.style.pointerEvents = "auto";
+      const answer = nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        const pile = document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        const mine = pile.indexOf(node);
+        const veil = pile.findIndex((el) => veils.has(el));
+        const faded = [node, node.parentElement, layer].some(
+          (el) => el && getComputedStyle(el).opacity !== "1",
+        );
+        return { width: Math.round(rect.width), onTop: mine !== -1 && (veil === -1 || mine < veil), faded };
+      });
+      layer.style.pointerEvents = was;
+      return answer;
+    });
+    expect(drawn).toHaveLength(9);
+    for (const object of drawn) {
+      expect(object.width).toBeGreaterThanOrEqual(48);
+      expect(object.width).toBeLessThanOrEqual(64);
+      expect(object.faded).toBe(false);
+      expect(object.onTop).toBe(true);
+    }
+
+    // They lean toward the pointer.
+    const before = await icons.first().evaluate((node) => getComputedStyle(node.parentElement!).transform);
     await page.mouse.move(box!.x + box!.width * 0.2, box!.y + box!.height * 0.3);
     await page.mouse.move(box!.x + box!.width * 0.8, box!.y + box!.height * 0.7, { steps: 12 });
     await page.waitForTimeout(600);
-
     const after = await icons.first().evaluate((node) => getComputedStyle(node.parentElement!).transform);
     expect(after).not.toBe(before);
+
+    // And they never touch a word, even at full lean: with the pointer in
+    // each far corner of the hero, no object's box shares any area with the
+    // small line, the headline, the paragraph or the link.
+    const words = hero.locator("h1, p");
+    const objects = hero.locator("[data-hs-lean]");
+    for (const [fx, fy] of [
+      [0.01, 0.01],
+      [0.99, 0.99],
+      [0.99, 0.01],
+      [0.01, 0.99],
+    ] as const) {
+      await page.mouse.move(box!.x + box!.width * fx, box!.y + box!.height * fy, { steps: 6 });
+      await page.waitForTimeout(800);
+      const [text, leaned] = await Promise.all([boxesOf(words), boxesOf(objects)]);
+      expect(text.length).toBeGreaterThan(0);
+      const meeting = leaned.filter((object) => text.some((word) => touches(object, word)));
+      expect(meeting).toEqual([]);
+      // Nor does an object cross the card's own edge.
+      for (const object of leaned) {
+        expect(object.top).toBeGreaterThanOrEqual(box!.y - 0.5);
+        expect(object.bottom).toBeLessThanOrEqual(box!.y + box!.height + 0.5);
+      }
+    }
   });
 });
 
@@ -193,35 +304,84 @@ test.describe("the search", () => {
 });
 
 test.describe("apply in three taps", () => {
-  test("pins the phone and shows the real screens, never a drawing of one", async ({
+  test("writes the three steps out, and the phone beside them keeps its own time", async ({
     page,
     isMobile,
   }) => {
-    test.skip(isMobile, "the pin is a desktop scroll scene; the steps are read as text on a phone");
     await page.goto(HOME);
 
     const section = page.locator("#jobs-apply").locator("xpath=ancestor::section[1]");
     await section.scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
 
+    // The three steps are ordinary text, in order, whether or not the phone
+    // is ever watched.
+    const steps = section.getByRole("listitem");
+    await expect(steps).toHaveCount(3);
+    await expect(steps.nth(0)).toContainText("Open the job.");
+    await expect(steps.nth(1)).toContainText("Send your profile.");
+    await expect(steps.nth(2)).toContainText("Answer in chat.");
+
+    // The phone moves its story on by itself. Nothing is scrolled between the
+    // two readings, and the longest it holds any one screen is under three
+    // seconds, so what is written on its screen has changed by the second.
+    const before = await section.innerText();
+    await page.waitForTimeout(3_200);
+    const after = await section.innerText();
+    expect(after).not.toBe(before);
+
+    // Nothing is pinned: scroll the page and the whole block travels with it,
+    // by about as far as the page was scrolled.
     const first = await section.boundingBox();
-    await page.mouse.wheel(0, 800);
+    await page.mouse.wheel(0, 400);
     await page.waitForTimeout(400);
     const second = await section.boundingBox();
+    expect((first?.y ?? 0) - (second?.y ?? 0)).toBeGreaterThan(200);
 
-    // Pinned: the block does not travel up the screen while the story steps.
-    expect(Math.abs((second?.y ?? 0) - (first?.y ?? 0))).toBeLessThan(40);
+    // The screens inside the phone are our own interface, drawn in code. The
+    // step labels under the phone are its real controls: pick the first and
+    // the job card is on the screen, with its real Apply button.
+    await section.getByRole("tab", { name: "Step 1: Apply" }).click();
+    await expect(section.getByText("Barista, morning shift").first()).toBeVisible();
+    await expect(section.getByRole("button", { name: "Apply", exact: true }).first()).toBeVisible();
 
-    // The screens inside the phone are our own interface, drawn in code.
-    await expect(section.getByText("Barista, morning shift")).toBeVisible();
+    // On a desktop the whole section — the steps and the phone side by side —
+    // fits inside one screen, so there is no empty page under it.
+    if (!isMobile) {
+      const box = await section.boundingBox();
+      const viewport = page.viewportSize();
+      expect(box).not.toBeNull();
+      expect(viewport).not.toBeNull();
+      expect(box!.height).toBeLessThanOrEqual(viewport!.height);
+    }
   });
 });
 
 test.describe("post a job in 60 seconds", () => {
-  test("fills the stopwatch as the section passes, and the claim is checkable", async ({ page }) => {
+  test("fills the stopwatch as the section passes, and the claim is checkable", async ({
+    page,
+    isMobile,
+  }) => {
     await page.goto(HOME);
     const section = page.locator("#jobs-post-speed").locator("xpath=ancestor::section[1]");
     const ring = section.locator("[data-hs-track]");
+
+    // The overline is the first thing the section shows: nothing — not the
+    // watch — sits above it, at any width. And the watch is held to a size:
+    // the one phone size every section illustration on this site takes on a
+    // phone, and no more than 320 px anywhere else. Measured before any
+    // scrolling, so the boxes are the page's own layout.
+    const overline = section.getByText("Posting", { exact: true });
+    const watch = section.getByRole("img", { name: /^Stopwatch/ });
+    // Laid out and on the page before it is measured — a slow machine can
+    // answer the address before the section has a size.
+    await expect(overline).toBeVisible();
+    await expect(watch).toBeVisible();
+    const [head, dial] = await Promise.all([overline.boundingBox(), watch.boundingBox()]);
+    expect(head).not.toBeNull();
+    expect(dial).not.toBeNull();
+    expect(dial!.y).toBeGreaterThanOrEqual(head!.y - 1);
+    expect(Math.round(dial!.width)).toBeLessThanOrEqual(isMobile ? 160 : 320);
 
     /** How much of the ring is still EMPTY, in pixels. Smaller means fuller. */
     const gapLeft = () =>
@@ -235,24 +395,30 @@ test.describe("post a job in 60 seconds", () => {
     await page.waitForTimeout(700);
     const start = await gapLeft();
 
-    // Now scroll to the far end of the section's own range — the point where
-    // its bottom is 40 % up the screen, which is where the fill finishes. The
-    // ring follows the scrollbar rather than playing a little film of its own,
-    // so this is what fills it, at any window size.
+    // Now bring the watch onto the screen and stop there. The ring fills on its
+    // own clock once it has arrived — it is never dragged by the scrollbar, so
+    // a reader who stops here sees the whole sixty seconds run to the end
+    // rather than a watch frozen part way round.
     await section.evaluate((node) => {
-      const bottom = node.getBoundingClientRect().bottom + window.scrollY;
-      window.scrollTo(0, bottom - window.innerHeight * 0.4);
+      const top = node.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, Math.max(0, top - window.innerHeight * 0.3));
     });
-    await page.waitForTimeout(1_500);
-    const later = await gapLeft();
 
-    // A smaller gap left in the ring means more of it is filled.
+    // A smaller gap left in the ring means more of it is filled: it starts
+    // filling by itself, and within a few seconds it is all but full.
     expect(start).toBeGreaterThan(0);
+    await expect.poll(gapLeft, { timeout: 8_000 }).toBeLessThan(start);
+    await expect.poll(gapLeft, { timeout: 8_000 }).toBeLessThan(start * 0.1);
+    const later = await gapLeft();
     expect(later).toBeLessThan(start);
 
     // The claim is checkable: the five questions the posting flow asks are on
-    // the page, in the order it asks them.
-    await expect(section.getByRole("listitem")).toHaveCount(5);
+    // the page, in the order it asks them — one stride across a wide screen,
+    // one under another on a phone.
+    const questions = section.getByRole("listitem");
+    await expect(questions).toHaveCount(5);
+    const tops = (await boxesOf(questions)).map((box) => Math.round(box.top));
+    expect(new Set(tops).size).toBe(isMobile ? 5 : 1);
   });
 });
 
@@ -332,6 +498,38 @@ test.describe("hired here", () => {
   });
 });
 
+test.describe("for employers", () => {
+  test("keeps the whole drawing inside the band, with the ask beside it", async ({ page }) => {
+    await page.goto(HOME);
+    const section = page.locator("#jobs-employers").locator("xpath=ancestor::section[1]");
+    const briefcase = section.locator('img[src*="briefcase"]');
+
+    // The drawing rises into place once it is on the screen; bring it on and
+    // let it settle before measuring anything.
+    await briefcase.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1_500);
+
+    // The briefcase on one side and the "Live" pill on the other are the
+    // drawing's outer marks. Both sit inside the band with room to spare —
+    // the briefcase used to run off the card's edge on a phone.
+    const band = await section.boundingBox();
+    expect(band).not.toBeNull();
+    for (const mark of [briefcase, section.getByText("Live", { exact: true })]) {
+      const box = await mark.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(band!.x + 16);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(band!.x + band!.width - 16);
+    }
+
+    // The ask is a real link to the posting flow, and the second door is the
+    // prices page.
+    // Both are anchors dressed as buttons, so they announce as buttons; they
+    // are found by where they go.
+    await expect(section.locator('a[href="/jobs/post"]')).toHaveText("Post a job");
+    await expect(section.locator('a[href="/pricing"]')).toHaveText("See what Premium adds");
+  });
+});
+
 test.describe("reduced motion", () => {
   // Asked for the same way Stay and Buy ask for it. Opening a browser window
   // by hand instead would throw away this run's screen size, so the phone run
@@ -359,6 +557,21 @@ test.describe("the whole page", () => {
   test("has no accessibility violations, and none appear as it is scrolled", async ({ page }) => {
     await page.goto(HOME);
     await scrollThrough(page);
+
+    // The page is judged at rest. The phone in "Apply in three taps" plays its
+    // story once on its own clock, and a frame caught between two of its
+    // screens is a colour nobody ever reads — so wait for the story to reach
+    // its last screen, and then for every finite movement on the page to end.
+    await expect(page.getByText("Hi Aarav, can you start Monday at 7?")).toBeVisible({ timeout: 15_000 });
+    await page.waitForFunction(
+      () =>
+        document.getAnimations().every((animation) => {
+          if (animation.playState !== "running") return true;
+          return animation.effect?.getComputedTiming().iterations === Infinity;
+        }),
+      undefined,
+      { timeout: 10_000 },
+    );
 
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);

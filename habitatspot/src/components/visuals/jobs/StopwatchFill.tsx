@@ -15,10 +15,12 @@ gsap.registerPlugin(ScrollTrigger);
  * Inline SVG in the clay language: a cool-white disc inside a thick accent rim,
  * a small crown, a plain dial with no markers, one long hand and an empty ring
  * track. On the page the ring fill, the single 360 degree turn of the hand and
- * the 2 % settle are scrubbed by the section's own scroll; in the gallery the
- * same timeline runs once over 2.4 s so the Replay button has something to
- * replay. The number counts 60 -> 0 as real text. Reduced motion shows the
- * finished state.
+ * the 2 % settle play once, over 2.4 s, the moment the watch comes into view,
+ * and then hold; it is never dragged by the scroll bar, so a reader who stops
+ * with it mid-screen sees the whole sixty seconds run to the end rather than a
+ * watch frozen part way round. In the gallery the same timeline runs on mount
+ * and again on Replay. The number counts 60 -> 0 as real text. Reduced motion
+ * shows the finished state.
  *
  * The hand is drawn around (0,0) inside a group translated to the dial centre, so the
  * rotation pivot is the SVG origin of that group — no bounding-box maths, no drift on replay.
@@ -97,8 +99,10 @@ export function StopwatchFill({ demo = true, className = "" }: { demo?: boolean;
         );
       tlRef.current = tl;
 
-      // On the page the section's own scroll drives it; in the gallery it runs
-      // once on mount and again on Replay.
+      // In the gallery it runs once on mount and again on Replay. On the page it
+      // waits, wound back to sixty, until the watch is on the screen — then it
+      // runs once to the end and holds. The trigger fires at once if the reader
+      // has already scrolled past it.
       if (demo) {
         setRunning(true);
         return () => {
@@ -107,12 +111,15 @@ export function StopwatchFill({ demo = true, className = "" }: { demo?: boolean;
         };
       }
 
+      tl.pause(0);
       const st = ScrollTrigger.create({
         trigger: root.current,
         start: "top 80%",
-        end: "bottom 40%",
-        scrub: 0.6,
-        animation: tl,
+        once: true,
+        onEnter: () => {
+          setRunning(true);
+          tl.play();
+        },
       });
 
       return () => {

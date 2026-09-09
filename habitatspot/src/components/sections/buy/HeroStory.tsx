@@ -7,6 +7,7 @@ import { useVariant } from "@/components/media/useVariant";
 import { useMode } from "@/components/mode/ModeProvider";
 import { buttonVariants } from "@/components/ui/button";
 import { modePath, type Mode } from "@/features/mode-registry";
+import { cn } from "@/lib/utils";
 import { HERO } from "./copy";
 
 /**
@@ -31,6 +32,17 @@ import { HERO } from "./copy";
  *    first frame of the film as a picture and every word on the page.
  *  - Asked for reduced motion, the film is replaced by the still from the
  *    middle of the shot and the boundary is simply already drawn on it.
+ *
+ * **How it sits on the screen.** From a laptop up the hero is two columns:
+ * the headline, the sentence and the two buttons at the start, the film at
+ * the end taking a little over half the width — about 780 by 440 on a
+ * desktop — and the search under both, so the film, the headline and the top
+ * of the search share one screen. The boundary is drawn relative to the
+ * film's own box, so it lands on the field at any size as long as the box
+ * keeps the film's shape. Under the laptop width the words come first and the
+ * film under them. On a phone the two buttons are the same width as each
+ * other — side by side if the pair fits, one under the other if it does not —
+ * rather than a long button over a short one.
  */
 
 /** A corner of the plot, as a share of the film's own frame. */
@@ -241,40 +253,55 @@ export function BuyHeroStory({ mode }: { mode: Mode }) {
   );
 
   return (
-    <section aria-labelledby="buy-hero-heading" className="flex flex-col gap-8 md:gap-10">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-end lg:gap-16">
+    <section
+      aria-labelledby="buy-hero-heading"
+      className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-x-10"
+    >
+      <div className="flex flex-col gap-5 md:gap-6">
+        {/* Sized to the column it stands in: the whole width on a phone and a
+            tablet, a little over a third of the page beside the film, where it
+            is set smaller so it still breaks as the two lines it is written
+            as. */}
         <h1
           id="buy-hero-heading"
-          className="hs-display max-w-[14ch] text-[40px] leading-[1.02] font-semibold tracking-[-0.02em] text-hs-ink md:text-[60px] lg:text-[72px]"
+          className="hs-display max-w-[14ch] text-[40px] leading-[1.02] font-semibold tracking-[-0.02em] text-hs-ink md:text-[56px] lg:text-[clamp(40px,4vw,56px)]"
         >
           {HERO.heading}
         </h1>
-        <div className="flex flex-col gap-6">
-          <p className="max-w-hs-prose text-lg leading-[1.5] text-pretty text-hs-ink-2 md:text-xl">
-            {HERO.lead}
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href={modePath.search(mode)} className={buttonVariants({ size: "lg" })}>
-              {HERO.primary}
-            </Link>
-            <Link
-              href={modePath.post(mode)}
-              className={buttonVariants({ variant: "outline", size: "lg" })}
-            >
-              {HERO.secondary}
-            </Link>
-          </div>
+        <p className="max-w-hs-prose text-lg leading-[1.5] text-pretty text-hs-ink-2 md:text-xl">
+          {HERO.lead}
+        </p>
+        {/* Below the small-tablet width each button grows from nothing to an
+            equal share of the row, and to the whole row when the pair has to
+            wrap; from there up each is as wide as its own words. */}
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href={modePath.search(mode)}
+            className={cn(buttonVariants({ size: "lg" }), "grow basis-0 sm:grow-0 sm:basis-auto")}
+          >
+            {HERO.primary}
+          </Link>
+          <Link
+            href={modePath.post(mode)}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "lg" }),
+              "grow basis-0 sm:grow-0 sm:basis-auto",
+            )}
+          >
+            {HERO.secondary}
+          </Link>
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-hs-card">
+      <div className="relative overflow-hidden rounded-hs-card bg-hs-ground-2 shadow-hs-rest">
         <StoryVideo
           base="/media/buy/hero-story"
           mobileBase="/media/buy/hero-story-9x16"
           midStill="/assets/buy/hero/buy-hero-mid-16x9.webp"
           midStillMobile="/assets/buy/hero/buy-hero-mid-9x16.webp"
+          ratio="16/9"
           alt={HERO.videoAlt}
-          sizes="(max-width: 640px) 100vw, (max-width: 1200px) 100vw, 1200px"
+          sizes="(min-width: 1024px) 58vw, 100vw"
           onProgress={onProgress}
         />
 

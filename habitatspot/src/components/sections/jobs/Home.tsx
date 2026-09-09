@@ -22,7 +22,7 @@ import { HERO_COPY } from "./copy";
  *
  *   1  The hero story           the street film, over the daylight backdrop
  *   2  Search                   role, place, type — three fields
- *   3  Apply in three taps      the pinned phone, showing the real screens
+ *   3  Apply in three taps      the phone on its own clock, showing the real screens
  *   4  Post a job in 60 seconds the stopwatch, and the five questions
  *   5  Every kind of work       eight photographs, nothing ranked above anything
  *   6  Never pay to get a job   the safety band, which never moves

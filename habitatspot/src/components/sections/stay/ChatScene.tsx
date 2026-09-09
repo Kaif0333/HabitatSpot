@@ -7,6 +7,7 @@ import { gsap, gsapTargets, useSceneGSAP } from "@/lib/gsap";
 import { MOTION_DISTANCE } from "@/lib/motion";
 
 import { OWNER_CHAT } from "./copy";
+import { useAtLeast } from "./useAtLeast";
 
 /**
  * The sample exchange between a seeker and an owner.
@@ -22,11 +23,20 @@ import { OWNER_CHAT } from "./copy";
  * arriving, the whole exchange is readable — the code only decides how it turns
  * up. With "reduce motion" on, nothing moves and nothing is missing.
  *
- * The two clay bubbles beside the words are the approved gallery drawing, used
- * exactly as it is.
+ * The two clay bubbles under the messages are the approved gallery drawing,
+ * used exactly as it is, beside the one line that says what happens to a phone
+ * number typed into either message. The drawing is small on a phone — it is a
+ * footnote's illustration, not a hero — and a little larger from a tablet up,
+ * and the line beside it always has the room it needs, so the two never sit
+ * on top of each other.
  */
+
+/** The drawing's size in pixels, on a phone and from a tablet up. */
+const DRAWING = { phone: 72, wide: 112 } as const;
+
 export function ChatScene() {
   const root = useRef<HTMLDivElement>(null);
+  const wide = useAtLeast("md");
 
   useSceneGSAP(
     ({ tokens, still }) => {
@@ -75,9 +85,14 @@ export function ChatScene() {
         ))}
       </ul>
 
-      <div className="flex items-start gap-5">
-        <ChatBubbles size={128} />
-        <p className="max-w-hs-prose text-[13px] leading-[1.45] tracking-[0.01em] text-hs-muted">
+      {/* The drawing keeps its size and the line takes the rest of the row:
+          on a 390px phone that is the difference between a caption and a
+          collision. */}
+      <div className="flex items-start gap-4">
+        <div className="shrink-0">
+          <ChatBubbles size={wide ? DRAWING.wide : DRAWING.phone} />
+        </div>
+        <p className="min-w-0 max-w-hs-prose flex-1 text-[13px] leading-[1.45] tracking-[0.01em] text-hs-muted">
           {OWNER_CHAT.maskedNote}
         </p>
       </div>

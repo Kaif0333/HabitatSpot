@@ -127,9 +127,17 @@ export function HeroMedia({ onReady, className = "" }: HeroMediaProps) {
   );
 
   return (
+    // On a phone the box is a 4:5 picture at the full width of the card's
+    // inside, so it sits square under the words with no dead column beside
+    // it. (An earlier version held the tall still to half the screen's
+    // height, which shrank it to a narrow strip pushed against one edge.)
+    // The tall first frame is cut to the box, not squashed, and the cut is
+    // taken from its middle, which is where the street is. From the `sm`
+    // breakpoint it is the wide 16:9 film box, at whatever height its column
+    // gives it.
     <div
       ref={box}
-      className={`relative aspect-[9/16] max-h-[68svh] overflow-hidden rounded-hs-photo bg-hs-ground-2 sm:aspect-video sm:max-h-none ${className}`}
+      className={`relative aspect-[4/5] w-full overflow-hidden rounded-hs-photo bg-hs-ground-2 sm:aspect-video ${className}`}
     >
       {/*
         The still underneath everything: the tall first frame on a phone, the

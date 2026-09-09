@@ -28,7 +28,7 @@ export function BuyOwnerVsAgent({ headingId }: { headingId: string }) {
 
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-6">
         {/* The one you get by default. */}
-        <article className="flex flex-col gap-5 rounded-hs-card border border-hs-line bg-hs-surface p-6 shadow-hs-rest md:p-8">
+        <article className="flex flex-col gap-5 rounded-hs-card border border-hs-line bg-hs-surface p-5 shadow-hs-rest md:p-8">
           <div className="flex items-center gap-4">
             <RoundBadge kind="owner" size={72} label="Direct Owner badge" />
             <div className="flex flex-col gap-1">
@@ -46,7 +46,7 @@ export function BuyOwnerVsAgent({ headingId }: { headingId: string }) {
         </article>
 
         {/* The one you have to ask for. */}
-        <article className="flex flex-col gap-5 rounded-hs-card border border-hs-line bg-hs-ground-2 p-6 md:p-8">
+        <article className="flex flex-col gap-5 rounded-hs-card border border-hs-line bg-hs-ground-2 p-5 md:p-8">
           <div className="flex items-center gap-4">
             <RoundBadge kind="agent" size={56} label="Registered agent badge" />
             <div className="flex flex-col gap-1">
@@ -64,9 +64,13 @@ export function BuyOwnerVsAgent({ headingId }: { headingId: string }) {
         </article>
       </div>
 
-      <p className="max-w-hs-prose border-t border-hs-line pt-5 text-[15px] leading-[1.6] text-hs-ink-2">
-        {OWNER_VS_AGENT.footnote}
-      </p>
+      {/* The rule runs the full width of the pair above it; the sentence
+          itself keeps to a reading width. */}
+      <div className="border-t border-hs-line pt-5">
+        <p className="max-w-hs-prose text-[15px] leading-[1.6] text-hs-ink-2">
+          {OWNER_VS_AGENT.footnote}
+        </p>
+      </div>
     </section>
   );
 }

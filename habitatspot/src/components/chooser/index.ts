@@ -5,8 +5,8 @@
  * all three modes appear at once, so it is the only page that needs them.
  */
 
-export { ChooserTriptych } from "./ChooserTriptych";
-export { Greeting } from "./Greeting";
+export { FrontDoor } from "./FrontDoor";
+export { Door } from "./Door";
 export { ModeDoors } from "./ModeDoors";
 export { ReturningVisitor } from "./ReturningVisitor";
 export { DOORS, GREETING, SIX_WORDS, firstCategories, returningCopy } from "./copy";

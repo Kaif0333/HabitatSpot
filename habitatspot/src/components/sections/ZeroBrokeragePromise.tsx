@@ -36,7 +36,7 @@ export function ZeroBrokeragePromise({ mode, className = "" }: ZeroBrokerageProm
       >
         {copy.overline}
       </h2>
-      <ul className="mt-8 grid gap-8 md:grid-cols-3 md:gap-12">
+      <ul className="mt-8 grid gap-6 md:grid-cols-3 md:gap-12">
         {copy.lines.map((line) => (
           <li key={line.title} className="flex flex-col gap-3 border-t border-hs-ink pt-5">
             <h3 className="hs-display text-[22px] leading-[1.2] font-semibold text-hs-ink md:text-[26px]">

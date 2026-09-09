@@ -19,13 +19,24 @@ import { StayOwnerActions, StayOwnerActionsSkeleton } from "./OwnerActions";
  * photograph is the moment the keys change hands, and the conversation is what
  * gets you there. It is the only section on the page with a photograph of
  * people in it, so it cannot be confused with any of the others.
+ *
+ * The photograph stands beside the words from a tablet up — a wider
+ * landscape crop on a tablet, level with the conversation, and a tall
+ * portrait on a laptop, where the column is tall enough to carry one — and
+ * comes under them on a phone, as the same landscape crop. Beside, not under,
+ * on a tablet on purpose: a photograph that lands after the calls to action
+ * turns a section that should read in one look into two screens of scrolling.
+ * A portrait the full width of a phone would be a whole screen of photograph
+ * between the conversation and the next section, which is why the phone gets
+ * the landscape. The same picture is used every way; the wider crop is taken
+ * a little above the middle, where the keys and the two hands are.
  */
 export function StayOwnerChat() {
   const headingId = "stay-owner-chat";
 
   return (
     <section aria-labelledby={headingId}>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-start lg:gap-16">
+      <div className="grid gap-10 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-center md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-start lg:gap-16">
         <div className="flex flex-col gap-10">
           <SectionHead
             overline={OWNER_CHAT.overline}
@@ -48,13 +59,13 @@ export function StayOwnerChat() {
           </div>
         </div>
 
-        <div className="relative aspect-[3/4] w-full overflow-hidden rounded-hs-card bg-hs-ground-2">
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-hs-card bg-hs-ground-2 lg:aspect-[3/4]">
           <Image
             src="/assets/stay/lifestyle/stay-owner-handover-3x4.webp"
             alt={OWNER_CHAT.photoAlt}
             fill
-            sizes="(min-width: 1024px) 40vw, 100vw"
-            className="object-cover"
+            sizes="(min-width: 1024px) 40vw, (min-width: 768px) 45vw, 100vw"
+            className="object-cover object-[50%_40%] lg:object-center"
             draggable={false}
           />
         </div>

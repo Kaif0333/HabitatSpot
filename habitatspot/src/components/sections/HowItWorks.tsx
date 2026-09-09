@@ -29,7 +29,7 @@ export function HowItWorks({ mode, className = "" }: HowItWorksProps) {
   return (
     <section aria-labelledby={headingId} className={className}>
       <SectionHead heading={copy.heading} lead={copy.lead} headingId={headingId} />
-      <div className="mt-10 md:mt-12">
+      <div className="mt-8 md:mt-12">
         <HowItWorksSteps mode={mode} />
       </div>
     </section>

@@ -437,7 +437,7 @@ export function SearchToggleField({
             />
             <span
               className={cn(
-                "flex h-hs-tap w-full items-center justify-center rounded-hs-pill px-3",
+                "flex h-hs-tap w-full items-center justify-center rounded-hs-pill px-2 whitespace-nowrap",
                 "text-[14px] leading-none font-medium text-hs-ink-2 select-none",
                 "transition-[background-color,color,box-shadow] hs-dur-fast ease-hs-out",
                 "motion-reduce:transition-none",

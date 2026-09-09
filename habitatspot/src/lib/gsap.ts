@@ -4,8 +4,8 @@
  * GSAP, registered once.
  *
  * Plain English: GSAP is the animation engine we use for anything tied to the
- * scroll bar - the pinned phone on the Jobs page, the plot outline drawing
- * itself, the stopwatch filling. Two things go wrong with it in a site like
+ * scroll bar - a section arriving as it scrolls into view, the plot outline
+ * drawing itself, the stopwatch filling. Two things go wrong with it in a site like
  * ours, and this file exists to stop both:
  *
  *  1. Its scroll plugin has to be "registered" before it works, and registering

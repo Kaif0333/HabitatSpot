@@ -24,6 +24,16 @@ import { PRICE } from "./copy";
  * keyboard. Asked for reduced motion, the card does not turn at all and the
  * same figures stand in a panel beside it — nothing is missing, the page is
  * calmer.
+ *
+ * **How it sits on the page.** The words and the card share a row from the
+ * tablet width up, both starting at the top of the row, so the card is read
+ * beside the sentence that explains it rather than somewhere under it. Top,
+ * not centre, on purpose: the card is taller than the words, and centring
+ * the two used to push the heading a third of a screen down from where the
+ * section starts, which read as a hole in the page. The card is a portrait
+ * object four units wide and five tall, at most 420 pixels across; the space
+ * kept for it while its code is fetched is exactly that shape, and the
+ * invitation to turn it sits directly under it, as a caption does.
  */
 
 const DeedCard3D = dynamic(
@@ -137,7 +147,10 @@ function useFlipOnceWhenSeen(host: React.RefObject<HTMLDivElement | null>, skip:
           seen = true;
           press();
         },
-        { threshold: 0.45 },
+        // A third of the card on the screen is enough to be "seen": on a phone the
+        // words above push the card low, and a reader scrolling down should meet
+        // it already turning rather than have to bring the whole card up first.
+        { threshold: 0.3 },
       );
       approach.observe(element);
     }
@@ -147,14 +160,50 @@ function useFlipOnceWhenSeen(host: React.RefObject<HTMLDivElement | null>, skip:
   }, [host, skip]);
 }
 
+/*
+ * The two arrangements of the row.
+ *
+ * Ordinarily the words take one half and the card the other, from the tablet
+ * width up, both starting at the top of the row, and the card's block is
+ * capped at the card's own width so the caption under it lines up with its
+ * edge.
+ *
+ * Under reduced motion the card does not turn, so the visual lays the
+ * arithmetic out in a panel BESIDE the card — a pair about 760 pixels wide.
+ * That pair needs the wider column, and it needs the row to wait for the
+ * laptop width, where the wider column exists; on a tablet the pair sits under
+ * the words with the whole page to spread across. The card's block is left
+ * uncapped so the pair is never squeezed.
+ */
+const ROW = {
+  moving: "grid gap-8 md:grid-cols-2 md:items-start md:gap-10 lg:gap-16",
+  still: "grid gap-8 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:items-start lg:gap-16",
+} as const;
+
+const CARD_BLOCK = {
+  moving: "flex w-full max-w-[420px] flex-col gap-2 md:justify-self-center",
+  still: "w-full",
+} as const;
+
+/**
+ * The space kept for the card while its code is fetched: the card's own four
+ * by five, so the page is already the right length and the caption already in
+ * its place. Under reduced motion the pair sizes itself.
+ */
+const CARD_SPACE = {
+  moving: "aspect-[4/5] w-full",
+  still: "w-full",
+} as const;
+
 export function BuyPricePerUnit({ headingId }: { headingId: string }) {
   const { reducedMotion } = useMode();
   const host = useRef<HTMLDivElement>(null);
   useFlipOnceWhenSeen(host, reducedMotion);
+  const state = reducedMotion ? "still" : "moving";
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-8 md:gap-10">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-16">
+      <div className={ROW[state]}>
         <div className="flex flex-col gap-6">
           <SectionHead
             overline={PRICE.overline}
@@ -162,15 +211,17 @@ export function BuyPricePerUnit({ headingId }: { headingId: string }) {
             lead={PRICE.lead}
             headingId={headingId}
           />
-          <p className="text-[13px] leading-[1.45] text-hs-muted">{PRICE.declaredNote}</p>
+          <p className="max-w-hs-prose text-[13px] leading-[1.45] text-pretty text-hs-muted">
+            {PRICE.declaredNote}
+          </p>
         </div>
 
-        <div ref={host}>
-          <LazyOnApproach minHeight={420} className="flex w-full items-center justify-center">
+        <div ref={host} className={CARD_BLOCK[state]}>
+          <LazyOnApproach className={CARD_SPACE[state]}>
             <DeedCard3D breakdown={<PriceBreakdown />} />
           </LazyOnApproach>
           {reducedMotion ? null : (
-            <p className="mt-4 text-[13px] leading-[1.45] text-hs-muted">{PRICE.turnHint}</p>
+            <p className="text-[13px] leading-[1.45] text-hs-muted">{PRICE.turnHint}</p>
           )}
         </div>
       </div>

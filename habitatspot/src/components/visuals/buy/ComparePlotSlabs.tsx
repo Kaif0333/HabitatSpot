@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { useMode } from "@/components/mode/ModeProvider";
@@ -50,8 +50,12 @@ const ROAD_W = 13;
 const PROP_H = 30; // tallest thing standing on a slab (stake/tree), in px
 /** Screen height the road adds below the largest slab. */
 const ROAD_DEPTH = (ROAD_GAP + ROAD_W) * COS_TILT;
+/** The width the drawing was designed at. Narrower than this, every slab shrinks in step. */
+const DESIGN_W = 720;
 /** The 3D stage: tall enough for the biggest slab, its edge, its road and a standing prop. */
-const STAGE_H = Math.ceil(LARGEST_SIDE * PROJ_H + THICK * SIN_TILT + ROAD_DEPTH + PROP_H);
+function stageHeight(largestSide: number) {
+  return Math.ceil(largestSide * PROJ_H + THICK * SIN_TILT + ROAD_DEPTH + PROP_H);
+}
 /** Name plus number under each slab, fixed so all three sit on one baseline. */
 const LABEL_H = 68;
 /** Where the three slabs stand, as a share of the section width, smallest to largest. */
@@ -193,6 +197,7 @@ function Slab({
   side,
   rank,
   largest,
+  largestSide,
   unit,
   reducedMotion,
   treeSrc,
@@ -204,6 +209,8 @@ function Slab({
   side: number;
   rank: number;
   largest: boolean;
+  /** The biggest top face on this stage, in px: the radius and the stage height follow it. */
+  largestSide: number;
   unit: AreaUnit;
   reducedMotion: boolean;
   treeSrc?: string;
@@ -218,7 +225,8 @@ function Slab({
   const boxW = Math.ceil(side * PROJ_W) + (largest ? 20 : 0);
   const boxH = Math.ceil(side * PROJ_H + THICK * SIN_TILT + roadExtra);
   // A clay slab, not a hard-cornered tile: about 11 px of radius at the 190 px face.
-  const radius = Math.max(5, Math.round((side / LARGEST_SIDE) * 11));
+  const radius = Math.max(5, Math.round((side / largestSide) * 11));
+  const stageH = stageHeight(largestSide);
 
   const stage = (
     <motion.div
@@ -305,7 +313,7 @@ function Slab({
       whileFocus={{ y: -6 }}
       transition={reducedMotion ? { duration: 0 } : LIFT}
     >
-      <div className="relative flex items-end justify-center" style={{ height: STAGE_H, transformStyle: "preserve-3d" }}>
+      <div className="relative flex items-end justify-center" style={{ height: stageH, transformStyle: "preserve-3d" }}>
         {reducedMotion ? (
           // Reduced motion: a swapped listing crossfades instead of resizing.
           <AnimatePresence initial={false}>
@@ -373,6 +381,23 @@ export function ComparePlotSlabs({ plots = DEFAULT_PLOTS, treeSrc, stakeSrc, cla
   const sorted = [...plots].sort((a, b) => a.sqft - b.sqft).slice(0, 3);
   const maxRoot = Math.sqrt(sorted[sorted.length - 1].sqft);
 
+  // The drawing was designed 720px wide. On a phone the row is narrower than that, so
+  // rather than spill off the edge (which hid the largest plot entirely), every slab
+  // shrinks in step with the row: the same three plots, the same proportions, drawn
+  // smaller. The labels are real text and keep their size.
+  const list = useRef<HTMLDivElement>(null);
+  const [rowWidth, setRowWidth] = useState(DESIGN_W);
+  useEffect(() => {
+    const el = list.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => setRowWidth(el.clientWidth || DESIGN_W);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const largestSide = Math.round(LARGEST_SIDE * Math.min(1, rowWidth / DESIGN_W));
+
   // Light scroll parallax on the standing props: a few pixels, so they feel planted rather
   // than pasted on. Off under reduced motion.
   const { scrollYProgress } = useScroll({ target: root, offset: ["start end", "end start"] });
@@ -381,20 +406,22 @@ export function ComparePlotSlabs({ plots = DEFAULT_PLOTS, treeSrc, stakeSrc, cla
 
   return (
     <div ref={root} className={`flex w-full flex-col items-center gap-2 ${className ?? ""}`}>
-      <div className="w-full overflow-x-auto [scrollbar-width:thin]">
+      <div className="w-full">
         <div
+          ref={list}
           role="list"
           aria-label="Plots compared by area"
-          className="relative mx-auto min-w-[720px] max-w-[860px]"
-          style={{ height: STAGE_H + LABEL_H, perspective: `${PERSPECTIVE}px`, perspectiveOrigin: "50% 0%" }}
+          className="relative mx-auto w-full max-w-[860px]"
+          style={{ height: stageHeight(largestSide) + LABEL_H, perspective: `${PERSPECTIVE}px`, perspectiveOrigin: "50% 0%" }}
         >
           {sorted.map((p, i) => (
             <Slab
               key={SLOTS[i]}
               plot={p}
-              side={Math.round((Math.sqrt(p.sqft) / maxRoot) * LARGEST_SIDE)}
+              side={Math.round((Math.sqrt(p.sqft) / maxRoot) * largestSide)}
               rank={i}
               largest={i === sorted.length - 1}
+              largestSide={largestSide}
               unit={unit}
               reducedMotion={reducedMotion}
               treeSrc={treeSrc}

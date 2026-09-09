@@ -34,6 +34,13 @@ import { BuySearchHead, BuySearchPanel, BuySearchPanelSkeleton } from "./SearchP
  * are plain text in the page the server sends and neither ever animates in — a
  * warning that arrives late is a warning that was missed.
  *
+ * **The film and the search are one composition.** They are the first two
+ * sections of the running order, but on the screen they are one thought: from
+ * a laptop up the hero is two columns with the search across the width under
+ * both, so the film, the headline and the top of the search share the first
+ * screen. The gap between them is the hero's own, not the gap between two
+ * sections, which is why the pair is wrapped together below.
+ *
  * **How the page is served.** Everything above is the same for every visitor,
  * so it is built once, ahead of time, and arrives complete. The one exception
  * is the four search boxes, which have to carry the reader's own currency and
@@ -60,16 +67,17 @@ export type BuyHomeProps = {
 export function BuyHome({ mode, searchParams }: BuyHomeProps) {
   return (
     <div className="flex flex-col gap-hs-section">
-      {/* 1 */}
-      <BuyHeroStory mode={mode} />
+      {/* 1 and 2: the film and the search, one composition. */}
+      <div className="flex flex-col gap-8 lg:gap-10">
+        <BuyHeroStory mode={mode} />
 
-      {/* 2 */}
-      <section aria-labelledby="buy-search-heading" className="flex flex-col gap-8 md:gap-10">
-        <BuySearchHead headingId="buy-search-heading" />
-        <Suspense fallback={<BuySearchPanelSkeleton mode={mode} />}>
-          <BuySearchPanel mode={mode} searchParams={searchParams} />
-        </Suspense>
-      </section>
+        <section aria-labelledby="buy-search-heading" className="flex flex-col gap-5 md:gap-6">
+          <BuySearchHead headingId="buy-search-heading" />
+          <Suspense fallback={<BuySearchPanelSkeleton mode={mode} />}>
+            <BuySearchPanel mode={mode} searchParams={searchParams} />
+          </Suspense>
+        </section>
+      </div>
 
       {/* 3 */}
       <BuyOutlineSection headingId="buy-outline-heading" />

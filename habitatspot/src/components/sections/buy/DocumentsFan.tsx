@@ -21,6 +21,10 @@ import { DOCUMENTS } from "./copy";
  * is a tick, a shield or a green circle, because a tick reads as "we checked
  * this" and we did not check it. Nothing is uploaded to us and nothing is held
  * by us; the seller says these papers exist, and we print that they said so.
+ *
+ * On a phone the folder is drawn smaller and sits close above the list, so
+ * the section is the list with its object, not an object with a long gap
+ * under it. From the tablet width up the folder takes a column of its own.
  */
 
 /**
@@ -74,8 +78,11 @@ export function BuyDocumentsFan({ mode, headingId }: { mode: Mode; headingId: st
         headingId={headingId}
       />
 
-      <div className="grid items-start gap-8 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-12">
-        <div className="max-w-[15rem] justify-self-start">
+      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-12">
+        {/* The folder's artwork sits in the middle of its own square, so the
+            square is kept small on a phone: a hand-sized object above the
+            list, not a picture frame with a small thing in it. */}
+        <div className="w-36 justify-self-start sm:w-44 md:w-full md:max-w-[15rem]">
           {/* Every tab on this folder is declared, which is the whole point of
               the picture: three tabs up, and not one tick among them. */}
           <DocumentsFolder declared={[true, true, true]} label={DOCUMENTS.heading} />

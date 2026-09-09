@@ -150,9 +150,7 @@ const CLAY_SCALE = 0.86;
 
 const DUR = 0.75;
 const EASE = "power3.inOut";
-/** Desktop scroll distance the whole morph is scrubbed over. */
-const SCRUB_LENGTH = 600;
-/** Length of one settling phase in timeline seconds, when the scroll drives the morph. */
+/** Length of one settling phase in timeline seconds, when the page drives the morph. */
 const PHASE = 1.1;
 
 type Selector = ReturnType<typeof gsap.utils.selector>;
@@ -280,7 +278,10 @@ function addPhase(
 }
 
 export type SunCalendarMorphProps = {
-  /** What moves the object: the page scroll (landing page) or the segmented control (gallery). */
+  /**
+   * What moves the object: coming into view on the page ("scroll": it plays through once
+   * as it arrives) or the segmented control (gallery).
+   */
   driver?: "scroll" | "control";
   /** Controlled value for the control driver; omit for the built-in state. */
   value?: StayLength;
@@ -399,36 +400,26 @@ export function SunCalendarMorph({
       };
       const scrollEl = scroller ?? undefined;
 
-      // Night rests until the scroll says otherwise; the triggers below correct it at once
-      // if the reader has already scrolled past the start.
+      // Night rests until the object is on the screen. Then it plays through once —
+      // moon, month, year — and settles on the year, at every width. It used to be
+      // scrubbed by the scroll bar on wide screens, which left a half-formed calendar
+      // on the page whenever a reader stopped with the row mid-screen; a story that
+      // plays to its end never does that. The trigger fires at once if the reader has
+      // already scrolled past the start.
       setResting(true);
-      const mm = gsap.matchMedia();
-      // Desktop: the page scroll scrubs the whole morph over 600 px.
-      mm.add("(min-width: 1024px)", () => {
-        const tl = build();
-        ScrollTrigger.create({
-          animation: tl,
-          trigger: el,
-          scroller: scrollEl,
-          start: "top 70%",
-          end: `+=${SCRUB_LENGTH}`,
-          scrub: 0.6,
-          onUpdate: (self) => setResting(self.progress < 0.001),
-        });
+      const tl = build();
+      tl.eventCallback("onUpdate", () => setResting(tl.progress() < 0.001));
+      const trigger = ScrollTrigger.create({
+        trigger: el,
+        scroller: scrollEl,
+        start: "center bottom",
+        once: true,
+        onEnter: () => tl.play(),
       });
-      // Mobile: it plays through once, when half the object has come on screen.
-      mm.add("(max-width: 1023.98px)", () => {
-        const tl = build();
-        tl.eventCallback("onUpdate", () => setResting(tl.progress() < 0.001));
-        ScrollTrigger.create({
-          trigger: el,
-          scroller: scrollEl,
-          start: "center bottom",
-          once: true,
-          onEnter: () => tl.play(),
-        });
-      });
-      return () => mm.revert();
+      return () => {
+        trigger.kill();
+        tl.kill();
+      };
     },
     { scope: root, dependencies: [state, reducedMotion, driver, scroller] },
   );
@@ -438,7 +429,7 @@ export function SunCalendarMorph({
   const label =
     reducedMotion || state === "night"
       ? driver === "scroll" && !reducedMotion
-        ? "A crescent moon that becomes a calendar as the page scrolls: stay one night, a month or a year"
+        ? "A crescent moon that becomes a calendar, then a year of pages: stay one night, a month or a year"
         : nightLabel
       : state === "month"
         ? monthLabel

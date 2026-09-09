@@ -38,6 +38,18 @@ const EXAMPLE_PLOTS = [
 /** How small the row starts before it grows into place. */
 const GROW_FROM = 0.82;
 
+/**
+ * The height the drawing takes once it has landed, in pixels, so the space
+ * kept for it is the same size and the sentence under it does not move.
+ *
+ * It is the drawing's own arithmetic, added up: a 94-pixel stage for the
+ * biggest slab, its edge, its road and the tallest thing standing on it;
+ * 68 pixels of name and number under each slab; the 8-pixel gap and 20-pixel
+ * margin above the unit switch; and the 40-pixel switch itself. Change the
+ * drawing and this changes with it.
+ */
+const DRAWING_HEIGHT = 94 + 68 + 8 + 20 + 40;
+
 export function BuyCompareSlabs({ headingId }: { headingId: string }) {
   const host = useRef<HTMLElement>(null);
 
@@ -76,7 +88,7 @@ export function BuyCompareSlabs({ headingId }: { headingId: string }) {
       <div className="flex flex-col gap-4">
         {/* The row grows out of the ground line, so the origin is the bottom. */}
         <div data-hs-grow className="origin-bottom">
-          <LazyOnApproach minHeight={320}>
+          <LazyOnApproach minHeight={DRAWING_HEIGHT}>
             <ComparePlotSlabs plots={EXAMPLE_PLOTS} />
           </LazyOnApproach>
         </div>

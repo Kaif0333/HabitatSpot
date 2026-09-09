@@ -39,7 +39,7 @@ export function SafetyStrip({ mode, className = "" }: SafetyStripProps) {
       aria-labelledby={headingId}
       className={`rounded-hs-card bg-hs-info-soft p-6 md:p-10 ${className}`}
     >
-      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] md:gap-12">
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] md:gap-12">
         <div className="flex flex-col gap-4">
           <h2
             id={headingId}

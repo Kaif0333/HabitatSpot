@@ -113,6 +113,18 @@ async function settled(page: Page) {
     undefined,
     { timeout: 5_000 },
   );
+  // The front door's entrance is driven frame by frame by script rather than
+  // by the browser's own animation list, so the wait above does not see it.
+  // Its arriving pieces name themselves; wait until every one of them is
+  // fully opaque, which on any other page is true at once.
+  await page.waitForFunction(
+    () =>
+      Array.from(document.querySelectorAll("[data-hs-door-cell], [data-hs-lead]")).every(
+        (piece) => parseFloat(getComputedStyle(piece).opacity) >= 1,
+      ),
+    undefined,
+    { timeout: 10_000 },
+  );
 }
 
 /** The toggle that is actually on screen at this width. */
@@ -684,9 +696,10 @@ const SCRIPT_BUDGET_KB = 250;
  */
 const KNOWN_OVER_BUDGET: Record<string, { paintMs?: number; scriptKb?: number; owner: string }> = {
   "/": {
-    paintMs: 2_800,
+    // The paint was paid off by the front door's rebuild (the posters paint
+    // on the first frame and only rise into place); the script is still owed.
     scriptKb: 700,
-    owner: "HS-019 front door · the three films and the shared 3D bundle",
+    owner: "HS-019 front door · the shared 3D bundle behind Spot and the films",
   },
   "/stay": {
     paintMs: 5_600,

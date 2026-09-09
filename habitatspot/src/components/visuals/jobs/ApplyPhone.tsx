@@ -18,9 +18,12 @@ gsap.registerPlugin(ScrollTrigger);
  *   tap 1 Apply     -> the job card gives way to a short profile-confirm sheet
  *   tap 2 Send      -> chat opens with an "Application sent" bubble and the masked-contact chip
  *   tap 3 Open chat -> the employer's first reply and the composer appear
- * On the page the section is pinned and the three steps are driven by scroll;
- * in the gallery they auto-play on a loop with a visible ripple. The three dots
- * step by hand and stop the loop, and the in-phone buttons advance it too.
+ * In the gallery the three steps auto-play on a loop with a visible ripple. On
+ * the page (`once`) the same story starts when the phone first comes into view,
+ * plays through once and rests on the open chat — nothing is pinned and nothing
+ * follows the scroll bar. The three dots step by hand and stop the loop, and
+ * the in-phone buttons advance it too. The scroll-pinned page mode still exists
+ * for anyone who passes `demo={false}`, but no page uses it.
  * Each step also leans the phone 3 degrees, on top of a pointer lean of up to 6
  * degrees on desktop. Reduced motion: step 2, no float, dots still work.
  */
@@ -55,6 +58,10 @@ const TAP: Record<Exclude<Phase, 3>, { x: number; y: number }> = {
 
 /* ------------------------------------------------------------------ pieces */
 
+/* Every small line inside the phone is drawn in the second ink rather than the
+   muted grey: at nine to twelve pixels the muted grey on the surface colour sits
+   just under the 4.5:1 contrast the accessibility audit asks for, and these are
+   real words on the page, not artwork. */
 function Header({ title, sub }: { title: string; sub?: string }) {
   return (
     <div className="flex items-center gap-2 px-3.5 pt-3 pb-2">
@@ -63,7 +70,7 @@ function Header({ title, sub }: { title: string; sub?: string }) {
       </span>
       <div className="min-w-0 leading-tight">
         <div className="truncate text-[12px] font-semibold text-hs-ink">{title}</div>
-        {sub ? <div className="truncate text-[10px] text-hs-muted">{sub}</div> : null}
+        {sub ? <div className="truncate text-[10px] text-hs-ink-2">{sub}</div> : null}
       </div>
     </div>
   );
@@ -92,9 +99,9 @@ function JobCard({ onStep }: { onStep: () => void }) {
         <div className="mt-1 truncate text-[11px] text-hs-ink-2">Third Wave Roasters</div>
         <div className="mt-2.5 flex items-baseline gap-1 whitespace-nowrap">
           <span className="hs-tabular text-[15px] font-semibold text-hs-ink">₹18,000</span>
-          <span className="text-[10px] text-hs-muted">/ month</span>
+          <span className="text-[10px] text-hs-ink-2">/ month</span>
         </div>
-        <div className="mt-0.5 text-[10px] text-hs-muted">1.2 km away · mornings</div>
+        <div className="mt-0.5 text-[10px] text-hs-ink-2">1.2 km away · mornings</div>
         <div className="mt-2.5 origin-left" style={{ transform: "scale(0.9)" }}>
           <Badge kind="premium" />
         </div>
@@ -122,13 +129,13 @@ function ConfirmSheet({ onStep }: { onStep: () => void }) {
           <span className="grid size-8 place-items-center rounded-full bg-hs-accent-soft text-[11px] font-semibold text-hs-ink">AS</span>
           <div className="leading-tight">
             <div className="text-[12px] font-medium text-hs-ink">Aarav S.</div>
-            <div className="text-[10px] text-hs-muted">Barista · 2 yrs · mornings</div>
+            <div className="text-[10px] text-hs-ink-2">Barista · 2 yrs · mornings</div>
           </div>
           <span className="ml-auto grid size-5 place-items-center rounded-full bg-hs-accent text-hs-on-accent">
             <Check size={11} strokeWidth={2.6} aria-hidden="true" />
           </span>
         </div>
-        <p className="mt-2.5 text-[10px] leading-snug text-hs-muted">The employer sees your profile, not your number.</p>
+        <p className="mt-2.5 text-[10px] leading-snug text-hs-ink-2">The employer sees your profile, not your number.</p>
         <div className="mt-3">
           <PrimaryButton label="Send" onClick={onStep} />
         </div>
@@ -156,7 +163,7 @@ function Chat({ open, reduced, onStep }: { open: boolean; reduced: boolean; onSt
           <div className="mt-1.5 flex justify-end">
             <MaskedContactChip size="sm" />
           </div>
-          <div className="mt-1 text-right text-[9px] text-hs-muted">Your number stays hidden</div>
+          <div className="mt-1 text-end text-[9px] text-hs-ink-2">Your number stays hidden</div>
         </motion.div>
 
         {open && (
@@ -184,7 +191,7 @@ function Chat({ open, reduced, onStep }: { open: boolean; reduced: boolean; onSt
               exit={{ opacity: 0 }}
               transition={reduced ? { duration: 0 } : { duration: 0.25, ease: EASE }}
             >
-              <span className="text-[11px] text-hs-muted">Message</span>
+              <span className="text-[11px] text-hs-ink-2">Message</span>
               <span className="ml-auto grid size-6 place-items-center rounded-full bg-hs-accent-soft">
                 <span className="size-1.5 rounded-full bg-hs-accent" />
               </span>
@@ -214,20 +221,46 @@ export type ApplyPhoneProps = {
   height?: number | string;
   /** The section to pin on the page. Defaults to the component's own root. */
   pinTarget?: HTMLElement | null;
+  /**
+   * Play the story through once, starting when the phone first comes into
+   * view, and rest on the open chat. For the page: a reader who stops with the
+   * phone mid-screen sees the whole story exactly once and is never looped.
+   */
+  once?: boolean;
 };
 
-export function ApplyPhone({ demo = true, className = "", height, pinTarget }: ApplyPhoneProps) {
+export function ApplyPhone({ demo = true, className = "", height, pinTarget, once = false }: ApplyPhoneProps) {
   const { reducedMotion } = useMode();
   // Reduced motion opens on step 2 (the one-tap apply sheet) and the dots still
   // work from there, so aria-selected always tells the truth.
   const [phase, setPhase] = useState<Phase>(() => (reducedMotion ? 1 : 0));
   const [autoOn, setAuto] = useState(true);
+  // With `once`, the clock waits until the phone is really on the screen.
+  const [seen, setSeen] = useState(!once);
   const [ripple, setRipple] = useState<{ id: number; x: number; y: number } | null>(null);
   const rippleId = useRef(0);
   const tapTimer = useRef<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
   // The timed loop is the gallery's fallback only; the page is scroll-driven.
-  const auto = autoOn && demo && !reducedMotion;
+  const auto = autoOn && demo && seen && !reducedMotion;
+
+  // `once`: start the clock when half the phone has come into view, and only then.
+  useEffect(() => {
+    if (!once || seen) return;
+    const el = root.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setSeen(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setSeen(true);
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [once, seen]);
 
   // A tap = ripple, then the screen changes after the ripple has mostly bloomed.
   const tap = useCallback((from: Phase) => {
@@ -259,15 +292,16 @@ export function ApplyPhone({ demo = true, className = "", height, pinTarget }: A
     setPhase((phase + 1) as Phase);
   }, [cancelTap, phase]);
 
-  // Auto-play loop (gallery only).
+  // Auto-play: the gallery loops for ever; the page (`once`) plays through and rests.
   useEffect(() => {
     if (!auto) return;
+    if (phase === 3 && once) return;
     const t = window.setTimeout(() => {
       if (phase === 3) setPhase(0);
       else tap(phase);
     }, HOLD[phase]);
     return () => window.clearTimeout(t);
-  }, [auto, phase, tap]);
+  }, [auto, once, phase, tap]);
 
   // On the page: pin the section and step the screens by scroll progress.
   useGSAP(
@@ -441,7 +475,8 @@ export function ApplyPhone({ demo = true, className = "", height, pinTarget }: A
 
   return (
     <div ref={root} className={`flex flex-col items-center gap-5 ${className}`}>
-      <div ref={area} className="relative px-16 py-4" style={{ perspective: 900 }} onPointerMove={onMove} onPointerLeave={onLeave}>
+      {/* The side padding is room for the pointer lean; a phone column has none to spare. */}
+      <div ref={area} className="relative px-4 py-4 sm:px-16" style={{ perspective: 900 }} onPointerMove={onMove} onPointerLeave={onLeave}>
         {frame}
       </div>
 
@@ -461,10 +496,10 @@ export function ApplyPhone({ demo = true, className = "", height, pinTarget }: A
                 setRipple(null);
                 setPhase(i === 2 ? 3 : (i as Phase));
               }}
-              className="group flex items-center gap-1.5 rounded-full py-1 pr-2 pl-1 outline-none focus-visible:ring-2 focus-visible:ring-hs-accent-2"
+              className="group flex min-h-hs-tap items-center gap-1.5 rounded-full py-1 pe-2 ps-1 outline-none focus-visible:ring-2 focus-visible:ring-hs-accent-2"
             >
               <span className={`size-2 rounded-full transition-colors duration-[var(--hs-dur-base)] ${active ? "bg-hs-accent" : "bg-hs-line group-hover:bg-hs-muted"}`} />
-              <span className={`text-[12px] transition-colors duration-[var(--hs-dur-base)] ${active ? "font-medium text-hs-ink" : "text-hs-muted"}`}>{label}</span>
+              <span className={`text-[12px] transition-colors duration-[var(--hs-dur-base)] ${active ? "font-medium text-hs-ink" : "text-hs-ink-2"}`}>{label}</span>
             </button>
           );
         })}

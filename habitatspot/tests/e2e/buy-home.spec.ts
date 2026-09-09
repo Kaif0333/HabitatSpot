@@ -49,6 +49,31 @@ async function reach(page: Page, headingId: string) {
   await expect(heading).toBeVisible();
 }
 
+/** Where an element sits on screen, or a plain failure if it was never laid out. */
+async function box(target: ReturnType<Page["locator"]>) {
+  const rect = await target.boundingBox();
+  if (!rect) throw new Error("the element is not laid out on the page");
+  return rect;
+}
+
+/**
+ * Where a piece of the page sits on the screen, read straight from the
+ * browser rather than through the runner's own box, so a piece that is laid
+ * out but not yet shown measures the same as one that is.
+ */
+async function rect(page: Page, selector: string) {
+  return page.locator(selector).first().evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height };
+  });
+}
+
+/** The two laptop-and-up screens the hero is designed to fit. */
+const WIDE_SCREENS = [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 720 },
+] as const;
+
 test.describe("the running order", () => {
   test("the eight sections and both promises are on the page, in order", async ({ page }) => {
     await page.goto("/buy");
@@ -201,6 +226,87 @@ test.describe("the hero story", () => {
   });
 });
 
+test.describe("the hero fits the screen", () => {
+  test("from a laptop up the words and the film share one row, and the search starts on the first screen", async ({
+    page,
+  }, info) => {
+    test.skip(
+      info.project.name === "mobile-chromium",
+      "Two columns only from a laptop up; a phone stacks the words, the film and the search.",
+    );
+
+    for (const screen of WIDE_SCREENS) {
+      await page.setViewportSize(screen);
+      await page.goto("/buy");
+      // The page streams in behind a loading shell, and the boxes behind their
+      // own boundary; measure each once it is really drawn.
+      await expect(page.locator("h1")).toBeVisible();
+      await expect(page.locator("[data-story-video]")).toBeVisible();
+      await expect(page.locator("form[role='search']")).toBeVisible();
+
+      const headline = await rect(page, "h1");
+      const film = await rect(page, "[data-story-video]");
+      const search = await rect(page, "form[role='search']");
+
+      // The film stands beside the words, in the end column, with the wider
+      // share of the row, and keeps the film's own shape — which is what the
+      // boundary drawn on it depends on.
+      expect(film.left, `${screen.width}px: the film is beside the words`).toBeGreaterThan(
+        headline.right,
+      );
+      expect(film.width, `${screen.width}px: the film has the wider column`).toBeGreaterThan(
+        headline.width,
+      );
+      expect(film.width / film.height).toBeCloseTo(16 / 9, 1);
+
+      // The headline and the whole film are on the first screen, and the
+      // search bar's top edge is on it too, under both columns.
+      expect(headline.bottom, `${screen.width}px: the headline is complete`).toBeLessThanOrEqual(
+        screen.height,
+      );
+      expect(film.top).toBeGreaterThanOrEqual(0);
+      expect(film.bottom, `${screen.width}px: the film is complete`).toBeLessThanOrEqual(
+        screen.height,
+      );
+      expect(search.top, `${screen.width}px: the search starts on screen`).toBeLessThan(
+        screen.height,
+      );
+      expect(search.top).toBeGreaterThanOrEqual(film.bottom);
+    }
+  });
+
+  test("on a phone the two ways on are the same width as each other", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile-chromium", "The equal pair is a phone's rule.");
+
+    await page.goto("/buy");
+
+    const hero = page.locator("section[aria-labelledby='buy-hero-heading']");
+    const search = await box(hero.getByRole("link", { name: "Search land and property" }));
+    const post = await box(hero.getByRole("link", { name: "Post a property" }));
+
+    // Equal, not a long button over a short one — and either side by side on
+    // one line or one under the other at the full width of the words.
+    expect(Math.abs(search.width - post.width)).toBeLessThanOrEqual(1);
+    const sideBySide = Math.abs(search.y - post.y) <= 1;
+    const stacked = Math.abs(search.x - post.x) <= 1 && post.y >= search.y + search.height;
+    expect(sideBySide || stacked).toBe(true);
+    if (stacked) {
+      // Stacked, each is as wide as the column — the width the film takes.
+      const film = await box(hero.locator("[data-story-video]"));
+      expect(Math.abs(search.width - film.width)).toBeLessThanOrEqual(1);
+    }
+
+    // And the stacked order underneath: the film after the words, the search
+    // after the film.
+    const headline = await rect(page, "h1");
+    const film = await rect(page, "[data-story-video]");
+    expect(film.top).toBeGreaterThanOrEqual(headline.bottom);
+    await expect(page.locator("form[role='search']")).toBeAttached();
+    const bar = await rect(page, "form[role='search']");
+    expect(bar.top).toBeGreaterThanOrEqual(film.bottom);
+  });
+});
+
 test.describe("the search", () => {
   test("is a real form pointing at the Buy results page", async ({ page }) => {
     await page.goto("/buy");
@@ -230,6 +336,10 @@ test.describe("the deed card", () => {
 
     const card = page.locator('[role="button"][aria-pressed]').first();
     await expect(card).toBeVisible({ timeout: APPROACH_TIMEOUT });
+    // On a phone the words above the card push it below the fold, so a reader
+    // scrolls on to look at it; do the same, rather than judge a card nobody
+    // has seen yet.
+    await card.scrollIntoViewIfNeeded();
 
     // The flip IS the explanation, so it happens on its own, once.
     await expect(card).toHaveAttribute("aria-pressed", "true", { timeout: APPROACH_TIMEOUT });
@@ -238,6 +348,31 @@ test.describe("the deed card", () => {
     await reach(page, "buy-hero-heading");
     await reach(page, "buy-price-heading");
     await expect(card).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("the invitation to turn it sits directly under the card, at the card's own width", async ({
+    page,
+  }) => {
+    await page.goto("/buy");
+    await page.waitForLoadState("networkidle");
+    await reach(page, "buy-price-heading");
+
+    const card = page.locator('[role="button"][aria-pressed]').first();
+    await expect(card).toBeVisible({ timeout: APPROACH_TIMEOUT });
+    const cardBox = await box(card);
+    const hintBox = await box(page.getByText("Turn the card over for the arithmetic."));
+
+    // The card is a portrait object, four wide by five tall, never wider than
+    // 420 pixels; the space the page keeps for it is exactly that shape.
+    expect(cardBox.width).toBeLessThanOrEqual(421);
+    expect(cardBox.height / cardBox.width).toBeCloseTo(5 / 4, 1);
+
+    // The words are a caption: directly under the card, starting where the
+    // card starts, with only the block's one small gap between them.
+    const gap = hintBox.y - (cardBox.y + cardBox.height);
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(12);
+    expect(Math.abs(hintBox.x - cardBox.x)).toBeLessThanOrEqual(1);
   });
 
   test("the arithmetic is readable whichever way the card is facing", async ({ page }) => {
@@ -338,10 +473,52 @@ test.describe("the map", () => {
     }
   });
 
+  test("is a wide strip on a phone and four by three above it, with the statutory sentence under it on a phone and beside it from a laptop up", async ({
+    page,
+  }) => {
+    await page.goto("/buy");
+    await reach(page, "buy-outline-heading");
+
+    const map = page.locator("[data-hs-map]");
+    await expect(map).toBeVisible({ timeout: APPROACH_TIMEOUT });
+    const mapBox = await box(map);
+
+    // The shape is this page's rule for the map: sixteen by nine on a phone,
+    // four by three from the small-tablet width (640 pixels) up.
+    const width = page.viewportSize()?.width ?? 0;
+    const tabletUp = width >= 640;
+    expect(mapBox.width / mapBox.height).toBeCloseTo(tabletUp ? 4 / 3 : 16 / 9, 1);
+    expect(mapBox.width).toBeLessThanOrEqual(921);
+
+    // The sentence the specification requires. On a phone (and a tablet) it
+    // sits UNDER the map, in the map's own column, starting where the map
+    // starts. From a laptop up (1024 pixels) it sits BESIDE the map, at the
+    // top of the side rail, level with the map's top edge — so the map's
+    // column is not left with an empty third of the page beside it.
+    const sentenceBox = await box(
+      page.getByText(
+        "Indicative boundary drawn by the owner. Not a survey. Verify title and encumbrance through the official land records before any payment.",
+      ),
+    );
+    const laptopUp = width >= 1024;
+    if (laptopUp) {
+      expect(sentenceBox.x).toBeGreaterThanOrEqual(mapBox.x + mapBox.width);
+      expect(sentenceBox.y).toBeGreaterThanOrEqual(mapBox.y - 1);
+      expect(sentenceBox.y).toBeLessThan(mapBox.y + mapBox.height / 4);
+    } else {
+      expect(sentenceBox.y).toBeGreaterThanOrEqual(mapBox.y + mapBox.height);
+      expect(Math.abs(sentenceBox.x - mapBox.x)).toBeLessThanOrEqual(1);
+    }
+  });
+
   test("a tile failure leaves a readable still, not a grey hole", async ({ page }) => {
     await page.route("**/api/tiles/**", (route) => route.abort());
 
     await page.goto("/buy");
+    // The map's code is fetched only once the reader is near it; on a busy gate
+    // run that fetch competes with every other test, so let the page settle
+    // before walking down to it — the same courtesy the map's other tests show.
+    await page.waitForLoadState("networkidle");
     await reach(page, "buy-outline-heading");
 
     const map = page.locator("[data-hs-map]");

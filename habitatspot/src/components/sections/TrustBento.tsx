@@ -27,7 +27,7 @@ export type TrustBentoProps = {
 
 /** One panel. The border and the corner are the same on all four; the size is not. */
 const PANEL =
-  "flex h-full flex-col gap-3 rounded-hs-card border border-hs-line bg-hs-surface p-6 shadow-hs-rest md:p-8";
+  "flex h-full flex-col gap-3 rounded-hs-card border border-hs-line bg-hs-surface p-5 shadow-hs-rest md:p-8";
 
 const PANEL_TITLE = "hs-display text-[20px] leading-[1.2] font-semibold text-hs-ink md:text-[22px]";
 const PANEL_BODY = "text-base leading-[1.6] text-hs-ink-2";
@@ -40,7 +40,7 @@ export function TrustBento({ mode, className = "" }: TrustBentoProps) {
     <section aria-labelledby={headingId} className={className}>
       <SectionHead overline={copy.overline} heading={copy.heading} headingId={headingId} />
 
-      <Reveal as="ul" className="mt-10 grid gap-4 md:gap-6 lg:grid-cols-3">
+      <Reveal as="ul" className="mt-8 grid gap-4 md:mt-10 md:gap-6 lg:grid-cols-3">
         <li className="lg:col-span-2">
           <div className={PANEL}>
             <h3 className={PANEL_TITLE}>{copy.declared.title}</h3>

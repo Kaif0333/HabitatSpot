@@ -1,37 +1,30 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { useRef } from "react";
 
 import { MODE_REGISTRY, MODES } from "@/features/mode-registry";
-import { gsap, gsapTargets, useSceneGSAP } from "@/lib/gsap";
 import { href } from "@/lib/href";
-import { MOTION_DISTANCE } from "@/lib/motion";
 import { ToggleIcon } from "@/components/visuals/brand/ToggleIcons";
-import { MODE_MEDIA } from "@/components/visuals/three/RootTriptych";
 
 import { DOORS, SIX_WORDS, firstCategories } from "./copy";
 
 /**
- * The three mode cards — the plain, readable way in.
+ * The three doors again, as plain rows — the readable way in.
  *
- * Plain English: the triptych above these is the picture; this is the sentence.
+ * Plain English: the stage above is the picture; this is the sentence.
  * Somebody reading rather than looking, somebody on a keyboard, somebody with
- * scripting switched off and a search engine all meet the same three doors here,
- * in ordinary markup that the server sent.
+ * scripting switched off and a search engine all meet the same three doors
+ * here, in ordinary markup that the server sent.
  *
- * They are wide rows rather than three columns of card, on purpose. Three equal
- * columns with an icon on top is the shape every template ships; a row you read
- * from the start of the line — picture, name, what it is, the way in — is the
- * shape of a list of doors, and it is the second time the same three choices
- * appear on this page, so it must not look like the first.
+ * It is deliberately quiet. The three big pictures are already on the page
+ * once, so this strip carries no pictures at all: a small icon, the name, the
+ * six words, the first three categories, and the way in. Three columns above
+ * the medium breakpoint under one hairline each; stacked rows on a phone, as
+ * short as three 44-pixel rows can be, so the phone page does not grow long
+ * on a repeat of what is already above.
  *
- * **The arrival.** The whole list fades up as one block, so the three doors
- * appear together and none of them is ranked above the others by arriving
- * first. The words are in the page the server sent; this only changes how they
- * turn up, so with scripting off — or with "reduce motion" on — they are simply
- * there.
+ * Nothing here moves. It is the second time the same three choices appear on
+ * this page, and the second time should not compete with the first.
  */
 
 /** The way-in mark at the end of a row. A line and a head, drawn, never an emoji. */
@@ -56,88 +49,42 @@ function ArrowEnd() {
 }
 
 export function ModeDoors({ className = "" }: { className?: string }) {
-  const list = useRef<HTMLUListElement | null>(null);
-
-  useSceneGSAP(
-    ({ tokens, still }) => {
-      const host = list.current;
-      if (!host || still) return;
-      const [target] = gsapTargets(host);
-      if (!target) return;
-      // One target, one movement: the three rows cannot arrive one at a time
-      // because there is only one thing moving.
-      gsap.from(target, {
-        opacity: 0,
-        y: MOTION_DISTANCE.md,
-        duration: tokens.slow,
-        ease: "power3.out",
-      });
-    },
-    { scope: list },
-  );
-
   return (
-    <section
-      aria-labelledby="hs-doors-heading"
-      className={`flex flex-col gap-6 ${className}`}
-    >
-      <div className="flex max-w-[46ch] flex-col gap-2">
+    <section aria-labelledby="hs-doors-heading" className={`flex flex-col gap-4 md:gap-6 ${className}`}>
+      <div className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between md:gap-8">
         <h2
           id="hs-doors-heading"
-          className="hs-display text-[26px] leading-[1.15] font-semibold text-hs-ink md:text-[30px]"
+          className="hs-display text-[24px] leading-[1.15] font-semibold text-hs-ink md:text-[30px]"
         >
           {DOORS.heading}
         </h2>
-        <p className="text-[15px] leading-relaxed text-hs-ink-2">{DOORS.lead}</p>
+        <p className="max-w-[46ch] text-[15px] leading-relaxed text-hs-ink-2">{DOORS.lead}</p>
       </div>
 
-      <ul
-        ref={(element: HTMLUListElement | null) => {
-          list.current = element;
-        }}
-        className="flex flex-col gap-3"
-      >
+      <ul className="grid md:grid-cols-3 md:gap-6">
         {MODES.map((mode) => {
           const entry = MODE_REGISTRY[mode];
-          const media = MODE_MEDIA[mode];
           return (
-            <li key={mode}>
+            <li key={mode} className="border-t border-hs-line">
               <Link
                 href={href(`/${mode}`)}
-                className="hs-tap group grid grid-cols-[72px_1fr_auto] items-center gap-4 rounded-hs-card border border-hs-line bg-hs-surface p-3 shadow-hs-rest transition-[transform,box-shadow,border-color] hs-dur-base ease-hs-out hover:-translate-y-0.5 hover:border-hs-accent hover:shadow-hs-lift focus-visible:hs-focus-ring motion-reduce:hover:translate-y-0 md:grid-cols-[112px_1fr_auto] md:gap-5"
+                className="hs-tap group flex items-start gap-3 rounded-hs-bar py-3 focus-visible:hs-focus-ring md:py-5"
               >
-                {/* The mode's own first hero frame. 16 px inside the card's 24 px,
-                    which is the concentric rule from the design system. */}
-                <span className="relative block aspect-[4/3] overflow-hidden rounded-hs-photo bg-hs-ground-2">
-                  <Image
-                    src={media.landscape}
-                    alt=""
-                    fill
-                    sizes="(min-width: 768px) 112px, 72px"
-                    draggable={false}
-                    className="select-none"
-                    style={{ objectFit: "cover", objectPosition: media.objectPosition.landscape }}
-                  />
-                </span>
+                {/* Each icon keeps its own mode's colour, whatever mode the page
+                    happens to be wearing — this page belongs to none. */}
+                <ToggleIcon mode={mode} selected size={20} disc={false} className="mt-0.5" />
 
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="flex items-center gap-2">
-                    {/* Each icon keeps its own mode's colour, whatever mode the
-                        page happens to be wearing — this page belongs to none. */}
-                    <ToggleIcon mode={mode} selected size={20} disc={false} className="md:size-[26px]" />
-                    <span className="hs-display text-[17px] leading-tight font-semibold text-hs-ink md:text-[21px]">
-                      {entry.label}
-                    </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="hs-display text-[17px] leading-[1.3] font-semibold text-hs-ink transition-colors hs-dur-fast ease-hs-out group-hover:text-hs-accent-ink md:text-[18px]">
+                    {entry.label}
                   </span>
-                  <span className="text-[14px] leading-snug text-hs-ink-2 md:text-[15px]">{SIX_WORDS[mode]}</span>
-                  {/* The mode's first three categories. Hidden on the narrowest screens
-                      rather than cut off mid-word. */}
-                  <span className="hidden truncate text-[13px] leading-snug text-hs-muted sm:block">
+                  <span className="text-[15px] leading-snug text-hs-ink-2">{SIX_WORDS[mode]}</span>
+                  <span className="text-[13px] leading-[1.45] tracking-[0.01em] text-hs-muted">
                     {firstCategories(mode)}
                   </span>
                 </span>
 
-                <span className="grid size-8 place-items-center rounded-full text-hs-accent-ink md:size-11 transition-transform hs-dur-base ease-hs-out group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full text-hs-accent-ink transition-transform hs-dur-base ease-hs-out group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0">
                   <ArrowEnd />
                 </span>
               </Link>

@@ -34,7 +34,7 @@ export function OwnerCallToAction({ mode, className = "" }: OwnerCallToActionPro
   return (
     <section aria-labelledby={headingId} className={className}>
       <Reveal stagger={false} className="rounded-hs-card border border-hs-line bg-hs-ground-2 p-6 md:p-12">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:items-end lg:gap-16">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:items-end lg:gap-16">
           <div className="flex flex-col gap-4">
             <h2
               id={headingId}

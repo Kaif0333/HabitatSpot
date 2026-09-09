@@ -58,7 +58,7 @@ export function NearbyMap() {
         // The same box the map will fill, so the page keeps its shape.
         <div
           aria-hidden="true"
-          className="aspect-[4/5] w-full rounded-hs-card bg-hs-ground-2 sm:aspect-[16/9]"
+          className="aspect-[16/9] w-full rounded-hs-card bg-hs-ground-2"
         />
       )}
     </div>

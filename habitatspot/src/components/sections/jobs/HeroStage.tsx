@@ -88,9 +88,14 @@ export function HeroStage({ children }: HeroStageProps) {
       <div aria-hidden="true" className="absolute inset-0" style={{ background: BANDS }} />
 
       {/* 2 · the moving bands, once the film is up. Its own copy of the frost
-             and the top highlight comes with it. */}
+             and the top highlight comes with it. That frost has a stacking
+             order of its own, so this box is `isolate`: whatever order the
+             backdrop keeps inside itself stays inside it, and its frost can
+             never rise over the objects in step 4. (It did, once: the objects
+             were being painted under a wash of the ground colour, which is
+             why they looked faded.) */}
       {lit && !reducedMotion ? (
-        <div aria-hidden="true" className="absolute inset-0">
+        <div aria-hidden="true" className="absolute inset-0 isolate">
           <GlassStreaksBackdrop demo={false} className="h-full w-full" />
         </div>
       ) : null}
@@ -110,11 +115,20 @@ export function HeroStage({ children }: HeroStageProps) {
         </>
       )}
 
-      {/* 4 · the nine objects, in the margins of the copy column */}
+      {/* 4 · the nine objects, in a thin strip along the top edge and another
+             along the bottom, drawn on the frost and under the words. They
+             are only drawn from the large breakpoint. */}
       <HeroIcons />
 
-      {/* 5 · the words and the film */}
-      <div className="relative z-[1] grid items-center gap-10 p-6 py-12 sm:p-10 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-12 md:py-16 lg:p-16">
+      {/* 5 · the words and the film.
+             The 80 px of top and bottom padding from the large breakpoint is
+             a promise to the objects above: at rest and at full lean they
+             reach at most 76 px in from the edge (see STRIP in HeroIcons), so
+             no object ever meets a word, at any width. Below that breakpoint
+             there are no objects, and the padding is only what the words
+             need: 48 px on a tablet, and on a phone the tighter 32 px that
+             keeps its hero short. */}
+      <div className="relative z-[1] grid items-center gap-8 px-6 py-8 sm:p-12 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-12 lg:px-16 lg:py-20">
         <div className="flex flex-col">{children}</div>
         <HeroMedia onReady={onMediaReady} />
       </div>

@@ -116,7 +116,6 @@ const ALLOWED = [
   { file: "src/components/visuals/svg/ClayDefs.tsx", why: "the shared clay lighting definitions every drawn object reuses" },
   { file: "src/components/visuals/svg/DefaultAvatars.tsx", why: "vector artwork: the drawn default avatars" },
   { file: "src/components/visuals/svg/DocumentsFolder.tsx", why: "vector artwork: the documents folder" },
-  { file: "src/components/visuals/svg/HowItWorksSteps.tsx", why: "vector artwork: the three step drawings" },
   { file: "src/components/visuals/svg/LogoMark.tsx", why: "vector artwork: the logo master, which is also printed on its own" },
   { file: "src/components/visuals/svg/LogoSystemDemo.tsx", why: "the logo card, which shows the printed-on-its-own values deliberately" },
   { file: "src/components/visuals/svg/MapPins.tsx", why: "vector artwork: the pin masters, exported to PNG as well as drawn" },

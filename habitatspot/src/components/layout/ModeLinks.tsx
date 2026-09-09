@@ -21,7 +21,9 @@ import type { SitemapLink } from "./siteLinks";
  *
  * The rule this file keeps: **only ever the current mode**. There is no list of
  * three anywhere below. Nothing belonging to Stay can appear on a Buy page,
- * because nothing here can even see the other two modes.
+ * because nothing here can even see the other two modes. (The one page that
+ * belongs to no mode, the front door, asks the footer for a column of all
+ * three instead — `Footer.tsx`, `modeColumn="all"` — and never for this one.)
  */
 
 /** The mode's own actions in the header: search, and post something. */
@@ -82,9 +84,12 @@ export function FooterModeColumn() {
   ];
 
   return (
-    <nav aria-label={entry.label} className="flex flex-col gap-4">
+    <nav aria-label={entry.label} className="flex flex-col gap-1 md:gap-3">
       <h2 className="hs-display text-[15px] font-semibold tracking-[-0.01em] text-hs-ink">{entry.label}</h2>
-      {/* Each link is a 44-pixel tall target, and that height is the spacing. */}
+      {/* Each link is a 44-pixel tall target, and that height is the spacing,
+          so the heading sits close above the first row. This column is built
+          exactly like the two beside it in `Footer.tsx`, so the three line up
+          whether they stand in a row or two abreast on a phone. */}
       <ul className="flex flex-col">
         {links.map((link) => (
           <li key={link.href}>
