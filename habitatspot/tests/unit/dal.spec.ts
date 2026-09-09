@@ -42,6 +42,14 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "unit-test-publishable-key";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "unit-test-service-role-key";
 
 const TEST_DIR = dirname(fileURLToPath(import.meta.url));
+/**
+ * Reads that are public by design, per file. Everything else in the data
+ * layer must refuse a signed-out caller before doing anything at all.
+ */
+const PUBLIC_READS: Record<string, readonly string[]> = {
+  "tickets.ts": ["findTicketByReference"],
+};
+
 const DAL_DIR = resolve(TEST_DIR, "..", "..", "src", "server", "dal");
 
 /** Every file in the data-access layer, in a stable order. */
@@ -80,6 +88,15 @@ describe("the data-access layer", () => {
       const wrong: string[] = [];
 
       for (const [name, fn] of functions) {
+        // The few reads that are public by design: a stranger holding a ticket
+        // reference may look it up signed out, through the database's own
+        // public-status function, which returns only the tracker columns.
+        // Each one must answer "nothing" for no input rather than refuse.
+        if (PUBLIC_READS[file]?.includes(name)) {
+          const answer = await fn();
+          if (answer !== null) wrong.push(`${name} is a public read and must answer null for no input`);
+          continue;
+        }
         try {
           // Called with no arguments on purpose: the session check has to come
           // first, before anything looks at what was passed in.

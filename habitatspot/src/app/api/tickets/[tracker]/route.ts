@@ -40,7 +40,6 @@ function nothingToShow() {
 
 export async function GET(request: Request, { params }: RouteContext<"/api/tickets/[tracker]">) {
   const { tracker } = await params;
-  const asker = await resolveAsker();
 
   // Sixty reads a minute **for one reference**, rather than per visitor.
   //
@@ -59,7 +58,9 @@ export async function GET(request: Request, { params }: RouteContext<"/api/ticke
     return Response.json({ found: false }, { status: 429 });
   }
 
-  const ticket = await findTicketByReference(ticketGateway(asker.caller), tracker);
+  // A tracker read needs no gateway: it goes through the ordinary client and
+  // the database's own public-status function, exactly as a stranger would.
+  const ticket = await findTicketByReference(undefined, tracker);
   if (!ticket) return nothingToShow();
 
   return Response.json({

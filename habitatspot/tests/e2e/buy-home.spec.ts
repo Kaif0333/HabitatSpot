@@ -374,10 +374,12 @@ test.describe("reduced motion", () => {
     expect(await page.locator("video").count()).toBe(0);
 
     // Nothing to watch, so the story is already at its end: the ring is closed
-    // and the caveat is fully up from the first paint.
-    const points = await page
-      .locator("[data-hs-boundary-line]")
-      .evaluate((el) => (el.getAttribute("points") ?? "").trim().split(/\s+/).length);
+    // and the caveat is fully up from the first paint. While the page is still
+    // streaming in, the hero's stand-in and the hero itself can both be in the
+    // document for a moment; wait until exactly one boundary is left.
+    const boundary = page.locator("[data-hs-boundary-line]");
+    await expect(boundary).toHaveCount(1);
+    const points = await boundary.evaluate((el) => (el.getAttribute("points") ?? "").trim().split(/\s+/).length);
     expect(points).toBe(5);
     await expect(page.locator("[data-hs-boundary-caveat]")).toHaveCSS("opacity", "1");
   });

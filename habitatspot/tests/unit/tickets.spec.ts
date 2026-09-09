@@ -274,7 +274,6 @@ describe("every signed-out write refuses without a caller", () => {
     createReportTicket,
     createGrievanceTicket,
     addTicketNote,
-    findTicketByReference,
   };
 
   for (const [name, write] of Object.entries(writes)) {
@@ -282,6 +281,17 @@ describe("every signed-out write refuses without a caller", () => {
       await expect(write()).rejects.toBeInstanceOf(UnauthenticatedError);
     });
   }
+});
+
+describe("the tracker read is public by design", () => {
+  // A person who holds a reference may look it up signed out; the reference is
+  // the secret. The read goes through the database's own public-status
+  // function, which returns the nine tracker columns and nothing more, so it
+  // needs neither a caller nor the full-rights key.
+  it("findTicketByReference answers nothing for no reference at all, without touching the database", async () => {
+    await expect(findTicketByReference()).resolves.toBeNull();
+    await expect(findTicketByReference(undefined, "not-a-reference")).resolves.toBeNull();
+  });
 });
 
 describe("the acknowledgement email", () => {

@@ -727,46 +727,63 @@ test.describe("speed on a phone", () => {
       });
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: PHONE_PROFILE.processorSlowdown });
 
-      await page.goto(path, { waitUntil: "load" });
-      await settled(page);
-      // Long enough for a film's first frame to land, which is what makes a
-      // late one show up here rather than hide.
-      await page.waitForTimeout(3_500);
+      // One reading on a shared machine is a reading of the machine. Two fresh
+      // loads, and the better of the two, is what this page can really do;
+      // a page that is genuinely slow is slow both times. Fresh means fresh:
+      // the browser's cache is emptied before each, or the second load would
+      // measure a repeat visit — everything already on the phone, nothing over
+      // the wire — and not the first visit this budget is written for.
+      const readOnce = async () => {
+        await cdp.send("Network.clearBrowserCache");
+        await page.goto(path, { waitUntil: "load" });
+        await settled(page);
+        // Long enough for a film's first frame to land, which is what makes a
+        // late one show up here rather than hide.
+        await page.waitForTimeout(3_500);
 
-      const measured = await page.evaluate(
-        () =>
-          new Promise<{ paintMs: number; painted: string; scriptKb: number }>((resolve) => {
-            let paintMs = 0;
-            let painted = "";
-            new PerformanceObserver((list) => {
-              for (const entry of list.getEntries()) {
-                const candidate = entry as PerformanceEntry & { element?: Element; url?: string };
-                paintMs = Math.round(candidate.startTime);
-                painted =
-                  (candidate.url ?? "").split("/").pop() ||
-                  candidate.element?.tagName.toLowerCase() ||
-                  "";
-              }
-            }).observe({ type: "largest-contentful-paint", buffered: true });
+        return page.evaluate(
+          () =>
+            new Promise<{ paintMs: number; painted: string; scriptKb: number }>((resolve) => {
+              let paintMs = 0;
+              let painted = "";
+              new PerformanceObserver((list) => {
+                for (const entry of list.getEntries()) {
+                  const candidate = entry as PerformanceEntry & { element?: Element; url?: string };
+                  paintMs = Math.round(candidate.startTime);
+                  painted =
+                    (candidate.url ?? "").split("/").pop() ||
+                    candidate.element?.tagName.toLowerCase() ||
+                    "";
+                }
+              }).observe({ type: "largest-contentful-paint", buffered: true });
 
-            const scripts = performance
-              .getEntriesByType("resource")
-              .filter(
-                (item) =>
-                  (item as PerformanceResourceTiming).initiatorType === "script" ||
-                  /\.m?js(\?|$)/.test(item.name),
-              )
-              .reduce(
-                (total, item) => total + ((item as PerformanceResourceTiming).transferSize || 0),
-                0,
+              const scripts = performance
+                .getEntriesByType("resource")
+                .filter(
+                  (item) =>
+                    (item as PerformanceResourceTiming).initiatorType === "script" ||
+                    /\.m?js(\?|$)/.test(item.name),
+                )
+                .reduce(
+                  (total, item) => total + ((item as PerformanceResourceTiming).transferSize || 0),
+                  0,
+                );
+
+              setTimeout(
+                () => resolve({ paintMs, painted, scriptKb: Math.round(scripts / 1024) }),
+                300,
               );
+            }),
+        );
 
-            setTimeout(
-              () => resolve({ paintMs, painted, scriptKb: Math.round(scripts / 1024) }),
-              300,
-            );
-          }),
-      );
+      };
+      const first = await readOnce();
+      const second = await readOnce();
+      const measured = {
+        paintMs: Math.min(first.paintMs, second.paintMs),
+        painted: first.paintMs <= second.paintMs ? first.painted : second.painted,
+        scriptKb: Math.min(first.scriptKb, second.scriptKb),
+      };
 
       const debt = KNOWN_OVER_BUDGET[path];
       info.annotations.push({

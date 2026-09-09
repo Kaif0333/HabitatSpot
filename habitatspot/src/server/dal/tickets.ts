@@ -181,27 +181,23 @@ export type TicketReceipt = {
 
 /** One ticket as the tracker page sees it, or `null` when there is nothing to show. */
 export async function findTicketByReference(
-  gateway?: TicketGateway,
+  _gateway?: TicketGateway,
   reference?: string,
 ): Promise<PublicTicket | null> {
-  const { db } = requireGateway(gateway);
   const tidy = normaliseTicketReference(reference);
   // Not a reference at all. Answered exactly like "no such ticket", because the
   // difference between the two would tell a stranger which references exist.
   if (!tidy) return null;
 
+  // The tracker is read the way a stranger reads it: through the ordinary
+  // client and the database's own `ticket_public_status` function (migration
+  // 003), which hands back only the nine columns a tracker page may show and
+  // nothing else. The full-rights key is never needed to look a ticket up, so
+  // this page keeps working on a machine that does not hold it.
+  const db = await getServerDbClient();
   const row: TrackerRow | null = unwrapMaybe(
     "findTicketByReference",
-    // The columns the tracker page is allowed to see, written out here rather
-    // than in a shared constant so that adding one is a deliberate edit to this
-    // query and shows up in a review of this file.
-    await db
-      .from("ticket")
-      .select(
-        "tracker_id, kind, category, status, created_at, acknowledged_at, resolve_due_at, resolved_at, outcome",
-      )
-      .eq("tracker_id", tidy)
-      .maybeSingle(),
+    await db.rpc("ticket_public_status", { p_tracker: tidy }).maybeSingle(),
   );
   if (!row) return null;
 

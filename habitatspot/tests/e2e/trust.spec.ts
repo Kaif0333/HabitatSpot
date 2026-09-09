@@ -200,6 +200,9 @@ test.describe("the grievance desk", () => {
   });
 
   test("takes a complaint and issues a reference", async ({ page }) => {
+    // Writes a real ticket: needs the database and the bot-check secret, which
+    // only the local gate line has (E2E_DATABASE_WRITES); the pipeline skips it.
+    test.skip(!process.env.E2E_DATABASE_WRITES, "needs a database with write access and the bot-check secret (set by the local gate line)");
     await page.goto("/trust/grievance");
 
     await page.getByRole("radio", { name: /how HabitatSpot itself behaved/i }).check();
